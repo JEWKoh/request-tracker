@@ -554,6 +554,11 @@ Levels: Unit (one module), API (a service over HTTP: `TestClient` for `workflow`
 | T-3.22 | Unit | Runner resume | A `running` run with `attempts` 1 | Next attempt starts with no sleep. `attempts` becomes 2 | 3.3 |
 | T-3.23 | Unit | Runner resume | A `running` run with `attempts` 3 | Becomes `failed`. No handler call | 3.3 |
 | T-3.24 | Unit | Runner resume | A `pending` run | Becomes `running`, then runs attempt 1 | 3.3 |
+| T-3.122 | API | shutdown | App started and then stopped | The scheduler's tasks are cancelled | 3.3 |
+| T-3.123 | API | `create_app` | `db_path` in a folder that does not exist | The folder is created | 3.3 |
+| T-3.124 | Unit | `TaskScheduler` | `schedule(run_id)` | The runner runs that run | 3.3 |
+| T-3.125 | Unit | `TaskScheduler` | A task is still running, then `cancel_all()` | The task is cancelled | 3.3 |
+| T-3.126 | Unit | `TaskScheduler` | The runner raises | The error is logged and not raised | 3.3 |
 
 ### workflow: `POST /events` and config
 

@@ -53,7 +53,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
   - `create_app` gets `db_path`, defaulting to `services/workflow/data/runs.sqlite3`, and creates the folder if missing. Tests use `tmp_path`.
   - `TaskScheduler` in `services/runner.py`. The FastAPI lifespan schedules every unfinished run at startup and cancels the tasks on shutdown. The runner loop handles a resumed `pending` run, a run under 3 attempts and a run at 3 attempts.
   - Commits: `test(workflow)`, `feat(workflow)`
-  - Tests: T-3.17 to T-3.24
+  - Tests: T-3.17 to T-3.24, T-3.122 to T-3.126
   - Req: R2.6, R4.1-R4.8, R4.10, R4.11
 
 - [x] 3.4 `POST /events` requires the service token, checked before the body is read, validates the event, and creates one run even if the same event id arrives twice

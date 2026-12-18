@@ -35,7 +35,7 @@ def test_T_3_21_startup_schedules_every_unfinished_run_and_no_finished_one(tmp_p
         assert scheduler.scheduled == [runs[0].id, runs[2].id]
 
 
-def test_T_3_21_shutdown_cancels_the_scheduled_tasks(tmp_path):
+def test_T_3_122_shutdown_cancels_the_scheduled_tasks(tmp_path):
     scheduler = RecordingScheduler()
 
     with TestClient(create_app(make_config(), db_path=tmp_path / "runs.sqlite3", scheduler=scheduler)):
@@ -44,7 +44,7 @@ def test_T_3_21_shutdown_cancels_the_scheduled_tasks(tmp_path):
     assert scheduler.cancelled is True
 
 
-def test_T_3_21_the_database_folder_is_created_when_missing(tmp_path):
+def test_T_3_123_the_database_folder_is_created_when_missing(tmp_path):
     path = tmp_path / "data" / "runs.sqlite3"
 
     create_app(make_config(), db_path=path)
@@ -83,7 +83,7 @@ class SignallingLogger:
 
 
 @pytest.mark.anyio
-async def test_T_3_21_the_task_scheduler_runs_a_scheduled_run():
+async def test_T_3_124_the_task_scheduler_runs_a_scheduled_run():
     runner = SignallingRunner()
     scheduler = TaskScheduler(runner, SignallingLogger())
 
@@ -96,7 +96,7 @@ async def test_T_3_21_the_task_scheduler_runs_a_scheduled_run():
 
 
 @pytest.mark.anyio
-async def test_T_3_21_the_task_scheduler_cancels_running_tasks():
+async def test_T_3_125_the_task_scheduler_cancels_running_tasks():
     runner = SignallingRunner()
     runner.run = runner.block_until_cancelled
     scheduler = TaskScheduler(runner, SignallingLogger())
@@ -110,7 +110,7 @@ async def test_T_3_21_the_task_scheduler_cancels_running_tasks():
 
 
 @pytest.mark.anyio
-async def test_T_3_21_the_task_scheduler_logs_an_unexpected_error_without_raising_it():
+async def test_T_3_126_the_task_scheduler_logs_an_unexpected_error_without_raising_it():
     class FailingRunner:
         async def run(self, run_id: str) -> None:
             raise RuntimeError("boom")
