@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, StringConstraints
 
 
 class _Strict(BaseModel):
@@ -13,13 +13,6 @@ class CreatedChanges(_Strict):
     priority: Literal["low", "normal", "high"]
     status: Literal["open", "in_progress", "done"]
     assignee: Annotated[str, StringConstraints(min_length=1, max_length=50)] | None
-
-    @field_validator("title", "assignee")
-    @classmethod
-    def must_be_trimmed(cls, value: str | None) -> str | None:
-        if value is not None and value != value.strip():
-            raise ValueError("must not start or end with whitespace")
-        return value
 
 
 class CreatedEvent(_Strict):
