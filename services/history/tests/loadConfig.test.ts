@@ -18,6 +18,8 @@ describe('loadConfig', () => {
       REALTIME_URL: 'http://127.0.0.1:3002',
       HISTORY_TO_REALTIME_TOKEN: randomBytes(16).toString('hex'),
       WORKFLOW_TO_HISTORY_TOKEN: randomBytes(16).toString('hex'),
+      WORKFLOW_URL: 'http://127.0.0.1:8000',
+      HISTORY_TO_WORKFLOW_TOKEN: randomBytes(16).toString('hex'),
     }
     expect(loadConfig(env).webOrigin).toBe('http://localhost:3000')
   })

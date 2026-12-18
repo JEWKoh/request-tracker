@@ -4,13 +4,16 @@ import { loadConfig } from '../src/config/loadConfig.js'
 
 const TOKEN = randomBytes(16).toString('hex')
 const PLACEHOLDER = 'replace-with-a-long-random-value'
-// Part 3 also requires WORKFLOW_TO_HISTORY_TOKEN, so the env sets it.
+// Part 3 also requires WORKFLOW_URL and the two workflow tokens, so the env sets them.
 const WORKFLOW_TOKEN = randomBytes(16).toString('hex')
+const OUTBOX_TOKEN = randomBytes(16).toString('hex')
 const VALID = {
   WEB_ORIGIN: 'http://localhost:3000',
   REALTIME_URL: 'http://127.0.0.1:3002',
   HISTORY_TO_REALTIME_TOKEN: TOKEN,
   WORKFLOW_TO_HISTORY_TOKEN: WORKFLOW_TOKEN,
+  WORKFLOW_URL: 'http://127.0.0.1:8000',
+  HISTORY_TO_WORKFLOW_TOKEN: OUTBOX_TOKEN,
 }
 
 describe('loadConfig for realtime', () => {
@@ -18,7 +21,9 @@ describe('loadConfig for realtime', () => {
     expect(loadConfig(VALID)).toEqual({
       webOrigin: 'http://localhost:3000',
       realtimeUrl: 'http://127.0.0.1:3002',
+      workflowUrl: 'http://127.0.0.1:8000',
       historyToRealtimeToken: TOKEN,
+      historyToWorkflowToken: OUTBOX_TOKEN,
       workflowToHistoryToken: WORKFLOW_TOKEN,
     })
   })
