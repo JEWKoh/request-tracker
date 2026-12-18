@@ -29,7 +29,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
 
 `__main__.py` is added in task 3.6, not in B9 (design 2.3). Until then `workflow` runs only inside tests.
 
-- [ ] 3.1 Pure state machine, `pending` > `running` > `succeeded` or `failed`
+- [x] 3.1 Pure state machine, `pending` > `running` > `succeeded` or `failed`
   - `chore(repo)`: `.gitignore` adds `services/workflow/.venv/`, `services/workflow/data/`, `__pycache__/`, `.pytest_cache/` and `.coverage`.
   - `chore(workflow)`: in a fresh `.venv`, install the runtime and dev packages in design 2.3 and generate `requirements.txt` and `requirements-dev.txt` with `pip freeze`, every line pinned with `==`. Check the versions on PyPI before using their APIs. Add `pytest.ini` (`pythonpath = src`, `testpaths = tests`), `.env.example` with `WEB_ORIGIN`, `HISTORY_URL` and the two tokens as placeholders, the `src/workflow/` package with its layer folders, and T-3.1.
   - `chore(repo)`: extend the existing `test` job in `.github/workflows/ci.yml` with the Python steps in design 2.19. Check the current major tag of `actions/setup-python` before adding it. Do not change the Node steps.
