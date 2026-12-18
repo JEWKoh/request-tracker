@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config/loadConfig.js'
 
 const TOKEN = randomBytes(16).toString('hex')
+const PLACEHOLDER = 'replace-with-a-long-random-value'
 const VALID = { WEB_ORIGIN: 'http://localhost:3000', REALTIME_URL: 'http://127.0.0.1:3002', HISTORY_TO_REALTIME_TOKEN: TOKEN }
 
 describe('loadConfig for realtime', () => {
@@ -40,5 +41,26 @@ describe('loadConfig for realtime', () => {
 
   it('T-2.31 accepts an https URL', () => {
     expect(loadConfig({ ...VALID, REALTIME_URL: 'https://realtime.example.test' }).realtimeUrl).toBe('https://realtime.example.test')
+  })
+
+  it.each([
+    ['the placeholder from .env.example', PLACEHOLDER],
+    ['the placeholder with spaces around it', `  ${PLACEHOLDER}  `],
+  ])('T-2.75 throws when HISTORY_TO_REALTIME_TOKEN is %s, and the message holds no value', (_name, value) => {
+    const env = { ...VALID, HISTORY_TO_REALTIME_TOKEN: value }
+
+    expect(() => loadConfig(env)).toThrow(/^HISTORY_TO_REALTIME_TOKEN must not be the placeholder value\.$/)
+  })
+
+  it.each([[1], [12], [31]])('T-2.75 throws when HISTORY_TO_REALTIME_TOKEN is %i characters long, and the message holds no value', (length) => {
+    const env = { ...VALID, HISTORY_TO_REALTIME_TOKEN: 'k'.repeat(length) }
+
+    expect(() => loadConfig(env)).toThrow(/^HISTORY_TO_REALTIME_TOKEN must be at least 32 characters\.$/)
+  })
+
+  it.each([[32], [64]])('T-2.75 accepts a HISTORY_TO_REALTIME_TOKEN of %i characters', (length) => {
+    const value = 'k'.repeat(length)
+
+    expect(loadConfig({ ...VALID, HISTORY_TO_REALTIME_TOKEN: value }).historyToRealtimeToken).toBe(value)
   })
 })
