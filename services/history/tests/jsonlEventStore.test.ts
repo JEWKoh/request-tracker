@@ -50,7 +50,7 @@ describe('JsonlEventStore', () => {
     expect(logger.warnings[0]).not.toContain('secret-partial-cont')
   })
 
-  it('T-1.18 a write after a truncated last line starts on a clean line, so the log opens again', async () => {
+  it('T-1.103 a write after a truncated last line starts on a clean line, so the log opens again', async () => {
     const file = join(await makeTempDir(), 'events.jsonl')
     const first = created(1, REQUEST_A, 'Fix printer')
     const second = updated(2, REQUEST_A, { priority: 'high' })
@@ -63,7 +63,7 @@ describe('JsonlEventStore', () => {
     expect(reopened.readAll()).toEqual([first, second])
   })
 
-  it('T-1.18 a write after a last line that is complete but has no newline starts on a clean line', async () => {
+  it('T-1.104 a write after a last line that is complete but has no newline starts on a clean line', async () => {
     const file = join(await makeTempDir(), 'events.jsonl')
     const first = created(1, REQUEST_A, 'Fix printer')
     const second = updated(2, REQUEST_A, { priority: 'high' })
@@ -83,21 +83,21 @@ describe('JsonlEventStore', () => {
     await expect(JsonlEventStore.open(file, recordingLogger())).rejects.toThrow()
   })
 
-  it('T-1.19 open throws when a complete last line is corrupt', async () => {
+  it('T-1.105 open throws when a complete last line is corrupt', async () => {
     const file = join(await makeTempDir(), 'events.jsonl')
     await writeFile(file, line(created(1, REQUEST_A, 'Fix printer')) + 'not json\n')
 
     await expect(JsonlEventStore.open(file, recordingLogger())).rejects.toThrow()
   })
 
-  it('T-1.19 open throws when a line is valid JSON but not a valid event', async () => {
+  it('T-1.106 open throws when a line is valid JSON but not a valid event', async () => {
     const file = join(await makeTempDir(), 'events.jsonl')
     await writeFile(file, line(created(1, REQUEST_A, 'Fix printer')) + line({ ...updated(2, REQUEST_A, {}), type: 'request.deleted' }))
 
     await expect(JsonlEventStore.open(file, recordingLogger())).rejects.toThrow()
   })
 
-  it('T-1.19 open throws when an event refers to a request that has no request.created event', async () => {
+  it('T-1.107 open throws when an event refers to a request that has no request.created event', async () => {
     const file = join(await makeTempDir(), 'events.jsonl')
     await writeFile(file, line(created(1, REQUEST_A, 'Fix printer')) + line(updated(2, REQUEST_B, { priority: 'high' })))
 
