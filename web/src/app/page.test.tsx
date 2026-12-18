@@ -173,6 +173,23 @@ describe('Page', () => {
     expect(within(list).queryByText('High')).not.toBeInTheDocument()
   })
 
+  it('F-1.26 shows the server title in the edit form, with Save disabled, after Undo reverses a saved title change', async () => {
+    const { user, form, list } = await renderWithSelectedRequest(clientWithOneRequest())
+    await user.clear(within(form).getByLabelText('Title'))
+    await user.type(within(form).getByLabelText('Title'), 'Fix login now')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+    expect(await within(list).findByText('Fix login now')).toBeInTheDocument()
+    const undo = screen.getByRole('button', { name: 'Undo last change' })
+    await waitFor(() => expect(undo).toBeEnabled())
+
+    await user.click(undo)
+
+    expect(await within(list).findByText('Fix login')).toBeInTheDocument()
+    const editForm = screen.getByRole('form', { name: 'Edit request' })
+    await waitFor(() => expect(within(editForm).getByLabelText('Title')).toHaveValue('Fix login'))
+    expect(within(editForm).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
   it('F-1.12 disables Undo for a request that has only been created', async () => {
     const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
     const { undo } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
