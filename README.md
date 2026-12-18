@@ -20,7 +20,7 @@ Part 2 adds live updates:
 
 - A change made in one window appears in another without a refresh. `history` sends each saved event to `realtime`, which pushes it to every open window over a WebSocket. A window applies an event only if it is the next one it expects. If it missed one, or has just reconnected, it fetches the current state from `history` instead.
 - If the connection to `realtime` drops, the window tries to reconnect, waiting longer after each failed attempt, and fetches the current state once it is back.
-- `realtime` accepts events only from `history`, which proves who it is with a shared token, and WebSocket connections only from the origin in `WEB_ORIGIN`. Browsers can listen but cannot send anything through it.
+- `realtime` accepts events only from `history`, which proves who it is with a shared token. For WebSocket connections it checks the `Origin` header against `WEB_ORIGIN`, which stops other websites from listening. The check does not authenticate clients, because a program outside a browser can send any `Origin`. That is acceptable because `/ws` is receive-only and carries the same data as `GET /requests`.
 - A screen reader announces an applied live change politely, for example "Bob updated a request." It names the person and never reads out the request title.
 - In demo mode, tabs of the demo in one browser sync through a `BroadcastChannel`, and a tab no longer overwrites changes that another tab saved.
 
