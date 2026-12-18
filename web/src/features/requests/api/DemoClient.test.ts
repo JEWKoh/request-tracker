@@ -292,4 +292,14 @@ describe('DemoClient with several tabs', () => {
 
     expect((await client.listRequests()).requests.map((request) => request.title)).toEqual(['Kept in memory'])
   })
+
+  it('T-2.77 keeps the in-memory log when the saved log has the same number of events but different content', async () => {
+    const client = new DemoClient(localStorage)
+    await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+    localStorage.setItem(DEMO_EVENTS_KEY, JSON.stringify([created(1, REQUEST_B, 'Add export')]))
+
+    const { requests } = await client.listRequests()
+
+    expect(requests.map((request) => request.title)).toEqual(['Fix login'])
+  })
 })
