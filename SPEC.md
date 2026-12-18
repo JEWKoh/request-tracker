@@ -356,7 +356,7 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 
 Its contract tests are one shared test function in `web` that takes a client factory. The HTTP client runs it against an injected fake `fetch` that returns the `history` responses defined in this section. `DemoClient` runs it against jsdom's `localStorage`.
 
-**Invalid responses:** if a response from `history` fails zod validation, `web` treats it as a failed call. It shows the same error state, and an optimistic edit rolls back. The message shown is generic, and the validation details are logged only in development. If a create or undo response fails validation, `web` refetches the request list after showing the error.
+**Invalid responses:** if a response from `history` fails zod validation, `web` treats it as a failed call. It shows the same error state, and an optimistic edit rolls back. The message shown is generic, and the validation details are logged only in development. Development means `NODE_ENV === 'development'`, which `next dev` sets; production builds, including the GitHub Pages demo, never log response bodies or zod issues, and tests assert the generic error message and the rollback, not console output. If a create or undo response fails validation, `web` refetches the request list after showing the error.
 
 **Invalid demo data:** if the data `DemoClient` reads from `localStorage` fails validation, including a `seq` sequence that is not contiguous, `DemoClient` clears all of the demo's keys, starts empty and shows "Saved demo data was invalid and has been reset". If `localStorage` is unavailable, `DemoClient` starts empty.
 
