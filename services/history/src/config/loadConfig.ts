@@ -6,6 +6,15 @@ function required(env: Record<string, string | undefined>, name: string): string
   return value
 }
 
+const PLACEHOLDER = 'replace-with-a-long-random-value'
+const MIN_TOKEN_LENGTH = 32
+
+function token(value: string): string {
+  if (value === PLACEHOLDER) throw new Error('HISTORY_TO_REALTIME_TOKEN must not be the placeholder value.')
+  if (value.length < MIN_TOKEN_LENGTH) throw new Error(`HISTORY_TO_REALTIME_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters.`)
+  return value
+}
+
 function httpUrl(name: string, value: string): string {
   let protocol: string
   try {
@@ -22,6 +31,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   return {
     webOrigin: required(env, 'WEB_ORIGIN'),
     realtimeUrl: httpUrl('REALTIME_URL', required(env, 'REALTIME_URL')),
-    historyToRealtimeToken: required(env, 'HISTORY_TO_REALTIME_TOKEN'),
+    historyToRealtimeToken: token(required(env, 'HISTORY_TO_REALTIME_TOKEN')),
   }
 }
