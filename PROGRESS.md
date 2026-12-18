@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1 and 2 and B9 (#23) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
-- Current: B10 on branch `b10-connect-services`. Tasks 3.5 and 3.6 are done: `workflow` assigns high priority requests to `on-call` and starts with `PYTHONPATH=src .venv/bin/python -m workflow`.
-- Next: the README startup steps for `workflow`, then task 3.7, the `history` outbox.
+- Current: B10 on branch `b10-connect-services`. Tasks 3.5 to 3.7 are done: `history` delivers each new request to `workflow` through a persistent outbox, and `workflow` assigns high priority ones to `on-call`.
+- Next: the README for the outbox, the full test run and the B10 pull request. B11 starts only when the user asks.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.

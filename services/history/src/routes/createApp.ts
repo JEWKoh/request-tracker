@@ -6,8 +6,11 @@ import { rateLimit } from 'express-rate-limit'
 import helmet from 'helmet'
 import type { z } from 'zod'
 import { consoleLogger, type Logger } from '../config/logger.js'
+import { JsonlDeliveredLog } from '../repositories/JsonlDeliveredLog.js'
 import { JsonlEventStore } from '../repositories/JsonlEventStore.js'
 import type { EventPublisher } from '../services/EventPublisher.js'
+import { Outbox, realTimers, type Timers } from '../services/Outbox.js'
+import type { WorkflowDelivery } from '../services/WorkflowDelivery.js'
 import { type Clock, TrackerService } from '../services/TrackerService.js'
 import { ApiError, createErrorHandler, forbidden, invalidRequest, notFound, unauthorized } from './apiError.js'
 import { isAuthorized } from './auth.js'
@@ -17,15 +20,19 @@ export type AppOptions = {
   webOrigin: string
   workflowToHistoryToken: string
   publisher: EventPublisher
+  delivery: WorkflowDelivery
   dataFile?: string
+  deliveredFile?: string
+  timers?: Timers
   rateLimit?: { limit: number; windowMs: number }
   clock?: Clock
   newId?: () => string
   logger?: Logger
 }
 
-// services/history/data/events.jsonl, resolved from the package folder.
+// services/history/data/events.jsonl and delivered.jsonl, resolved from the package folder.
 const DEFAULT_DATA_FILE = fileURLToPath(new URL('../../data/events.jsonl', import.meta.url))
+const DEFAULT_DELIVERED_FILE = fileURLToPath(new URL('../../data/delivered.jsonl', import.meta.url))
 
 // Who sent the request, decided from the Authorization header before the body is read.
 type Caller = 'browser' | 'workflow'
@@ -40,7 +47,10 @@ export async function createApp(options: AppOptions): Promise<Express> {
   const logger = options.logger ?? consoleLogger
   const limits = options.rateLimit ?? { limit: 60, windowMs: 60_000 }
   const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, logger)
-  const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID, options.publisher)
+  const delivered = await JsonlDeliveredLog.open(options.deliveredFile ?? DEFAULT_DELIVERED_FILE, logger)
+  const outbox = new Outbox(store, delivered, options.delivery, options.timers ?? realTimers, logger)
+  const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID, options.publisher, outbox)
+  outbox.start()
 
   const app = express()
   // The order of these middleware is the check order in SPEC.md section 5.

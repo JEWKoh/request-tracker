@@ -9,6 +9,11 @@ export interface Clock {
   now(): Date
 }
 
+// Takes each new request.created event for delivery to workflow. It returns at once.
+export interface OutboxQueue {
+  enqueue(event: Event): void
+}
+
 export class TrackerService {
   // Every write waits for the one before it, so no two writes share a seq.
   private writeQueue: Promise<unknown> = Promise.resolve()
@@ -18,6 +23,7 @@ export class TrackerService {
     private readonly clock: Clock,
     private readonly newId: () => string,
     private readonly publisher: EventPublisher,
+    private readonly outbox: OutboxQueue,
   ) {}
 
   listRequests(): { requests: Request[]; lastSeq: number } {
@@ -105,6 +111,8 @@ export class TrackerService {
     await this.store.append(event)
     // Only a persisted event is published. This starts the publish and does not wait for it.
     this.publisher.publish(event)
+    // The outbox delivers new requests to workflow later, so the response never waits for it.
+    if (event.type === 'request.created') this.outbox.enqueue(event)
     return event
   }
 }
