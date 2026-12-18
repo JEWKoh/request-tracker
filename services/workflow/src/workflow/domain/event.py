@@ -32,3 +32,19 @@ class CreatedEvent(_Strict):
     actor: Literal["Alice", "Bob", "workflow"]
     at: AwareDatetime
     changes: CreatedChanges
+
+
+class AssignedChanges(_Strict):
+    assignee: Literal["on-call"]
+
+
+class AssignedEvent(_Strict):
+    """The request.updated event that history returns for the on-call assignment."""
+
+    id: UUID
+    seq: Annotated[int, Field(ge=1)]
+    requestId: UUID
+    type: Literal["request.updated"]
+    actor: Literal["workflow"]
+    at: AwareDatetime
+    changes: AssignedChanges

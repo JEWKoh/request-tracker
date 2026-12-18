@@ -1,15 +1,15 @@
-import json
 import sqlite3
 from pathlib import Path
 from typing import Protocol
 
+from workflow.domain.event import CreatedEvent
 from workflow.domain.run import Run
 
 
 class RunStore(Protocol):
     def get(self, run_id: str) -> Run: ...
 
-    def event_for(self, run_id: str) -> object: ...
+    def event_for(self, run_id: str) -> CreatedEvent: ...
 
     def save(self, run: Run) -> None: ...
 
@@ -52,9 +52,10 @@ class SqliteRunStore:
         row = self._db.execute(f"SELECT {RUN_COLUMNS} FROM runs WHERE id = ?", (run_id,)).fetchone()
         return Run(*row)
 
-    def event_for(self, run_id: str) -> object:
+    def event_for(self, run_id: str) -> CreatedEvent:
+        # event_json holds the event that POST /events validated, so it is read back as the same model.
         (event_json,) = self._db.execute("SELECT event_json FROM runs WHERE id = ?", (run_id,)).fetchone()
-        return json.loads(event_json)
+        return CreatedEvent.model_validate_json(event_json)
 
     def save(self, run: Run) -> None:
         self._db.execute(

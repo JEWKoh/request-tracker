@@ -1,15 +1,20 @@
+import { randomBytes } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import type { Logger } from '../src/config/logger.js'
 import type { Event } from '../src/domain/types.js'
 import { createApp } from '../src/routes/createApp.js'
 import type { EventPublisher } from '../src/services/EventPublisher.js'
+import type { DeliveryResult, WorkflowDelivery } from '../src/services/WorkflowDelivery.js'
 
 // Helpers shared by the store and API tests.
 
 export const WEB_ORIGIN = 'http://localhost:3000'
+
+// Generated for each test run, so no test depends on a fixed secret.
+export const WORKFLOW_TOKEN = randomBytes(32).toString('hex')
 
 export const FIXED_NOW = new Date('2026-01-01T00:00:00.000Z')
 
@@ -50,6 +55,21 @@ export function recordingPublisher(dataFile?: string): RecordingPublisher {
   }
 }
 
+export type RecordingDelivery = WorkflowDelivery & { delivered: Event[] }
+
+// Records each event handed to workflow. It answers ok, or as if workflow returned 503.
+export function recordingDelivery(accepted = true): RecordingDelivery {
+  const delivered: Event[] = []
+  const result: DeliveryResult = accepted ? { ok: true } : { ok: false, reason: 'status 503' }
+  return {
+    delivered,
+    deliver: async (event) => {
+      delivered.push(event)
+      return result
+    },
+  }
+}
+
 const tempDirs: string[] = []
 
 export async function makeTempDir(): Promise<string> {
@@ -62,12 +82,16 @@ export async function removeTempDirs(): Promise<void> {
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 }
 
-// Builds the app on a data file. A restarted app gets a new id generator, so tests that
-// write after a restart must pass their own `newId` to avoid repeating earlier ids.
+// Builds the app on a data file, with the delivered log next to it. A restarted app gets a new
+// id generator, so tests that write after a restart must pass their own `newId` to avoid
+// repeating earlier ids.
 export async function buildApp(dataFile: string, overrides: Partial<Parameters<typeof createApp>[0]> = {}) {
   return createApp({
     webOrigin: WEB_ORIGIN,
+    workflowToHistoryToken: WORKFLOW_TOKEN,
     dataFile,
+    deliveredFile: join(dirname(dataFile), 'delivered.jsonl'),
+    delivery: recordingDelivery(),
     clock: { now: () => FIXED_NOW },
     newId: counterIds(),
     logger: recordingLogger(),

@@ -12,8 +12,15 @@ describe('loadConfig', () => {
   })
 
   it('T-1.53 returns the web origin when WEB_ORIGIN is set', () => {
-    // Part 2 also requires REALTIME_URL and HISTORY_TO_REALTIME_TOKEN, so the env sets them.
-    const env = { WEB_ORIGIN: 'http://localhost:3000', REALTIME_URL: 'http://127.0.0.1:3002', HISTORY_TO_REALTIME_TOKEN: randomBytes(16).toString('hex') }
+    // Parts 2 and 3 also require REALTIME_URL and the tokens, so the env sets them.
+    const env = {
+      WEB_ORIGIN: 'http://localhost:3000',
+      REALTIME_URL: 'http://127.0.0.1:3002',
+      HISTORY_TO_REALTIME_TOKEN: randomBytes(16).toString('hex'),
+      WORKFLOW_TO_HISTORY_TOKEN: randomBytes(16).toString('hex'),
+      WORKFLOW_URL: 'http://127.0.0.1:8000',
+      HISTORY_TO_WORKFLOW_TOKEN: randomBytes(16).toString('hex'),
+    }
     expect(loadConfig(env).webOrigin).toBe('http://localhost:3000')
   })
 })

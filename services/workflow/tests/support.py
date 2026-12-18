@@ -1,7 +1,9 @@
+import json
 import secrets
 import uuid
 
 from workflow.config.load_config import Config
+from workflow.domain.event import CreatedEvent
 
 
 def make_config() -> Config:
@@ -34,6 +36,26 @@ def created_event(**overrides) -> dict:
         "actor": "Alice",
         "at": "2025-01-01T10:00:00.000Z",
         "changes": {"title": "Printer is down", "priority": "high", "status": "open", "assignee": None},
+    }
+    event.update(overrides)
+    return event
+
+
+def created_model(**overrides) -> CreatedEvent:
+    """The same event as created_event, validated as workflow stores it."""
+    return CreatedEvent.model_validate_json(json.dumps(created_event(**overrides)))
+
+
+def assigned_event(request_id: str, **overrides) -> dict:
+    """The request.updated event that history returns for the on-call assignment."""
+    event = {
+        "id": str(uuid.uuid4()),
+        "seq": 2,
+        "requestId": request_id,
+        "type": "request.updated",
+        "actor": "workflow",
+        "at": "2025-01-01T10:00:01.000Z",
+        "changes": {"assignee": "on-call"},
     }
     event.update(overrides)
     return event

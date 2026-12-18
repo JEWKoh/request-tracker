@@ -1,4 +1,11 @@
+import re
 from dataclasses import dataclass
+from uuid import UUID
+
+import httpx
+from pydantic import ValidationError
+
+from workflow.domain.event import AssignedEvent
 
 MAX_ATTEMPTS = 3
 BACKOFF_SECONDS = (1, 2)
@@ -67,3 +74,40 @@ def decide(outcome: Outcome, attempts: int) -> Decision:
             if retry_after is not None:
                 return Retry(min(retry_after, MAX_RETRY_AFTER_SECONDS))
             return Retry(BACKOFF_SECONDS[attempts - 1])
+
+
+@dataclass(frozen=True)
+class HistoryAnswer:
+    """What history answered: only the status, the Retry-After header and the body are kept."""
+
+    status: int
+    retry_after: str | None
+    body: bytes
+
+
+WHOLE_SECONDS = re.compile(r"[0-9]+")
+INVALID_RESPONSE = "history returned an invalid response"
+
+
+def classify(result: HistoryAnswer | httpx.TransportError, request_id: UUID) -> Outcome:
+    """Turn one history answer, or the network error in its place, into an outcome."""
+    if isinstance(result, httpx.TransportError):
+        # This includes the 5-second timeout.
+        return RetryLater(reason=type(result).__name__)
+    status = result.status
+    if status >= 500:
+        return RetryLater(reason=str(status))
+    if status == 429:
+        value = (result.retry_after or "").strip()
+        seconds = int(value) if WHOLE_SECONDS.fullmatch(value) else None
+        return RetryLater(retry_after=seconds, reason=str(status))
+    if status == 409:
+        return NothingToDo()
+    if status == 200:
+        try:
+            event = AssignedEvent.model_validate_json(result.body)
+        except ValidationError:
+            return Failed(INVALID_RESPONSE)
+        return Ok() if event.requestId == request_id else Failed(INVALID_RESPONSE)
+    # A redirect is never followed, and any other status means the change was refused.
+    return Failed(str(status))

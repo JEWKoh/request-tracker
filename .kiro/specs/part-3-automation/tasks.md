@@ -70,7 +70,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
 
 Branch: `b10-connect-services`
 
-- [ ] 3.5 `history` identifies the `workflow` caller by its token and enforces its permissions
+- [x] 3.5 `history` identifies the `workflow` caller by its token and enforces its permissions
   - `loadConfig` requires `WORKFLOW_TO_HISTORY_TOKEN`, with the placeholder and 32-character checks. The Part 2 `token()` check becomes `token(name, value)`, with the same messages for `HISTORY_TO_REALTIME_TOKEN`.
   - `routes/auth.ts`: exact `Bearer <token>` parsing and SHA-256 with `crypto.timingSafeEqual`. The caller identity middleware in design 2.10 replaces the Part 1 `Authorization` check on `PATCH`, in the same place.
   - `routes/schemas.ts` adds `workflowUpdateBody`. `domain/errors.ts` adds `ForbiddenError` and `PreconditionFailedError`, mapped to 403 `forbidden` and 409 `precondition_failed` in `apiError.ts`.
@@ -81,7 +81,7 @@ Branch: `b10-connect-services`
   - Tests: T-3.64 to T-3.79
   - Req: R7.1-R7.20, R13.1 (`history`, `WORKFLOW_TO_HISTORY_TOKEN`)
 
-- [ ] 3.6 The high priority rule calls `history` to assign `on-call`, and handles 409
+- [x] 3.6 The high priority rule calls `history` to assign `on-call`, and handles 409
   - `domain/event.py` adds `AssignedEvent`. `domain/retry.py` adds `classify()` with the table in design 2.7, including the `Retry-After` parsing.
   - `services/history_client.py`: the `HistoryClient` protocol and `HttpHistoryClient` with `base_url=HISTORY_URL`, a 5-second timeout and `follow_redirects=False`. Tests use `httpx.MockTransport`.
   - `services/handlers.py` adds `HighPriorityHandler`. `create_app` builds the runner with `[HighPriorityHandler(...)]` and an `HttpHistoryClient`, unless tests pass their own.
@@ -92,7 +92,7 @@ Branch: `b10-connect-services`
   - Tests: F-3.1, F-3.2, F-3.3, F-3.9, T-3.45 to T-3.57
   - Req: R1.4, R3.3, R3.5, R3.12, R3.13, R3.14 (timeout), R5.7 (startup), R8.1-R8.9, R8.11 (HTTP client)
 
-- [ ] 3.7 Persistent outbox that delivers `request.created` to `workflow` and retries until it gets a 202
+- [x] 3.7 Persistent outbox that delivers `request.created` to `workflow` and retries until it gets a 202
   - `loadConfig` requires `WORKFLOW_URL` (http or https) and `HISTORY_TO_WORKFLOW_TOKEN`, with the placeholder and 32-character checks, and then checks that all three tokens differ.
   - Add `WorkflowDelivery`, `HttpWorkflowDelivery` (`redirect: 'error'`, 2-second abort, status only), `DeliveredLog`, `JsonlDeliveredLog` and `Outbox`, as in design 2.11.
   - `TrackerService` takes the outbox as a fifth argument and enqueues each `request.created` event after the append and the publish. `AppOptions` gets a required `delivery`, and optional `deliveredFile` and `timers`. `createApp` starts the outbox. `server.ts` passes an `HttpWorkflowDelivery`. `tests/support.ts` passes a recording delivery.

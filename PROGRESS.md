@@ -1,8 +1,8 @@
 # Progress
 
-- Status: Parts 1 and 2 are merged to `main`. The Part 3 spec (#21) and the error codes (#22) are merged. The two Part 2 user checks are still open. Open problems: none
-- Current: B9 on branch `b9-workflow-engine`. Tasks 3.1 to 3.4 are done. The pull request is open for review.
-- Next: senior review of the B9 pull request. B10 (task 3.5) starts only when the user asks.
+- Status: Parts 1 and 2 and B9 (#23) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
+- Current: B10 on branch `b10-connect-services`. Tasks 3.5 to 3.7 are done: `history` delivers each new request to `workflow` through a persistent outbox, and `workflow` assigns high priority ones to `on-call`.
+- Next: B11 (tasks 3.8 to 3.10), after PR #24 merges.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.

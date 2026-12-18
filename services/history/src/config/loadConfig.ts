@@ -1,4 +1,11 @@
-export type Config = { webOrigin: string; realtimeUrl: string; historyToRealtimeToken: string }
+export type Config = {
+  webOrigin: string
+  realtimeUrl: string
+  workflowUrl: string
+  historyToRealtimeToken: string
+  historyToWorkflowToken: string
+  workflowToHistoryToken: string
+}
 
 function required(env: Record<string, string | undefined>, name: string): string {
   const value = env[name]?.trim()
@@ -9,9 +16,9 @@ function required(env: Record<string, string | undefined>, name: string): string
 const PLACEHOLDER = 'replace-with-a-long-random-value'
 const MIN_TOKEN_LENGTH = 32
 
-function token(value: string): string {
-  if (value === PLACEHOLDER) throw new Error('HISTORY_TO_REALTIME_TOKEN must not be the placeholder value.')
-  if (value.length < MIN_TOKEN_LENGTH) throw new Error(`HISTORY_TO_REALTIME_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters.`)
+function token(name: string, value: string): string {
+  if (value === PLACEHOLDER) throw new Error(`${name} must not be the placeholder value.`)
+  if (value.length < MIN_TOKEN_LENGTH) throw new Error(`${name} must be at least ${MIN_TOKEN_LENGTH} characters.`)
   return value
 }
 
@@ -26,11 +33,29 @@ function httpUrl(name: string, value: string): string {
   return value
 }
 
+// A token for one link must be useless on any other, so no two tokens may be equal.
+function distinct(tokens: [name: string, value: string][]): void {
+  for (const [i, [firstName, firstValue]] of tokens.entries()) {
+    for (const [secondName, secondValue] of tokens.slice(i + 1)) {
+      if (firstValue === secondValue) throw new Error(`${firstName} and ${secondName} must have different values.`)
+    }
+  }
+}
+
 // The service refuses to start without these. Errors name the variable and never include a value.
 export function loadConfig(env: Record<string, string | undefined>): Config {
-  return {
+  const config = {
     webOrigin: required(env, 'WEB_ORIGIN'),
     realtimeUrl: httpUrl('REALTIME_URL', required(env, 'REALTIME_URL')),
-    historyToRealtimeToken: token(required(env, 'HISTORY_TO_REALTIME_TOKEN')),
+    workflowUrl: httpUrl('WORKFLOW_URL', required(env, 'WORKFLOW_URL')),
+    historyToRealtimeToken: token('HISTORY_TO_REALTIME_TOKEN', required(env, 'HISTORY_TO_REALTIME_TOKEN')),
+    historyToWorkflowToken: token('HISTORY_TO_WORKFLOW_TOKEN', required(env, 'HISTORY_TO_WORKFLOW_TOKEN')),
+    workflowToHistoryToken: token('WORKFLOW_TO_HISTORY_TOKEN', required(env, 'WORKFLOW_TO_HISTORY_TOKEN')),
   }
+  distinct([
+    ['HISTORY_TO_REALTIME_TOKEN', config.historyToRealtimeToken],
+    ['HISTORY_TO_WORKFLOW_TOKEN', config.historyToWorkflowToken],
+    ['WORKFLOW_TO_HISTORY_TOKEN', config.workflowToHistoryToken],
+  ])
+  return config
 }

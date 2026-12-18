@@ -1,12 +1,17 @@
 import { buildUndo } from '../domain/buildUndo.js'
-import { NoOpChangeError, NothingToUndoError, NotFoundError } from '../domain/errors.js'
+import { ForbiddenError, NoOpChangeError, NothingToUndoError, NotFoundError, PreconditionFailedError } from '../domain/errors.js'
 import { reduce } from '../domain/reducer.js'
-import type { Changes, Event, Priority, Request, UserActor } from '../domain/types.js'
+import type { Actor, Changes, Event, Priority, Request, UserActor } from '../domain/types.js'
 import type { EventReader, EventWriter } from '../repositories/EventStore.js'
 import type { EventPublisher } from './EventPublisher.js'
 
 export interface Clock {
   now(): Date
+}
+
+// Takes each new request.created event for delivery to workflow. It returns at once.
+export interface OutboxQueue {
+  enqueue(event: Event): void
 }
 
 export class TrackerService {
@@ -18,6 +23,7 @@ export class TrackerService {
     private readonly clock: Clock,
     private readonly newId: () => string,
     private readonly publisher: EventPublisher,
+    private readonly outbox: OutboxQueue,
   ) {}
 
   listRequests(): { requests: Request[]; lastSeq: number } {
@@ -39,9 +45,22 @@ export class TrackerService {
   updateRequest(requestId: string, input: { actor: UserActor; changes: Changes }): Promise<Event> {
     return this.runExclusive(async () => {
       const current = this.findRequest(requestId)
-      const entries = Object.entries(input.changes) as [keyof Changes, unknown][]
-      if (entries.every(([field, value]) => current[field] === value)) throw new NoOpChangeError()
+      rejectNoOp(current, input.changes)
       return this.append(requestId, 'request.updated', input.actor, input.changes)
+    })
+  }
+
+  // The only write the workflow token permits: assignee to on-call on a high priority, unassigned
+  // request. The checks run in this order: lookup (404), permission (403), precondition (409), no-op.
+  updateAsWorkflow(requestId: string, changes: Changes): Promise<Event> {
+    return this.runExclusive(async () => {
+      const current = this.findRequest(requestId)
+      const fields = Object.keys(changes)
+      if (fields.length !== 1 || fields[0] !== 'assignee' || changes.assignee !== 'on-call') throw new ForbiddenError()
+      if (current.priority !== 'high' || current.assignee !== null) throw new PreconditionFailedError()
+      // After the precondition this cannot fail. It stays so the order of the checks is explicit.
+      rejectNoOp(current, changes)
+      return this.append(requestId, 'request.updated', 'workflow', changes)
     })
   }
 
@@ -75,7 +94,7 @@ export class TrackerService {
   private async append(
     requestId: string,
     type: Event['type'],
-    actor: UserActor,
+    actor: Actor,
     changes: Changes,
     undoes?: string,
   ): Promise<Event> {
@@ -92,6 +111,13 @@ export class TrackerService {
     await this.store.append(event)
     // Only a persisted event is published. This starts the publish and does not wait for it.
     this.publisher.publish(event)
+    // The outbox delivers new requests to workflow later, so the response never waits for it.
+    if (event.type === 'request.created') this.outbox.enqueue(event)
     return event
   }
+}
+
+function rejectNoOp(current: Request, changes: Changes): void {
+  const entries = Object.entries(changes) as [keyof Changes, unknown][]
+  if (entries.every(([field, value]) => current[field] === value)) throw new NoOpChangeError()
 }

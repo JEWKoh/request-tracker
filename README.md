@@ -30,22 +30,44 @@ It has these packages:
 |---|---|---|
 | `services/history` | Node, Express and TypeScript. Stores every change as an event in an append-only file, and works out current state from those events. Owns undo. After saving an event it sends it to `realtime`. | 3001 |
 | `services/realtime` | Node, TypeScript and `ws`. Receives each saved event from `history` and pushes it to open browsers over a WebSocket. Stores nothing. | 3002 |
+| `services/workflow` | Python, FastAPI and Uvicorn. Receives each new request's event, and asks `history` to assign a high priority request to `on-call`. Stores its runs in SQLite. | 8000 |
 | `web` | Next.js (App Router), React and TypeScript. A single page that talks to `history`, or to a simulated `history` in demo mode. | 3000 |
 
 ## Run it locally
 
-You need Node.js 24.
+You need Node.js 24 and Python 3.11 or later.
 
 ```bash
 npm install
 
+# workflow has its own Python virtual environment.
+cd services/workflow
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cd ../..
+
 # Each package has its own .env.example. Copy each one to .env.
 cp services/history/.env.example services/history/.env
 cp services/realtime/.env.example services/realtime/.env
+cp services/workflow/.env.example services/workflow/.env
 cp web/.env.example web/.env
 ```
 
-`history` will not start without `REALTIME_URL` and `HISTORY_TO_REALTIME_TOKEN`, and `realtime` will not start without `HISTORY_TO_REALTIME_TOKEN` and `WEB_ORIGIN`. The token must be the same long random value in `services/history/.env` and `services/realtime/.env`. The example files hold a placeholder, so replace it in both, for example with the output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
+Each service checks its settings at startup and refuses to start if one is missing or invalid:
+
+- `history` needs `WEB_ORIGIN`, `REALTIME_URL`, `WORKFLOW_URL`, `HISTORY_TO_REALTIME_TOKEN`, `HISTORY_TO_WORKFLOW_TOKEN` and `WORKFLOW_TO_HISTORY_TOKEN`.
+- `realtime` needs `WEB_ORIGIN` and `HISTORY_TO_REALTIME_TOKEN`.
+- `workflow` needs `WEB_ORIGIN`, `HISTORY_URL`, `HISTORY_TO_WORKFLOW_TOKEN` and `WORKFLOW_TO_HISTORY_TOKEN`.
+
+There are three tokens, one for each link between services. Each token must have the same value in the two `.env` files that share it:
+
+| Token | Files |
+|---|---|
+| `HISTORY_TO_REALTIME_TOKEN` | `services/history/.env` and `services/realtime/.env` |
+| `HISTORY_TO_WORKFLOW_TOKEN` | `services/history/.env` and `services/workflow/.env` |
+| `WORKFLOW_TO_HISTORY_TOKEN` | `services/history/.env` and `services/workflow/.env` |
+
+The example files hold a placeholder, and a service will not start with it. Each token must be at least 32 characters and different from the other two. Make a new value for each one, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
 
 Start the packages in separate terminals:
 
@@ -53,19 +75,29 @@ Start the packages in separate terminals:
 npm run dev -w history    # http://127.0.0.1:3001
 npm run dev -w realtime   # http://127.0.0.1:3002
 npm run dev -w web        # http://localhost:3000
+
+cd services/workflow
+PYTHONPATH=src .venv/bin/python -m workflow   # http://127.0.0.1:8000
 ```
+
+The `workflow` start command is for macOS and Linux. `workflow` reads `services/workflow/.env`. A variable that is already set in the environment wins over the file. It stores its runs in `services/workflow/data/runs.sqlite3`, which Git ignores.
 
 Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
 
+Saving also works when `workflow` is not running. `history` keeps each new request in an outbox and sends it to `workflow` after responding, retrying every 5 seconds until `workflow` accepts it. When `workflow` starts again, a high priority request created while it was stopped is assigned to `on-call` within about 5 seconds. Waiting requests are also sent after `history` restarts.
+
+The first time `history` starts with this outbox, it sends every request already in its event log to `workflow`. Older requests that are still high priority and unassigned are then assigned to `on-call`.
+
 Open http://localhost:3000. Use `localhost`, not `127.0.0.1`: `history` only accepts requests from the origin in `WEB_ORIGIN`, which the example file sets to `http://localhost:3000`.
 
-`history` saves its data in `services/history/data/events.jsonl`, which Git ignores. Delete that file to start again with no requests.
+`history` saves its data in `services/history/data/`, which Git ignores. `events.jsonl` holds the requests and their changes, and `delivered.jsonl` records which requests `workflow` has accepted. Delete both files to start again with no requests.
 
 To run the checks:
 
 ```bash
 npm run typecheck --workspaces
 npm test --workspaces
+cd services/workflow && .venv/bin/pytest
 ```
 
 ### Demo mode locally
