@@ -1,33 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { reduce } from '../src/domain/reducer.js'
-import type { Event } from '../src/domain/types.js'
-
-const REQUEST_A = '00000000-0000-4000-8000-00000000000a'
-const REQUEST_B = '00000000-0000-4000-8000-00000000000b'
-
-function created(seq: number, requestId: string, title: string): Event {
-  return {
-    id: `00000000-0000-4000-8000-${String(seq).padStart(12, '0')}`,
-    seq,
-    requestId,
-    type: 'request.created',
-    actor: 'Alice',
-    at: `2026-01-01T00:00:${String(seq).padStart(2, '0')}.000Z`,
-    changes: { title, priority: 'normal', status: 'open', assignee: null },
-  }
-}
-
-function updated(seq: number, requestId: string, changes: Event['changes']): Event {
-  return {
-    id: `00000000-0000-4000-8000-${String(seq).padStart(12, '0')}`,
-    seq,
-    requestId,
-    type: 'request.updated',
-    actor: 'Bob',
-    at: `2026-01-01T00:00:${String(seq).padStart(2, '0')}.000Z`,
-    changes,
-  }
-}
+import { created, eventId, REQUEST_A, REQUEST_B, undone, updated } from './events.js'
 
 describe('reducer', () => {
   it('T-1.2 returns no requests for an empty log', () => {
@@ -71,5 +44,16 @@ describe('reducer', () => {
 
     expect(events).toEqual(before)
     expect(reduce(events)[0]!.title).toBe('Fix printer')
+  })
+
+  it('T-1.7 applies the changes of request.undone', () => {
+    const requests = reduce([
+      created(1, REQUEST_A, 'Fix printer'),
+      updated(2, REQUEST_A, { priority: 'high', assignee: 'Bob' }),
+      undone(3, REQUEST_A, eventId(2), { priority: 'normal', assignee: null }),
+    ])
+    expect(requests).toEqual([
+      { id: REQUEST_A, title: 'Fix printer', priority: 'normal', status: 'open', assignee: null },
+    ])
   })
 })
