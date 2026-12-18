@@ -44,8 +44,9 @@ export class Outbox {
     this.busy = true
     for (let event = this.queue[0]; event; event = this.queue[0]) {
       this.attempts++
-      if (!(await this.delivery.deliver(event))) {
-        if (this.attempts === 1) this.logger.warn(`Delivering event seq ${event.seq} to workflow failed.`)
+      const result = await this.delivery.deliver(event)
+      if (!result.ok) {
+        if (this.attempts === 1) this.logger.warn(`Delivering event seq ${event.seq} to workflow failed: ${result.reason}.`)
         return this.retryLater()
       }
       try {
