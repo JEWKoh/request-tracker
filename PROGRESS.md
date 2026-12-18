@@ -1,6 +1,6 @@
 # Progress
 
-- Last completed task: 1.2 (history TypeScript strict and Vitest)
-- Current batch: B1 (Setup), branch `b1-setup`
-- Next: CI workflow `.github/workflows/ci.yml` (requested by the user, not a numbered task), then the B1 pull request
+- Last completed task: 1.2 (history TypeScript strict and Vitest). B1 is complete.
+- Current batch: B1 (Setup), branch `b1-setup`, pull request open
+- Next: B2 (Event model and undo), only after the B1 pull request is merged and the user asks
 - Open problems: none
