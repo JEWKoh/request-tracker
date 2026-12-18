@@ -2,7 +2,7 @@
 
 import { Fragment } from 'react'
 import { CreateRequestForm, DemoBanner, EditRequestForm, RequestList, useRequests, ViewingAsSelect } from '../features/requests'
-import { HistoryPanel, UndoButton } from '../features/history'
+import { HistoryPanel, UndoButton, useEvents } from '../features/history'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
 export default function Page() {
@@ -10,6 +10,9 @@ export default function Page() {
   const { data } = useRequests()
   // Computed on each render from the query data, never stored.
   const selected = data?.requests.find((request) => request.id === selectedRequestId)
+  const { data: events } = useEvents(selected?.id ?? null)
+  // The edit form starts a new draft when a change arrives from outside it, such as an undo.
+  const latestSeq = events?.at(-1)?.seq
 
   return (
     <main>
@@ -29,7 +32,7 @@ export default function Page() {
         <div>
           {selected && (
             <Fragment key={selected.id}>
-              <EditRequestForm request={selected} />
+              <EditRequestForm key={latestSeq} request={selected} />
               <UndoButton requestId={selected.id} />
               <HistoryPanel requestId={selected.id} />
             </Fragment>
