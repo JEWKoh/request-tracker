@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeChannelPair } from '../../requests/testing'
+import { BroadcastChannelSource } from './BroadcastChannelSource'
 import { createLiveEventSource } from './createLiveEventSource'
 import { WebSocketSource } from './WebSocketSource'
 
@@ -43,5 +45,44 @@ describe('createLiveEventSource', () => {
 
     expect(socket).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
+  })
+
+  it('T-2.70 returns a BroadcastChannelSource in demo mode when there is a channel, and opens no WebSocket', () => {
+    vi.stubEnv('NEXT_PUBLIC_DEMO', 'true')
+    vi.stubEnv('NEXT_PUBLIC_REALTIME_URL', 'ws://realtime.test')
+    const socket = vi.fn()
+    vi.stubGlobal('WebSocket', socket)
+    const [channel] = fakeChannelPair()
+
+    const source = createLiveEventSource(channel)
+    source.subscribe({ onMessage: vi.fn(), onOpen: vi.fn() })()
+
+    expect(source).toBeInstanceOf(BroadcastChannelSource)
+    expect(socket).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('T-2.70 returns a source that does nothing in demo mode without a channel', () => {
+    vi.stubEnv('NEXT_PUBLIC_DEMO', 'true')
+    const socket = vi.fn()
+    vi.stubGlobal('WebSocket', socket)
+    const handlers = { onMessage: vi.fn(), onOpen: vi.fn() }
+
+    const source = createLiveEventSource(undefined)
+    source.subscribe(handlers)()
+
+    expect(source).not.toBeInstanceOf(BroadcastChannelSource)
+    expect(handlers.onMessage).not.toHaveBeenCalled()
+    expect(handlers.onOpen).not.toHaveBeenCalled()
+    expect(socket).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('T-2.70 ignores a channel outside demo mode and returns a WebSocketSource', () => {
+    vi.stubEnv('NEXT_PUBLIC_DEMO', 'false')
+    vi.stubEnv('NEXT_PUBLIC_REALTIME_URL', 'ws://realtime.test')
+    const [channel] = fakeChannelPair()
+
+    expect(createLiveEventSource(channel)).toBeInstanceOf(WebSocketSource)
   })
 })

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { FakeChannel } from '../testing/channel'
 import { created, REQUEST_A, REQUEST_B, updated } from '../testing/events'
 import { storageThatFailsToSave, unavailableStorage } from '../testing/storage'
 import { runTrackerClientContract } from '../testing/trackerClientContract'
@@ -125,5 +126,170 @@ describe('DemoClient', () => {
 
     expect(listener).toHaveBeenCalledTimes(1)
     expect((await client.listRequests()).requests.map((request) => request.id)).toEqual([first.requestId, second.requestId])
+  })
+})
+
+runTrackerClientContract('DemoClient with a channel', () => {
+  localStorage.clear()
+  return new DemoClient(localStorage, new FakeChannel())
+})
+
+describe('DemoClient with several tabs', () => {
+  const savedEvents = () => JSON.parse(localStorage.getItem(DEMO_EVENTS_KEY) ?? '[]') as { seq: number; type: string }[]
+
+  it('T-2.64 keeps both changes, with seq 1 and 2, when tab A creates and then tab B creates', async () => {
+    const tabA = new DemoClient(localStorage)
+    const tabB = new DemoClient(localStorage)
+
+    const first = await tabA.createRequest({ title: 'From A', actor: 'Alice' })
+    const second = await tabB.createRequest({ title: 'From B', actor: 'Bob' })
+
+    expect([first.seq, second.seq]).toEqual([1, 2])
+    expect(savedEvents().map((event) => event.seq)).toEqual([1, 2])
+    expect((await new DemoClient(localStorage).listRequests()).requests.map((request) => request.title)).toEqual(['From A', 'From B'])
+  })
+
+  it('T-2.64 keeps an edit from tab A and a create from tab B, and lets each tab edit the other\'s request', async () => {
+    localStorage.setItem(DEMO_EVENTS_KEY, JSON.stringify([created(1, REQUEST_A, 'Fix login')]))
+    const tabA = new DemoClient(localStorage)
+    const tabB = new DemoClient(localStorage)
+
+    await tabA.updateRequest(REQUEST_A, { actor: 'Alice', changes: { priority: 'high' } })
+    const fromB = await tabB.createRequest({ title: 'From B', actor: 'Bob' })
+    await tabA.updateRequest(fromB.requestId, { actor: 'Alice', changes: { status: 'done' } })
+
+    expect(savedEvents().map((event) => event.seq)).toEqual([1, 2, 3, 4])
+    const { requests } = await tabB.listRequests()
+    expect(requests).toMatchObject([{ id: REQUEST_A, priority: 'high' }, { id: fromB.requestId, status: 'done' }])
+  })
+
+  it('T-2.64 keeps seq contiguous when two tabs write one after the other many times', async () => {
+    const tabs = [new DemoClient(localStorage), new DemoClient(localStorage), new DemoClient(localStorage)]
+
+    for (let round = 0; round < 4; round++) {
+      for (const [index, tab] of tabs.entries()) await tab.createRequest({ title: `R${round}-${index}`, actor: 'Alice' })
+    }
+
+    expect(savedEvents().map((event) => event.seq)).toEqual(Array.from({ length: 12 }, (_, index) => index + 1))
+  })
+
+  it('T-2.65 shows tab B a change that tab A saved, when B lists requests and events', async () => {
+    const tabA = new DemoClient(localStorage)
+    const tabB = new DemoClient(localStorage)
+    const { requestId } = await tabA.createRequest({ title: 'Fix login', actor: 'Alice' })
+    await tabA.updateRequest(requestId, { actor: 'Alice', changes: { priority: 'high' } })
+
+    expect(await tabB.listRequests()).toEqual(await tabA.listRequests())
+    expect((await tabB.listEvents(requestId)).map((event) => event.seq)).toEqual([1, 2])
+  })
+
+  it('T-2.65 undoes a change that another tab saved', async () => {
+    const tabA = new DemoClient(localStorage)
+    const tabB = new DemoClient(localStorage)
+    const { requestId } = await tabA.createRequest({ title: 'Fix login', actor: 'Alice' })
+    await tabA.updateRequest(requestId, { actor: 'Alice', changes: { priority: 'high' } })
+
+    const undone = await tabB.undo(requestId, { actor: 'Bob' })
+
+    expect(undone.seq).toBe(3)
+    expect((await tabA.listRequests()).requests[0]).toMatchObject({ priority: 'normal' })
+  })
+
+  it('T-2.66 posts each saved event on the channel as a JSON string, for a create, an update and an undo', async () => {
+    const channel = new FakeChannel()
+    const client = new DemoClient(localStorage, channel)
+
+    const createdEvent = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+    const updatedEvent = await client.updateRequest(createdEvent.requestId, { actor: 'Bob', changes: { priority: 'high' } })
+    const undoneEvent = await client.undo(createdEvent.requestId, { actor: 'Alice' })
+
+    expect(channel.posted).toEqual([JSON.stringify(createdEvent), JSON.stringify(updatedEvent), JSON.stringify(undoneEvent)])
+    expect(channel.posted.every((message) => typeof message === 'string')).toBe(true)
+  })
+
+  it('T-2.66 posts nothing when the save fails, or when the change itself is rejected', async () => {
+    const channel = new FakeChannel()
+    const failing = new DemoClient(storageThatFailsToSave(localStorage), channel)
+    await failing.createRequest({ title: 'Fix login', actor: 'Alice' })
+    const working = new DemoClient(localStorage, channel)
+    await working.createRequest({ title: '   ', actor: 'Alice' }).catch(() => undefined)
+    await working.undo('00000000-0000-4000-8000-0000000000ff', { actor: 'Alice' }).catch(() => undefined)
+
+    expect(channel.posted).toEqual([])
+  })
+
+  it('T-2.66 posts nothing when storage is unavailable from the start', async () => {
+    const channel = new FakeChannel()
+
+    await new DemoClient(unavailableStorage(), channel).createRequest({ title: 'Fix login', actor: 'Alice' })
+
+    expect(channel.posted).toEqual([])
+  })
+
+  it('T-2.66 still saves and returns the event when posting on the channel throws', async () => {
+    const channel = new FakeChannel()
+    channel.postMessage = () => {
+      throw new DOMException('The channel is closed', 'InvalidStateError')
+    }
+    const client = new DemoClient(localStorage, channel)
+
+    const event = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+
+    expect(event.seq).toBe(1)
+    expect(savedEvents()).toHaveLength(1)
+    expect(client.saveFailed).toBe(false)
+  })
+
+  it('T-2.66 works without a channel', async () => {
+    const event = await new DemoClient(localStorage, undefined).createRequest({ title: 'Fix login', actor: 'Alice' })
+
+    expect(event.seq).toBe(1)
+  })
+
+  it('T-2.67 keeps the in-memory log and saves it with the change when the saved log becomes invalid mid-session', async () => {
+    const client = new DemoClient(localStorage)
+    const { requestId } = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+    localStorage.setItem(DEMO_EVENTS_KEY, '{"not":"events"}')
+
+    expect((await client.listRequests()).requests).toHaveLength(1)
+    await client.updateRequest(requestId, { actor: 'Bob', changes: { priority: 'high' } })
+
+    expect(savedEvents().map((event) => event.seq)).toEqual([1, 2])
+    expect(client.resetOnLoad).toBe(false)
+  })
+
+  it.each([
+    ['is removed', null],
+    ['has a gap in seq', JSON.stringify([created(1, REQUEST_A, 'A'), updated(3, REQUEST_A, { status: 'done' })])],
+    ['is not JSON', 'not json {'],
+  ])('T-2.67 keeps the in-memory log when the saved log %s mid-session', async (_name, stored) => {
+    const client = new DemoClient(localStorage)
+    await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+    if (stored === null) localStorage.removeItem(DEMO_EVENTS_KEY)
+    else localStorage.setItem(DEMO_EVENTS_KEY, stored)
+
+    const { requests } = await client.listRequests()
+
+    expect(requests.map((request) => request.title)).toEqual(['Fix login'])
+  })
+
+  it('T-2.67 keeps the in-memory log when reading storage starts to throw mid-session', async () => {
+    const client = new DemoClient(localStorage)
+    await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+    const getItem = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Storage is not available', 'SecurityError')
+    })
+
+    const { requests } = await client.listRequests()
+    getItem.mockRestore()
+
+    expect(requests).toHaveLength(1)
+  })
+
+  it('T-2.64 does not drop changes that could not be saved when a later read finds an older saved log', async () => {
+    const client = new DemoClient(storageThatFailsToSave(localStorage))
+    await client.createRequest({ title: 'Kept in memory', actor: 'Alice' })
+
+    expect((await client.listRequests()).requests.map((request) => request.title)).toEqual(['Kept in memory'])
   })
 })

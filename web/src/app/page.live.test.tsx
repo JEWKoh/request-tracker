@@ -1,8 +1,10 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { HttpClient } from '../features/requests'
-import { created, createEngine, fakeHistoryFetch, REQUEST_A, updated } from '../features/requests/testing'
+import { DemoClient, DEMO_EVENTS_KEY } from '../features/requests/api/DemoClient'
+import { created, createEngine, fakeChannelPair, fakeHistoryFetch, renderWithProviders, REQUEST_A, updated } from '../features/requests/testing'
+import { BroadcastChannelSource } from '../features/realtime/api/BroadcastChannelSource'
 import { createFakeLiveSource, renderWithLive } from '../features/realtime/testing'
 import Page from './page'
 
@@ -194,5 +196,54 @@ describe('Page with live updates', () => {
 
     expect(changes).toEqual([])
     expect(region).toHaveTextContent('Bob updated a request.')
+  })
+})
+
+describe('Page in demo mode with two tabs', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  // Tab B is the page under test. Tab A is a client that the test uses directly.
+  function twoTabs(events: ReturnType<typeof created>[] = []) {
+    if (events.length > 0) localStorage.setItem(DEMO_EVENTS_KEY, JSON.stringify(events))
+    const [channelA, channelB] = fakeChannelPair()
+    const tabA = new DemoClient(localStorage, channelA)
+    const tabB = new DemoClient(localStorage, channelB)
+    renderWithLive(<Page />, tabB, new BroadcastChannelSource(channelB))
+    return { tabA, tabB }
+  }
+
+  it('F-2.11 shows a request created in tab A in tab B without a refresh', async () => {
+    const { tabA } = twoTabs()
+    await screen.findByText('No requests yet.')
+
+    await tabA.createRequest({ title: 'Add export', actor: 'Alice' })
+
+    expect(await within(await screen.findByRole('list')).findByText('Add export')).toBeInTheDocument()
+  })
+
+  it('F-2.12 keeps an edit made in tab A and a create made in tab B, in both tabs after a refresh', async () => {
+    const user = userEvent.setup()
+    const { tabA } = twoTabs([created(1, REQUEST_A, 'Fix login')])
+    await within(await screen.findByRole('list')).findByText('Normal')
+
+    await tabA.updateRequest(REQUEST_A, { actor: 'Alice', changes: { priority: 'high' } })
+    expect(await within(list()).findByText('High')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Title'), 'From tab B')
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+    expect(await within(list()).findByText('From tab B')).toBeInTheDocument()
+
+    // A refresh of either tab starts a new client that reads what is saved.
+    for (const _tab of ['A', 'B']) {
+      const { unmount } = renderWithProviders(<Page />, new DemoClient(localStorage))
+      const items = await screen.findAllByRole('listitem')
+      expect(items).toHaveLength(2)
+      expect(items[0]).toHaveTextContent('Fix login')
+      expect(items[0]).toHaveTextContent('High')
+      expect(items[1]).toHaveTextContent('From tab B')
+      unmount()
+    }
+    expect(JSON.parse(localStorage.getItem(DEMO_EVENTS_KEY) ?? '[]').map((event: { seq: number }) => event.seq)).toEqual([1, 2, 3])
   })
 })
