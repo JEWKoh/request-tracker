@@ -135,6 +135,16 @@ def test_T_3_30_a_malformed_authorization_header_gets_401(harness, header):
     assert harness.runs() == []
 
 
+# Each scheme, with its space, is as long as "Bearer ", so a check that skips the scheme test and cuts off
+# seven characters would read the right token from these headers.
+@pytest.mark.parametrize("header", ["Digest {token}", "Basic  {token}", "bearer {token}"])
+def test_T_3_135_the_right_token_with_another_scheme_of_the_same_length_gets_401(harness, header):
+    response = harness.post(created_event(), token=None, headers={"Authorization": header.format(token=harness.token)})
+
+    assert_api_error(response, 401, "unauthorized")
+    assert harness.runs() == []
+
+
 def test_T_3_31_a_missing_token_gets_401_even_with_a_malformed_or_oversized_body(harness):
     malformed = harness.post(token=None, content=b"{not json", headers={"Content-Type": "application/json"})
     oversized = harness.post(token=None, content=b"x" * (LIMIT + 1024), headers={"Content-Type": "application/json"})
