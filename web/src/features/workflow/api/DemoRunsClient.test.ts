@@ -31,9 +31,10 @@ const setTimer = (callback: () => void, ms: number) => setTimeout(callback, ms)
 function setup(assignOnCall?: DemoRunsSource['assignOnCall']) {
   const { source, emit, listenerCount } = fakeSource(assignOnCall)
   const onAssigned = vi.fn()
-  const client = new DemoRunsClient({ source, onAssigned, setTimer, newId: makeIds() })
+  const onChange = vi.fn()
+  const client = new DemoRunsClient({ source, onAssigned, onChange, setTimer, newId: makeIds() })
   const stop = client.start()
-  return { client, source, emit, onAssigned, stop, listenerCount }
+  return { client, source, emit, onAssigned, onChange, stop, listenerCount }
 }
 
 const advance = (ms: number) => vi.advanceTimersByTimeAsync(ms)
@@ -53,7 +54,7 @@ const statusOf = async (client: DemoRunsClient) => (await client.listRuns()).map
 // The contract with timers that never fire, so a new run stays pending.
 runsClientContract('T-3.115', 'DemoRunsClient', (): RunsHarness => {
   const { source, emit } = fakeSource()
-  const client = new DemoRunsClient({ source, onAssigned: () => {}, setTimer: () => 0, newId: () => crypto.randomUUID() })
+  const client = new DemoRunsClient({ source, onAssigned: () => {}, onChange: () => {}, setTimer: () => 0, newId: () => crypto.randomUUID() })
   client.start()
   return { client, addRun: async (requestId) => emit(requestId, 'normal') }
 })
@@ -106,6 +107,51 @@ describe('DemoRunsClient', () => {
 
     expect(await statusOf(client)).toEqual([['succeeded', 1]])
     expect(onAssigned).toHaveBeenCalledTimes(1)
+  })
+
+  it('T-3.111 calls onChange when a run is created, when it starts running and when it succeeds, so the page can read each step', async () => {
+    const { client, emit, onChange } = setup()
+    expect(onChange).not.toHaveBeenCalled()
+
+    emit(REQUEST_A, 'low')
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(await statusOf(client)).toEqual([['pending', 0]])
+
+    await advance(999)
+    expect(onChange).toHaveBeenCalledTimes(1)
+    await advance(1)
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(await statusOf(client)).toEqual([['running', 1]])
+
+    await advance(1000)
+    expect(onChange).toHaveBeenCalledTimes(3)
+    expect(await statusOf(client)).toEqual([['succeeded', 1]])
+
+    await advance(60_000)
+    expect(onChange).toHaveBeenCalledTimes(3)
+  })
+
+  it('T-3.111 calls onAssigned before the run succeeds, and onChange after, so the page reads the assignment and the finished run', async () => {
+    const order: string[] = []
+    const { emit, onAssigned, onChange } = setup()
+    onAssigned.mockImplementation(() => order.push('assigned'))
+    onChange.mockImplementation(() => order.push('change'))
+
+    emit(REQUEST_A, 'high')
+    await advance(2000)
+
+    expect(order).toEqual(['change', 'change', 'assigned', 'change'])
+  })
+
+  it('T-3.113 still calls onChange when the run succeeds after the source rejects', async () => {
+    const { emit, onChange } = setup(async () => {
+      throw new Error('storage exploded')
+    })
+
+    emit(REQUEST_A, 'high')
+    await advance(2000)
+
+    expect(onChange).toHaveBeenCalledTimes(3)
   })
 
   it('T-3.112 gives a low priority request the same timings and never assigns', async () => {
@@ -186,7 +232,7 @@ describe('DemoRunsClient', () => {
 
   it('T-3.111 uses the step length it was given', async () => {
     const { source, emit } = fakeSource()
-    const client = new DemoRunsClient({ source, onAssigned: () => {}, setTimer, newId: makeIds(), stepMs: 50 })
+    const client = new DemoRunsClient({ source, onAssigned: () => {}, onChange: () => {}, setTimer, newId: makeIds(), stepMs: 50 })
     client.start()
 
     emit(REQUEST_A, 'low')

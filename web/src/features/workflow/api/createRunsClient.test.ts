@@ -37,7 +37,7 @@ describe('createRunsClient', () => {
     vi.stubEnv('NEXT_PUBLIC_WORKFLOW_URL', undefined)
     const source = { onCreated: vi.fn(() => () => {}), assignOnCall: vi.fn() }
 
-    const client = createRunsClient({ source, onAssigned: () => {} })
+    const client = createRunsClient({ source, onAssigned: () => {}, onChange: () => {} })
 
     expect(client).toBeInstanceOf(DemoRunsClient)
     expect(await client.listRuns()).toEqual([])
@@ -55,6 +55,6 @@ describe('createRunsClient', () => {
     vi.stubEnv('NEXT_PUBLIC_WORKFLOW_URL', 'http://workflow.test')
     const source = { onCreated: vi.fn(() => () => {}), assignOnCall: vi.fn() }
 
-    expect(createRunsClient({ source, onAssigned: () => {} })).toBeInstanceOf(HttpRunsClient)
+    expect(createRunsClient({ source, onAssigned: () => {}, onChange: () => {} })).toBeInstanceOf(HttpRunsClient)
   })
 })

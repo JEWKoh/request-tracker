@@ -1,6 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createLiveEventSource, LiveEventSourceProvider } from '../features/realtime'
 import { DemoClient, TrackerClientProvider } from '../features/requests'
@@ -31,26 +30,27 @@ describe('Page in demo mode with the mock workflow', () => {
   function setup() {
     const fetchSpy = vi.fn()
     vi.stubGlobal('fetch', fetchSpy)
-    const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTimeAsync(ms) })
     render(
       <Providers>
         <Page />
       </Providers>,
     )
-    return { user, fetchSpy }
+    return { fetchSpy }
   }
 
-  async function createRequest(user: ReturnType<typeof userEvent.setup>, title: string, priority: 'Low' | 'Normal' | 'High') {
-    await user.type(screen.getByLabelText('Title'), title)
-    await user.selectOptions(screen.getByLabelText('Priority'), priority)
-    await user.click(screen.getByRole('button', { name: 'Create request' }))
+  // fireEvent and getBy queries, because user-event and findBy queries wait on timers that the fake clock holds back.
+  async function createRequest(title: string, priority: 'low' | 'normal' | 'high') {
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: title } })
+    fireEvent.change(screen.getByLabelText('Priority'), { target: { value: priority } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create request' }))
+    await settle()
   }
 
   it('F-3.10 shows pending, running, then succeeded for a high priority request, and assigns it to on-call by workflow', async () => {
-    const { user } = setup()
+    setup()
     await settle()
 
-    await createRequest(user, 'Fix login', 'High')
+    await createRequest('Fix login', 'high')
     await settle()
     expect(requestList().getByText('Automation: pending')).toBeInTheDocument()
     expect(requestList().getByText('Unassigned')).toBeInTheDocument()
@@ -65,16 +65,17 @@ describe('Page in demo mode with the mock workflow', () => {
     expect(requestList().getByText('Automation: succeeded')).toBeInTheDocument()
     expect(requestList().getByText('on-call')).toBeInTheDocument()
 
-    await user.click(requestList().getByRole('button', { name: /Fix login/ }))
-    const history = within(await screen.findByRole('region', { name: 'History' }))
+    fireEvent.click(requestList().getByRole('button', { name: /Fix login/ }))
+    await settle()
+    const history = within(screen.getByRole('region', { name: 'History' }))
     expect(history.getAllByRole('listitem').map((item) => item.querySelector('strong')?.textContent)).toEqual(['Alice', 'workflow'])
   })
 
   it('F-3.11 shows pending, running, then succeeded for a low priority request, and leaves it unassigned', async () => {
-    const { user } = setup()
+    setup()
     await settle()
 
-    await createRequest(user, 'Update docs', 'Low')
+    await createRequest('Update docs', 'low')
     await settle()
     expect(requestList().getByText('Automation: pending')).toBeInTheDocument()
     await advance(1000)
@@ -89,10 +90,10 @@ describe('Page in demo mode with the mock workflow', () => {
   })
 
   it('T-3.116 shows on-call and "Automation: succeeded" 2 s after a high priority create, and makes no fetch call', async () => {
-    const { user, fetchSpy } = setup()
+    const { fetchSpy } = setup()
     await settle()
 
-    await createRequest(user, 'Fix login', 'High')
+    await createRequest('Fix login', 'high')
     await advance(2000)
     await settle()
 
@@ -102,10 +103,10 @@ describe('Page in demo mode with the mock workflow', () => {
   })
 
   it('T-3.116 makes one run for one create, and stops polling once it has succeeded', async () => {
-    const { user } = setup()
+    setup()
     await settle()
 
-    await createRequest(user, 'Fix login', 'High')
+    await createRequest('Fix login', 'high')
     await advance(60_000)
 
     expect(requestList().getAllByText(/^Automation:/)).toHaveLength(1)
@@ -132,6 +133,7 @@ describe('Page in demo mode with two tabs and the mock workflow', () => {
       const runs = new DemoRunsClient({
         source: client,
         onAssigned: () => {},
+        onChange: () => {},
         setTimer: (callback, ms) => setTimeout(callback, ms),
         newId: () => crypto.randomUUID(),
       })
