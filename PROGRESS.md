@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1 and 2, B9 (#23) and B10 (#24) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
-- Current: B11 on branch `b11-run-status-ui`. Task 3.8 is done: `workflow` serves `GET /runs`, with CORS for `WEB_ORIGIN` only.
-- Next: tasks 3.9 and 3.10 (run status in `web`, then the demo mock).
+- Current: B11 on branch `b11-run-status-ui`. Tasks 3.8 and 3.9 are done: `workflow` serves `GET /runs` (CORS for `WEB_ORIGIN` only), and `web` shows "Automation: <status>" on each request, polling every 2 s.
+- Next: task 3.10 (the demo mock and the README).
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.

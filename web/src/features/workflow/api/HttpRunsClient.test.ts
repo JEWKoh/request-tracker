@@ -53,6 +53,7 @@ describe('HttpRunsClient', () => {
     ['a network error', async () => Promise.reject(new TypeError('Failed to fetch'))],
     ['a 500', async () => jsonResponse(500, { error: { code: 'internal_error', message: 'Something went wrong.' } })],
     ['a 404', async () => jsonResponse(404, { error: { code: 'not_found', message: 'Not found.' } })],
+    ['a 503 whose body is a valid list of runs', async () => jsonResponse(503, [run(1, REQUEST_A, 'running')])],
     ['a body that is not JSON', async () => new Response('<html>', { status: 200 })],
     ['a body that is not a list', async () => jsonResponse(200, { runs: [] })],
     ['a run with an unknown field', async () => jsonResponse(200, [{ ...run(1, REQUEST_A, 'pending'), extra: 1 }])],

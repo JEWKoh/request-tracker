@@ -1,21 +1,17 @@
-import { act, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HttpClient, RequestList } from '../../requests'
+import { HttpClient, RequestList, TrackerClientProvider } from '../../requests'
 import { created, createEngine, fakeHistoryFetch, REQUEST_A, REQUEST_B } from '../../requests/testing'
 import { RunsError } from '../api/RunsClient'
-import { fakeRunsClient, renderWithRuns, run } from '../testing'
+import { advance, fakeRunsClient, renderWithRuns, run, settle, useFakeTimers } from '../testing'
 import { RunStatus } from './RunStatus'
 import { RunStatusNotice } from './RunStatusNotice'
 
 const MESSAGE = 'Run status unavailable'
 
-const advance = (ms: number) =>
-  act(async () => {
-    await vi.advanceTimersByTimeAsync(ms)
-  })
-
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+  useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
 })
 
@@ -52,6 +48,24 @@ describe('RunStatusNotice', () => {
     expect(screen.queryByText(/Automation:/)).not.toBeInTheDocument()
   })
 
+  it('T-3.104 shows no message and no run status when no runs client was provided', async () => {
+    const view = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TrackerClientProvider client={twoRequests()}>
+          <RunStatusNotice />
+          <RequestList extra={(request) => <RunStatus requestId={request.id} />} />
+        </TrackerClientProvider>
+      </QueryClientProvider>,
+    )
+
+    await advance(10_000)
+
+    expect(screen.getByRole('button', { name: /Fix login/ })).toBeInTheDocument()
+    expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Automation:/)).not.toBeInTheDocument()
+    view.unmount()
+  })
+
   it('T-3.104 still shows the message once after more failed fetches', async () => {
     renderListWithStatus(fakeRunsClient(new RunsError()))
 
@@ -74,11 +88,12 @@ describe('RunStatusNotice', () => {
     const runsClient = fakeRunsClient(new RunsError(), new RunsError(), [run(1, REQUEST_A, 'running'), run(2, REQUEST_B, 'succeeded')])
     renderListWithStatus(runsClient)
 
-    await advance(0)
+    await settle()
     expect(screen.getByText(MESSAGE)).toBeInTheDocument()
-    await advance(500)
+    await advance(490)
     expect(screen.getByText(MESSAGE)).toBeInTheDocument()
     await advance(1000)
+    await settle()
 
     expect(runsClient.listRuns).toHaveBeenCalledTimes(3)
     expect(screen.queryByText(MESSAGE)).not.toBeInTheDocument()

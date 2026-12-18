@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { HttpClient } from '../../requests'
 import { createEngine, fakeHistoryFetch, REQUEST_A, REQUEST_B } from '../../requests/testing'
@@ -33,28 +33,37 @@ describe('RunStatus', () => {
 
     await setRuns([run(1, REQUEST_A, 'running'), run(2, REQUEST_B, 'succeeded', 2)])
 
-    expect(region('Request A').getByText('Automation: running')).toBeInTheDocument()
-    expect(region('Request B').getByText('Automation: succeeded')).toBeInTheDocument()
+    expect(await region('Request A').findByText('Automation: running')).toBeInTheDocument()
+    expect(await region('Request B').findByText('Automation: succeeded')).toBeInTheDocument()
     expect(region('Request A').queryByText('Automation: succeeded')).not.toBeInTheDocument()
   })
 
-  it.each(['pending', 'running', 'succeeded', 'failed'] as const)('T-3.102 shows the word "%s" for a %s run', async (status) => {
+  it.each(['pending', 'running', 'succeeded', 'failed'] as const)('T-3.102 shows the word for a %s run', async (status) => {
     const { region, setRuns } = setup()
 
     await setRuns([run(1, REQUEST_A, status, 3)])
 
-    expect(region('Request A').getByText(`Automation: ${status}`)).toBeInTheDocument()
+    expect(await region('Request A').findByText(`Automation: ${status}`)).toBeInTheDocument()
   })
 
   it('T-3.102 updates the text when the run changes', async () => {
     const { region, setRuns } = setup()
     await setRuns([run(1, REQUEST_A, 'pending')])
-    expect(region('Request A').getByText('Automation: pending')).toBeInTheDocument()
+    expect(await region('Request A').findByText('Automation: pending')).toBeInTheDocument()
 
     await setRuns([run(1, REQUEST_A, 'running')])
 
-    expect(region('Request A').getByText('Automation: running')).toBeInTheDocument()
+    expect(await region('Request A').findByText('Automation: running')).toBeInTheDocument()
     expect(region('Request A').queryByText('Automation: pending')).not.toBeInTheDocument()
+  })
+
+  it('T-3.102 shows the most recently created run when a request has more than one', async () => {
+    const { region, setRuns } = setup()
+
+    await setRuns([run(1, REQUEST_A, 'failed', 3), run(2, REQUEST_A, 'running')])
+
+    expect(await region('Request A').findByText('Automation: running')).toBeInTheDocument()
+    expect(region('Request A').queryByText('Automation: failed')).not.toBeInTheDocument()
   })
 
   it('T-3.103 shows no run status for a request that has no run', async () => {
@@ -62,6 +71,7 @@ describe('RunStatus', () => {
 
     await setRuns([run(1, REQUEST_A, 'running')])
 
+    expect(await region('Request A').findByText('Automation: running')).toBeInTheDocument()
     expect(region('Request B').queryByText(/Automation/)).not.toBeInTheDocument()
   })
 
@@ -74,21 +84,23 @@ describe('RunStatus', () => {
   it('T-3.103 shows no run status on any request while the last fetch failed, even with older data', async () => {
     const { queryClient, region, setRuns } = setup()
     await setRuns([run(1, REQUEST_A, 'running'), run(2, REQUEST_B, 'running')])
+    expect(await region('Request A').findByText('Automation: running')).toBeInTheDocument()
 
     await act(async () => {
       await queryClient.fetchQuery({ queryKey: runsQueryKey, queryFn: () => Promise.reject(new RunsError()), staleTime: 0 }).catch(() => {})
     })
 
     expect(queryClient.getQueryState(runsQueryKey)?.status).toBe('error')
-    expect(region('Request A').queryByText(/Automation/)).not.toBeInTheDocument()
+    await waitFor(() => expect(region('Request A').queryByText(/Automation/)).not.toBeInTheDocument())
     expect(region('Request B').queryByText(/Automation/)).not.toBeInTheDocument()
   })
 
   it('T-3.102 only reads the runs. It never fetches them itself', async () => {
-    const { runsClient, setRuns } = setup()
+    const { runsClient, region, setRuns } = setup()
 
     await setRuns([run(1, REQUEST_A, 'running')])
 
+    expect(await region('Request A').findByText('Automation: running')).toBeInTheDocument()
     expect(runsClient.listRuns).not.toHaveBeenCalled()
   })
 })

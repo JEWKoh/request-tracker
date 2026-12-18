@@ -114,7 +114,7 @@ Branch: `b11-run-status-ui`
   - Tests: T-3.58 to T-3.63
   - Req: R10.1-R10.6, R10.10
 
-- [ ] 3.9 `web` shows run status on each request, validating the response
+- [x] 3.9 `web` shows run status on each request, validating the response
   - `web/.env.example` adds `NEXT_PUBLIC_WORKFLOW_URL` as a placeholder.
   - Add the workflow feature as in design 2.12: `runSchema`, `runListSchema`, `RunsClient`, `RunsError`, `HttpRunsClient`, `createRunsClient`, `RunsClientProvider`, `runsRefetchInterval`, `useRuns`, `RunStatus`, `RunStatusNotice` and the shared `runsClientContract`.
   - Export `backoff` from the realtime feature's `index.ts`. `RequestList` gets the optional `extra` prop, and `page.tsx` passes `RunStatus` through it and mounts `RunStatusNotice`. `Providers` creates the runs client once.

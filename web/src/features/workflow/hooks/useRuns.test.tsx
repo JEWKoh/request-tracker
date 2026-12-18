@@ -3,16 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { HttpClient, requestsQueryKey } from '../../requests'
 import { created, createEngine, fakeHistoryFetch, REQUEST_A } from '../../requests/testing'
 import { RunsError } from '../api/RunsClient'
-import { fakeRunsClient, renderRunsHook, run } from '../testing'
+import { advance, fakeRunsClient, renderRunsHook, run, settle, useFakeTimers } from '../testing'
 import { useRuns } from './useRuns'
 
-const advance = (ms: number) =>
-  act(async () => {
-    await vi.advanceTimersByTimeAsync(ms)
-  })
-
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
+  useFakeTimers()
 })
 
 afterEach(() => {
@@ -38,6 +33,7 @@ describe('useRuns', () => {
     expect(runsClient.listRuns).toHaveBeenCalledTimes(1)
     await advance(1)
     expect(runsClient.listRuns).toHaveBeenCalledTimes(2)
+    await settle()
     expect(view.result.current.data).toEqual([run(1, REQUEST_A, 'succeeded')])
 
     await advance(60_000)
@@ -92,6 +88,7 @@ describe('useRuns', () => {
     expect(view.result.current.isError).toBe(true)
     await advance(1)
     expect(runsClient.listRuns).toHaveBeenCalledTimes(4)
+    await settle()
     expect(view.result.current.isError).toBe(false)
     expect(view.result.current.data).toEqual([run(1, REQUEST_A, 'succeeded')])
   })
@@ -111,6 +108,29 @@ describe('useRuns', () => {
       await advance(1)
       expect(runsClient.listRuns).toHaveBeenCalledTimes(before + 1)
     }
+  })
+
+  it('T-3.120 starts again at 0.5 s when fetches fail after one has succeeded', async () => {
+    const { trackerClient } = oneRequest()
+    // Fails, succeeds with an unfinished run, then fails twice in a row, then succeeds.
+    const runsClient = fakeRunsClient(new RunsError(), [run(1, REQUEST_A, 'running')], new RunsError(), new RunsError(), [run(1, REQUEST_A, 'succeeded')])
+    renderRunsHook(() => useRuns({ random: () => 0 }), trackerClient, runsClient)
+
+    await advance(0)
+    await advance(500)
+    expect(runsClient.listRuns).toHaveBeenCalledTimes(2)
+    await advance(2000)
+    expect(runsClient.listRuns).toHaveBeenCalledTimes(3)
+
+    await advance(499)
+    expect(runsClient.listRuns).toHaveBeenCalledTimes(3)
+    await advance(1)
+    expect(runsClient.listRuns).toHaveBeenCalledTimes(4)
+
+    await advance(999)
+    expect(runsClient.listRuns).toHaveBeenCalledTimes(4)
+    await advance(1)
+    expect(runsClient.listRuns).toHaveBeenCalledTimes(5)
   })
 
   it('T-3.120 keeps the retry time when the hook renders again during the wait', async () => {
