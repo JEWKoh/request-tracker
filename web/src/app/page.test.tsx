@@ -190,6 +190,35 @@ describe('Page', () => {
     expect(within(editForm).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
+  it('F-1.27 shows the final list values in the edit form, with Save disabled, when the history reply after Undo arrives before the list reply', async () => {
+    const client = clientWithOneRequest()
+    const { user, form, list } = await renderWithSelectedRequest(client)
+    await user.clear(within(form).getByLabelText('Title'))
+    await user.type(within(form).getByLabelText('Title'), 'Fix login now')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+    expect(await within(list).findByText('Fix login now')).toBeInTheDocument()
+    const undo = screen.getByRole('button', { name: 'Undo last change' })
+    await waitFor(() => expect(undo).toBeEnabled())
+    // From here on, the list reply is held back until the test releases it.
+    const gate = deferred()
+    const realList = client.listRequests.bind(client)
+    vi.spyOn(client, 'listRequests').mockImplementation(async () => {
+      await gate.promise
+      return realList()
+    })
+
+    await user.click(undo)
+    const panel = screen.getByRole('region', { name: 'History' })
+    expect(await within(panel).findByText(/undid a change/)).toBeInTheDocument()
+    expect(within(list).getByText('Fix login now')).toBeInTheDocument()
+    gate.release()
+
+    expect(await within(list).findByText('Fix login')).toBeInTheDocument()
+    const editForm = screen.getByRole('form', { name: 'Edit request' })
+    await waitFor(() => expect(within(editForm).getByLabelText('Title')).toHaveValue('Fix login'))
+    expect(within(editForm).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
   it('F-1.12 disables Undo for a request that has only been created', async () => {
     const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
     const { undo } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
