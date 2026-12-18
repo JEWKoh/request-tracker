@@ -127,7 +127,7 @@ Branch: `b4-list-create-edit`
 
 Branch: `b5-history-undo-ui`
 
-- [ ] 1.14 History panel showing who changed what, and when
+- [x] 1.14 History panel showing who changed what, and when
   - Add `listEvents` to `TrackerClient` and `HttpClient`, the engine's event listing, the contract cases for `listEvents`, `useEvents`, `formatChanges` and `HistoryPanel`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.75-T-1.79, F-1.11

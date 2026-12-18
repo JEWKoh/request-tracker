@@ -97,7 +97,8 @@ describe('Page', () => {
     renderWithProviders(<Page />, client)
     await user.click(await screen.findByRole('button', { name: /Fix login/ }))
     const form = await screen.findByRole('form', { name: 'Edit request' })
-    return { user, form, list: screen.getByRole('list') }
+    const list = within(screen.getByRole('region', { name: 'Requests' })).getByRole('list')
+    return { user, form, list }
   }
 
   function clientWithOneRequest() {

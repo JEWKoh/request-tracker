@@ -33,6 +33,9 @@ export function fakeHistoryFetch(engine: Engine): typeof fetch {
     if (method === 'GET' && pathname === '/requests') return json(200, engine.list())
     if (method === 'POST' && pathname === '/requests') return fromOutcome(engine.create(parseBody(init)), 201)
 
+    const eventsPath = /^\/requests\/([^/]+)\/events$/.exec(pathname)
+    if (method === 'GET' && eventsPath) return fromOutcome(engine.listEvents(decodeURIComponent(eventsPath[1])), 200)
+
     const requestPath = /^\/requests\/([^/]+)$/.exec(pathname)
     if (method === 'PATCH' && requestPath) {
       return fromOutcome(engine.update(decodeURIComponent(requestPath[1]), parseBody(init)), 200)

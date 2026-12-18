@@ -1,6 +1,6 @@
 # Progress
 
-- Last completed task: 1.13 (edit form with optimistic update and rollback). B4 is complete.
-- Current batch: B4 (List, create, edit), branch `b4-list-create-edit`
-- Next: B5 (History and undo UI), only after the B4 pull request is merged and the user asks.
+- Last completed task: 1.14 (history panel).
+- Current batch: B5 (History and undo UI), branch `b5-history-undo-ui`
+- Next: task 1.15 (undo button), then 1.16 (viewing as dropdown).
 - Open problems: none

@@ -26,4 +26,5 @@ export interface TrackerClient {
   listRequests(): Promise<ListRequestsResponse>
   createRequest(input: CreateRequestInput): Promise<Event>
   updateRequest(id: string, input: UpdateRequestInput): Promise<Event>
+  listEvents(id: string): Promise<Event[]>
 }

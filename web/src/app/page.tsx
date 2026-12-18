@@ -1,6 +1,7 @@
 'use client'
 
 import { CreateRequestForm, EditRequestForm, RequestList, useRequests } from '../features/requests'
+import { HistoryPanel } from '../features/history'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
 export default function Page() {
@@ -20,7 +21,14 @@ export default function Page() {
             <RequestList />
           </section>
         </div>
-        <div>{selected && <EditRequestForm key={selected.id} request={selected} />}</div>
+        <div>
+          {selected && (
+            <>
+              <EditRequestForm key={selected.id} request={selected} />
+              <HistoryPanel key={selected.id} requestId={selected.id} />
+            </>
+          )}
+        </div>
       </div>
     </main>
   )

@@ -12,6 +12,7 @@ export type Engine = {
   list(): ListRequestsResponse
   create(input: unknown): Outcome<Event>
   update(id: string, input: unknown): Outcome<Event>
+  listEvents(id: string): Outcome<Event[]>
 }
 
 export type EngineOptions = {
@@ -75,6 +76,12 @@ export function createEngine(options: EngineOptions = {}): Engine {
       }
       events.push(event)
       return { ok: true, value: event }
+    },
+
+    listEvents(id) {
+      if (!z.uuid().safeParse(id).success) return invalidRequest
+      if (!events.some((event) => event.requestId === id)) return notFound
+      return { ok: true, value: events.filter((event) => event.requestId === id) }
     },
   }
 }

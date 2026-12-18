@@ -1,6 +1,7 @@
 import type { z } from 'zod'
 import {
   apiErrorSchema,
+  eventListSchema,
   eventSchema,
   listRequestsResponseSchema,
   type CreateRequestInput,
@@ -48,6 +49,10 @@ export class HttpClient implements TrackerClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     })
+  }
+
+  listEvents(id: string): Promise<Event[]> {
+    return this.send(`/requests/${encodeURIComponent(id)}/events`, eventListSchema)
   }
 
   private async send<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {

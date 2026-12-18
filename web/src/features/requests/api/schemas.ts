@@ -51,6 +51,8 @@ export const eventSchema = z.discriminatedUnion('type', [
   }),
 ])
 
+export const eventListSchema = z.array(eventSchema)
+
 export const listRequestsResponseSchema = z.strictObject({
   requests: z.array(requestSchema),
   lastSeq: z.int().nonnegative(),
