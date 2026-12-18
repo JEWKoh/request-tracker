@@ -5,7 +5,11 @@ import { z } from 'zod'
 
 export const prioritySchema = z.enum(['low', 'normal', 'high'])
 export const statusSchema = z.enum(['open', 'in_progress', 'done'])
-export const titleSchema = z.string().trim().min(1).max(200)
+export const titleSchema = z
+  .string()
+  .trim()
+  .min(1, 'Title is required.')
+  .max(200, 'Title must be 200 characters or fewer.')
 export const assigneeSchema = z.string().trim().min(1).max(50).nullable()
 
 export const requestSchema = z.strictObject({
@@ -51,6 +55,16 @@ export const apiErrorSchema = z.strictObject({
   error: z.strictObject({ code: z.string(), message: z.string() }),
 })
 
+// The browser may only send as Alice or Bob. Only the history service can record 'workflow'.
+const userActorSchema = z.enum(['Alice', 'Bob'])
+
+export const createRequestInputSchema = z.strictObject({
+  title: titleSchema,
+  priority: prioritySchema.optional(),
+  actor: userActorSchema,
+})
+
 export type Request = z.infer<typeof requestSchema>
 export type Event = z.infer<typeof eventSchema>
 export type ListRequestsResponse = z.infer<typeof listRequestsResponseSchema>
+export type CreateRequestInput = z.infer<typeof createRequestInputSchema>

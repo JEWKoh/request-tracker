@@ -110,7 +110,7 @@ Branch: `b4-list-create-edit`
   - Tests: T-1.54-T-1.61, F-1.2, F-1.3, F-1.4
   - Req: R9.1-R9.3, R10.1-R10.4, R10.8-R10.12, R10.14, R11.1-R11.4, R17.1-R17.4
 
-- [ ] 1.12 Create form with validation and error states
+- [x] 1.12 Create form with validation and error states
   - Add `viewingAs` to `useUiStore`, defaulting to `Alice`, with no persistence. Task 1.16 adds the dropdown.
   - Add `createRequest` to `TrackerClient` and `HttpClient`, the engine's create operation, the contract cases for `createRequest`, `useCreateRequest`, `CreateRequestForm`, and `shared/ui/Input`, `Select` and `Button`.
   - Commits: `test(web)`, `feat(web)`

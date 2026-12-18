@@ -1,7 +1,13 @@
 import type { z } from 'zod'
-import { apiErrorSchema, listRequestsResponseSchema } from './schemas'
+import {
+  apiErrorSchema,
+  eventSchema,
+  listRequestsResponseSchema,
+  type CreateRequestInput,
+  type Event,
+  type ListRequestsResponse,
+} from './schemas'
 import { GENERIC_ERROR_MESSAGE, TrackerError, type TrackerClient } from './TrackerClient'
-import type { ListRequestsResponse } from './schemas'
 
 // Validation details help while developing and are never logged in production builds.
 function logInvalidResponse(issues: unknown): void {
@@ -25,6 +31,14 @@ export class HttpClient implements TrackerClient {
 
   listRequests(): Promise<ListRequestsResponse> {
     return this.send('/requests', listRequestsResponseSchema)
+  }
+
+  createRequest(input: CreateRequestInput): Promise<Event> {
+    return this.send('/requests', eventSchema, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
   }
 
   private async send<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {

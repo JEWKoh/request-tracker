@@ -1,15 +1,51 @@
-import type { Event, ListRequestsResponse } from '../schemas'
+import { createRequestInputSchema, type Event, type ListRequestsResponse } from '../schemas'
 import { reduce } from './reducer'
 
 // An in-memory copy of the Part 1 history behavior. The test fake and DemoClient use it.
+// Each operation that can fail returns an Outcome, with the status, code and message
+// that history would send.
+export type EngineError = { status: number; code: string; message: string }
+export type Outcome<T> = { ok: true; value: T } | { ok: false; error: EngineError }
+
 export type Engine = {
   list(): ListRequestsResponse
+  create(input: unknown): Outcome<Event>
 }
 
-export function createEngine(options: { events?: readonly Event[] } = {}): Engine {
+export type EngineOptions = {
+  events?: readonly Event[]
+  now?: () => Date
+  newId?: () => string
+}
+
+const invalidRequest: Outcome<never> = {
+  ok: false,
+  error: { status: 400, code: 'invalid_request', message: 'The request is invalid.' },
+}
+
+export function createEngine(options: EngineOptions = {}): Engine {
   const events: Event[] = [...(options.events ?? [])]
+  const now = options.now ?? (() => new Date())
+  const newId = options.newId ?? (() => crypto.randomUUID())
 
   return {
     list: () => ({ requests: reduce(events), lastSeq: events.at(-1)?.seq ?? 0 }),
+
+    create(input) {
+      const parsed = createRequestInputSchema.safeParse(input)
+      if (!parsed.success) return invalidRequest
+      const { title, priority, actor } = parsed.data
+      const event: Event = {
+        id: newId(),
+        seq: (events.at(-1)?.seq ?? 0) + 1,
+        requestId: newId(),
+        type: 'request.created',
+        actor,
+        at: now().toISOString(),
+        changes: { title, priority: priority ?? 'normal', status: 'open', assignee: null },
+      }
+      events.push(event)
+      return { ok: true, value: event }
+    },
   }
 }

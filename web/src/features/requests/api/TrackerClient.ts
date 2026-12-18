@@ -1,4 +1,4 @@
-import type { ListRequestsResponse } from './schemas'
+import type { CreateRequestInput, Event, ListRequestsResponse } from './schemas'
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 
@@ -24,4 +24,5 @@ export function errorMessage(error: unknown): string {
 
 export interface TrackerClient {
   listRequests(): Promise<ListRequestsResponse>
+  createRequest(input: CreateRequestInput): Promise<Event>
 }
