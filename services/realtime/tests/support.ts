@@ -58,6 +58,8 @@ export type TestServer = {
   // Sends the text as it is, with exactly the given headers.
   postRaw(body: string, headers: Record<string, string>): Promise<Response>
   connect(origin?: string): Promise<TestClient>
+  // Tries a WebSocket upgrade and returns the HTTP status: 101 when it opens. Sends no Origin when none is given.
+  tryUpgrade(path: string, origin?: string): Promise<number>
   close(): Promise<void>
 }
 
@@ -96,6 +98,17 @@ export async function startServer(options: { broadcaster?: Broadcaster; token?: 
       })
       return client
     },
+    tryUpgrade: (path, origin) =>
+      new Promise((resolve, reject) => {
+        const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`, origin === undefined ? {} : { headers: { origin } })
+        clients.push(socket)
+        socket.once('open', () => resolve(101))
+        socket.once('unexpected-response', (_req, res) => {
+          res.resume()
+          resolve(res.statusCode ?? 0)
+        })
+        socket.once('error', reject)
+      }),
     close: async () => {
       for (const socket of clients) socket.terminate()
       server.closeAllConnections()
