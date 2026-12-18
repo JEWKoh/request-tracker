@@ -1,4 +1,9 @@
-export type Config = { webOrigin: string; realtimeUrl: string; historyToRealtimeToken: string }
+export type Config = {
+  webOrigin: string
+  realtimeUrl: string
+  historyToRealtimeToken: string
+  workflowToHistoryToken: string
+}
 
 function required(env: Record<string, string | undefined>, name: string): string {
   const value = env[name]?.trim()
@@ -9,9 +14,9 @@ function required(env: Record<string, string | undefined>, name: string): string
 const PLACEHOLDER = 'replace-with-a-long-random-value'
 const MIN_TOKEN_LENGTH = 32
 
-function token(value: string): string {
-  if (value === PLACEHOLDER) throw new Error('HISTORY_TO_REALTIME_TOKEN must not be the placeholder value.')
-  if (value.length < MIN_TOKEN_LENGTH) throw new Error(`HISTORY_TO_REALTIME_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters.`)
+function token(name: string, value: string): string {
+  if (value === PLACEHOLDER) throw new Error(`${name} must not be the placeholder value.`)
+  if (value.length < MIN_TOKEN_LENGTH) throw new Error(`${name} must be at least ${MIN_TOKEN_LENGTH} characters.`)
   return value
 }
 
@@ -31,6 +36,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   return {
     webOrigin: required(env, 'WEB_ORIGIN'),
     realtimeUrl: httpUrl('REALTIME_URL', required(env, 'REALTIME_URL')),
-    historyToRealtimeToken: token(required(env, 'HISTORY_TO_REALTIME_TOKEN')),
+    historyToRealtimeToken: token('HISTORY_TO_REALTIME_TOKEN', required(env, 'HISTORY_TO_REALTIME_TOKEN')),
+    workflowToHistoryToken: token('WORKFLOW_TO_HISTORY_TOKEN', required(env, 'WORKFLOW_TO_HISTORY_TOKEN')),
   }
 }

@@ -12,17 +12,19 @@ export const createRequestBody = z.strictObject({
   actor,
 })
 
-export const updateRequestBody = z.strictObject({
-  actor,
-  changes: z
-    .strictObject({
-      title: title.optional(),
-      priority: priority.optional(),
-      status: status.optional(),
-      assignee: assignee.optional(),
-    })
-    .refine((changes) => Object.keys(changes).length > 0),
-})
+const changes = z
+  .strictObject({
+    title: title.optional(),
+    priority: priority.optional(),
+    status: status.optional(),
+    assignee: assignee.optional(),
+  })
+  .refine((changes) => Object.keys(changes).length > 0)
+
+export const updateRequestBody = z.strictObject({ actor, changes })
+
+// The body that the workflow token may send. The actor comes from the token, never from the body.
+export const workflowUpdateBody = z.strictObject({ changes })
 
 export const undoBody = z.strictObject({ actor })
 

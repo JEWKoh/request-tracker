@@ -9,11 +9,13 @@ import { consoleLogger, type Logger } from '../config/logger.js'
 import { JsonlEventStore } from '../repositories/JsonlEventStore.js'
 import type { EventPublisher } from '../services/EventPublisher.js'
 import { type Clock, TrackerService } from '../services/TrackerService.js'
-import { ApiError, createErrorHandler, invalidRequest, notFound } from './apiError.js'
-import { createRequestBody, requestId, undoBody, updateRequestBody } from './schemas.js'
+import { ApiError, createErrorHandler, forbidden, invalidRequest, notFound, unauthorized } from './apiError.js'
+import { isAuthorized } from './auth.js'
+import { createRequestBody, requestId, undoBody, updateRequestBody, workflowUpdateBody } from './schemas.js'
 
 export type AppOptions = {
   webOrigin: string
+  workflowToHistoryToken: string
   publisher: EventPublisher
   dataFile?: string
   rateLimit?: { limit: number; windowMs: number }
@@ -24,6 +26,9 @@ export type AppOptions = {
 
 // services/history/data/events.jsonl, resolved from the package folder.
 const DEFAULT_DATA_FILE = fileURLToPath(new URL('../../data/events.jsonl', import.meta.url))
+
+// Who sent the request, decided from the Authorization header before the body is read.
+type Caller = 'browser' | 'workflow'
 
 function parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
   const result = schema.safeParse(body)
@@ -51,11 +56,20 @@ export async function createApp(options: AppOptions): Promise<Express> {
       handler: (_req, _res, next) => next(new ApiError(429, 'rate_limited', 'Too many changes. Try again in a minute.')),
     }),
   )
-  // Before the body is read: a browser edit never carries credentials.
-  app.use((req, _res, next) => {
-    if (req.method === 'PATCH' && req.headers.authorization !== undefined) {
-      return next(new ApiError(401, 'unauthorized', 'Unauthorized.'))
+  // Before the body is read: the caller is identified by its token, never by where it comes from.
+  app.use((req, res, next) => {
+    const header = req.headers.authorization
+    res.locals.caller = 'browser' satisfies Caller
+    if (header === undefined) return next()
+    const isWorkflow = isAuthorized(header, options.workflowToHistoryToken)
+    if (req.method === 'PATCH') {
+      if (!isWorkflow) return next(unauthorized())
+      res.locals.caller = 'workflow' satisfies Caller
+      return next()
     }
+    // The workflow token may only be used on PATCH and on the health check.
+    if (isWorkflow && !(req.method === 'GET' && req.path === '/health')) return next(forbidden())
+    // Any other header on any other endpoint is handled as in Part 1.
     next()
   })
   app.use(express.json({ limit: '10kb' }))
@@ -75,6 +89,11 @@ export async function createApp(options: AppOptions): Promise<Express> {
 
   app.patch('/requests/:id', async (req, res) => {
     const id = parse(requestId, req.params.id)
+    if (res.locals.caller === 'workflow') {
+      const body = parse(workflowUpdateBody, req.body)
+      res.json(await service.updateAsWorkflow(id, body.changes))
+      return
+    }
     const body = parse(updateRequestBody, req.body)
     res.json(await service.updateRequest(id, body))
   })

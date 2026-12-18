@@ -70,7 +70,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
 
 Branch: `b10-connect-services`
 
-- [ ] 3.5 `history` identifies the `workflow` caller by its token and enforces its permissions
+- [x] 3.5 `history` identifies the `workflow` caller by its token and enforces its permissions
   - `loadConfig` requires `WORKFLOW_TO_HISTORY_TOKEN`, with the placeholder and 32-character checks. The Part 2 `token()` check becomes `token(name, value)`, with the same messages for `HISTORY_TO_REALTIME_TOKEN`.
   - `routes/auth.ts`: exact `Bearer <token>` parsing and SHA-256 with `crypto.timingSafeEqual`. The caller identity middleware in design 2.10 replaces the Part 1 `Authorization` check on `PATCH`, in the same place.
   - `routes/schemas.ts` adds `workflowUpdateBody`. `domain/errors.ts` adds `ForbiddenError` and `PreconditionFailedError`, mapped to 403 `forbidden` and 409 `precondition_failed` in `apiError.ts`.

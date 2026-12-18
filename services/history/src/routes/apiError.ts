@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express'
 import type { Logger } from '../config/logger.js'
-import { NoOpChangeError, NotFoundError, NothingToUndoError } from '../domain/errors.js'
+import { ForbiddenError, NoOpChangeError, NotFoundError, NothingToUndoError, PreconditionFailedError } from '../domain/errors.js'
 
 // The body of every non-2xx response (SPEC.md section 5).
 export class ApiError extends Error {
@@ -15,12 +15,18 @@ export class ApiError extends Error {
 
 export const invalidRequest = () => new ApiError(400, 'invalid_request', 'The request is invalid.')
 export const notFound = () => new ApiError(404, 'not_found', 'Not found.')
+export const unauthorized = () => new ApiError(401, 'unauthorized', 'Unauthorized.')
+export const forbidden = () => new ApiError(403, 'forbidden', 'Not permitted.')
 
 function toApiError(error: unknown): ApiError | null {
   if (error instanceof ApiError) return error
   if (error instanceof NotFoundError) return new ApiError(404, 'not_found', 'Request not found.')
   if (error instanceof NoOpChangeError) return invalidRequest()
   if (error instanceof NothingToUndoError) return new ApiError(409, 'nothing_to_undo', 'There is nothing to undo.')
+  if (error instanceof ForbiddenError) return forbidden()
+  if (error instanceof PreconditionFailedError) {
+    return new ApiError(409, 'precondition_failed', 'The request is no longer high priority and unassigned.')
+  }
   const bodyParserType = typeof error === 'object' && error !== null && 'type' in error ? error.type : undefined
   if (bodyParserType === 'entity.parse.failed') return invalidRequest()
   if (bodyParserType === 'entity.too.large') return new ApiError(413, 'payload_too_large', 'The request body is too large.')

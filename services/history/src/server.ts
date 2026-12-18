@@ -9,7 +9,7 @@ const PORT = 3001
 try {
   const config = loadConfig(process.env)
   const publisher = new HttpEventPublisher(config.realtimeUrl, config.historyToRealtimeToken, fetch, consoleLogger)
-  const app = await createApp({ webOrigin: config.webOrigin, publisher })
+  const app = await createApp({ webOrigin: config.webOrigin, workflowToHistoryToken: config.workflowToHistoryToken, publisher })
   app.listen(PORT, HOST, () => console.log(`history listening on http://${HOST}:${PORT}`))
 } catch (error) {
   console.error('history failed to start:', error instanceof Error ? error.message : error)

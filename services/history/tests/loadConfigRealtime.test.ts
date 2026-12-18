@@ -19,6 +19,7 @@ describe('loadConfig for realtime', () => {
       webOrigin: 'http://localhost:3000',
       realtimeUrl: 'http://127.0.0.1:3002',
       historyToRealtimeToken: TOKEN,
+      workflowToHistoryToken: WORKFLOW_TOKEN,
     })
   })
 
