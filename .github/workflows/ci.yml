@@ -23,3 +23,15 @@ jobs:
         run: npm run typecheck --workspaces --if-present
       - name: Unit tests
         run: npm test --workspaces --if-present
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: services/workflow/requirements*.txt
+      - name: Install workflow dependencies
+        run: |
+          python -m venv services/workflow/.venv
+          services/workflow/.venv/bin/pip install -r services/workflow/requirements-dev.txt
+      - name: workflow tests
+        working-directory: services/workflow
+        run: .venv/bin/pytest

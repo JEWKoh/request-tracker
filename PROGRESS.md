@@ -1,7 +1,8 @@
 # Progress
 
-- Status: Part 2 is merged to `main` (B8 in #18, completion ticks in #19). The two Part 2 user checks are still open. Open problems: none
-- Next: review and merge the Part 3 spec (#21) and the error codes in `SPEC.md` (#22). Then B9, when the user asks.
+- Status: Parts 1 and 2 are merged to `main`. The Part 3 spec (#21) and the error codes (#22) are merged. The two Part 2 user checks are still open. Open problems: none
+- Current: B9 on branch `b9-workflow-engine`. Tasks 3.1 to 3.4 are done. The pull request is open for review.
+- Next: senior review of the B9 pull request. B10 (task 3.5) starts only when the user asks.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.
@@ -20,3 +21,4 @@
 - Require `undoes` on `request.undone` in the history, web and realtime event schemas, changing all three together.
 - Add a ping and pong heartbeat to `realtime` to close dead WebSocket connections.
 - An event that `workflow` always rejects blocks the `history` outbox queue forever, retried every 5 s.
+- Starlette `TestClient` warns that `httpx` is deprecated in favour of `httpx2`. Revisit if `httpx2` is added to the spec.

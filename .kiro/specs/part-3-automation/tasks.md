@@ -29,7 +29,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
 
 `__main__.py` is added in task 3.6, not in B9 (design 2.3). Until then `workflow` runs only inside tests.
 
-- [ ] 3.1 Pure state machine, `pending` > `running` > `succeeded` or `failed`
+- [x] 3.1 Pure state machine, `pending` > `running` > `succeeded` or `failed`
   - `chore(repo)`: `.gitignore` adds `services/workflow/.venv/`, `services/workflow/data/`, `__pycache__/`, `.pytest_cache/` and `.coverage`.
   - `chore(workflow)`: in a fresh `.venv`, install the runtime and dev packages in design 2.3 and generate `requirements.txt` and `requirements-dev.txt` with `pip freeze`, every line pinned with `==`. Check the versions on PyPI before using their APIs. Add `pytest.ini` (`pythonpath = src`, `testpaths = tests`), `.env.example` with `WEB_ORIGIN`, `HISTORY_URL` and the two tokens as placeholders, the `src/workflow/` package with its layer folders, and T-3.1.
   - `chore(repo)`: extend the existing `test` job in `.github/workflows/ci.yml` with the Python steps in design 2.19. Check the current major tag of `actions/setup-python` before adding it. Do not change the Node steps.
@@ -40,7 +40,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
   - Tests: T-3.1, T-3.2, T-3.3, T-3.4, T-3.5, T-3.6
   - Req: R1.1-R1.3, R1.5-R1.7, R1.9-R1.12, R2.1-R2.5, R2.7, R2.8, R15.8
 
-- [ ] 3.2 Retry with exponential backoff, stopping after 3 attempts (fake clock)
+- [x] 3.2 Retry with exponential backoff, stopping after 3 attempts (fake clock)
   - `domain/retry.py`: the outcome types and the pure `decide()` in design 2.7, with waits of 1 and 2 seconds and the 30-second `Retry-After` maximum. `classify()` comes in 3.6.
   - `services/handlers.py`: the `Handler` protocol. `services/runner.py`: `Runner(store, handlers, sleep, logger)` with the loop in design 2.7. `attempts` is saved before each handler call. No handler that applies means `no_rule` and `attempts` 1.
   - `repositories/run_store.py`: the `RunStore` protocol. Tests use an in-memory fake and a fake `sleep` that records each wait.
@@ -48,15 +48,15 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
   - Tests: T-3.7 to T-3.16
   - Req: R3.1, R3.2, R3.4 (maximum), R3.6-R3.11, R3.14 (backoff waits), R4.9, R8.10, R8.11 (clock)
 
-- [ ] 3.3 Runs are stored in SQLite, and unfinished runs resume after a restart
+- [x] 3.3 Runs are stored in SQLite, and unfinished runs resume after a restart
   - `SqliteRunStore` with the table, queries and methods in design 2.8. Parameterised queries only. `event_json` stores the validated event.
   - `create_app` gets `db_path`, defaulting to `services/workflow/data/runs.sqlite3`, and creates the folder if missing. Tests use `tmp_path`.
   - `TaskScheduler` in `services/runner.py`. The FastAPI lifespan schedules every unfinished run at startup and cancels the tasks on shutdown. The runner loop handles a resumed `pending` run, a run under 3 attempts and a run at 3 attempts.
   - Commits: `test(workflow)`, `feat(workflow)`
-  - Tests: T-3.17 to T-3.24
+  - Tests: T-3.17 to T-3.24, T-3.122 to T-3.126
   - Req: R2.6, R4.1-R4.8, R4.10, R4.11
 
-- [ ] 3.4 `POST /events` requires the service token, checked before the body is read, validates the event, and creates one run even if the same event id arrives twice
+- [x] 3.4 `POST /events` requires the service token, checked before the body is read, validates the event, and creates one run even if the same event id arrives twice
   - `load_config()` as in design 2.5: four required variables, `HISTORY_URL` http or https, the placeholder and 32-character checks, and distinct tokens. Errors name variables only. `config/env_file.py` as in design 2.3.
   - `routes/auth.py`: exact `Bearer <token>` parsing, SHA-256 of both tokens, `hmac.compare_digest`. `routes/read_body.py`: the 10 KB limit on `Content-Length` and on the streamed body.
   - `domain/event.py`: `CreatedEvent`, strict, with `extra="forbid"`, as in design 2.6.
