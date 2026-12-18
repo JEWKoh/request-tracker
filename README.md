@@ -80,7 +80,7 @@ cd services/workflow
 PYTHONPATH=src .venv/bin/python -m workflow   # http://127.0.0.1:8000
 ```
 
-`workflow` reads `services/workflow/.env`. A variable that is already set in the environment wins over the file. It stores its runs in `services/workflow/data/runs.sqlite3`, which Git ignores.
+The `workflow` start command is for macOS and Linux. `workflow` reads `services/workflow/.env`. A variable that is already set in the environment wins over the file. It stores its runs in `services/workflow/data/runs.sqlite3`, which Git ignores.
 
 Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
 
