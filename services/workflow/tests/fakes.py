@@ -53,3 +53,17 @@ class ScriptedHandler:
         if self._on_call is not None:
             self._on_call(len(self.calls))
         return self._outcomes.pop(0)
+
+
+class RecordingScheduler:
+    """A scheduler that only records which runs were scheduled, and whether it was cancelled."""
+
+    def __init__(self) -> None:
+        self.scheduled: list[str] = []
+        self.cancelled = False
+
+    def schedule(self, run_id: str) -> None:
+        self.scheduled.append(run_id)
+
+    async def cancel_all(self) -> None:
+        self.cancelled = True
