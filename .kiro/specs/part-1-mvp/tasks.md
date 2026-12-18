@@ -79,7 +79,7 @@ Branch: `b3-history-api`
   - `TrackerService` in `services/`, with writes serialised through `runExclusive` and an injected clock and id generator.
   - `createApp` in `routes/`, with only the routes these tests need. Task 1.9 adds the rest.
   - Commits: `test(history)`, `feat(history)`
-  - Tests: T-1.16, T-1.17, T-1.18, T-1.19, T-1.20, T-1.21, T-1.22
+  - Tests: T-1.16, T-1.17, T-1.18, T-1.19, T-1.20, T-1.21, T-1.22, T-1.103, T-1.104, T-1.105, T-1.106, T-1.107
   - Req: R2.6, R2.7, R4.1-R4.8
 
 - [x] 1.9 Build all Part 1 endpoints in `SPEC.md` section 5

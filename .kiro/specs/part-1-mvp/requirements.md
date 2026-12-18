@@ -89,7 +89,7 @@ Source: task 1.8; sections 3, 5 (history, Configuration).
 2. THE `history` service SHALL perform writes one at a time, so that no two writes interleave or share a `seq`.
 3. THE `history` service SHALL send a success response only after the event has been appended.
 4. WHEN `history` restarts cleanly, THE requests and events it returns SHALL be identical to those before the restart.
-5. IF the last line of the event log is truncated, THEN THE `history` service SHALL ignore that line, log that it did so, and start.
+5. IF the last line of the event log is truncated, THEN THE `history` service SHALL remove that line, log the number of bytes removed, and start.
 6. IF any line other than the last is corrupt, THEN THE `history` service SHALL refuse to start.
 7. THE event log path SHALL be passed to the `history` app factory and SHALL default to `services/history/data/events.jsonl`.
 8. THE `history` service SHALL reject invalid input before anything is written to the event log.
