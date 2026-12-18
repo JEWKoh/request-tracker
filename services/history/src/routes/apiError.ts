@@ -24,6 +24,9 @@ function toApiError(error: unknown): ApiError | null {
   const bodyParserType = typeof error === 'object' && error !== null && 'type' in error ? error.type : undefined
   if (bodyParserType === 'entity.parse.failed') return invalidRequest()
   if (bodyParserType === 'entity.too.large') return new ApiError(413, 'payload_too_large', 'The request body is too large.')
+  // Any other error from Express or body-parser that carries a 4xx status is the client's mistake.
+  const status = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined
+  if (typeof status === 'number' && status >= 400 && status < 500) return invalidRequest()
   return null
 }
 
