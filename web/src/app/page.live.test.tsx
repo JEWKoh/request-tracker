@@ -132,4 +132,35 @@ describe('Page with live updates', () => {
     expect(within(list()).getByText('Normal')).toBeInTheDocument()
     expect(listRequests).not.toHaveBeenCalled()
   })
+
+  it('F-2.8 shows changes made while the connection was down once it reconnects', async () => {
+    const { windowA, live } = windowB()
+    await within(await screen.findByRole('list')).findByText('Normal')
+    windowA.update({ priority: 'high' })
+    windowA.update({ status: 'done' })
+    windowA.create('Add export')
+
+    act(() => live.open())
+
+    expect(await within(list()).findByText('Add export')).toBeInTheDocument()
+    expect(within(list()).getByText('High')).toBeInTheDocument()
+    expect(within(list()).getByText('Done')).toBeInTheDocument()
+  })
+
+  it('T-2.60 creates, edits and undoes through the client when the live source never connects', async () => {
+    const user = userEvent.setup()
+    windowB([])
+    await screen.findByText('No requests yet.')
+
+    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+    await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+    const form = await screen.findByRole('form', { name: 'Edit request' })
+    await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+    expect(await within(list()).findByText('High')).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Undo last change' }))
+
+    await waitFor(() => expect(within(list()).getByText('Normal')).toBeInTheDocument())
+  })
 })

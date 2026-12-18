@@ -158,4 +158,31 @@ describe('useLiveEvents', () => {
 
     expect(live.isSubscribed()).toBe(false)
   })
+
+  it('T-2.59 refetches the list when the source opens, and the cache then holds the refetched lastSeq', async () => {
+    const { live, cached, listRequests, serverAdds } = await setup()
+    serverAdds({ priority: 'high' })
+
+    act(() => live.open())
+
+    await waitFor(() => expect(cached()?.lastSeq).toBe(5))
+    expect(listRequests).toHaveBeenCalledTimes(1)
+  })
+
+  it('T-2.59 refetches on every open, and the next live event is judged against the refetched lastSeq', async () => {
+    const { live, cached, listRequests, serverAdds } = await setup()
+    act(() => live.open())
+    await waitFor(() => expect(listRequests).toHaveBeenCalledTimes(1))
+    const missed = serverAdds({ priority: 'high' })
+    act(() => live.open())
+    await waitFor(() => expect(cached()?.lastSeq).toBe(5))
+    const next = serverAdds({ status: 'done' })
+
+    send(live, JSON.stringify(missed))
+    send(live, JSON.stringify(next))
+
+    expect(listRequests).toHaveBeenCalledTimes(2)
+    expect(cached()?.lastSeq).toBe(6)
+    expect(cached()?.requests.find((request) => request.id === REQUEST_A)).toMatchObject({ priority: 'high', status: 'done' })
+  })
 })
