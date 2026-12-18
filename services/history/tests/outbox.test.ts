@@ -4,7 +4,7 @@ import type { Event } from '../src/domain/types.js'
 import type { DeliveredLog } from '../src/repositories/DeliveredLog.js'
 import { HttpWorkflowDelivery } from '../src/services/HttpWorkflowDelivery.js'
 import { Outbox } from '../src/services/Outbox.js'
-import type { WorkflowDelivery } from '../src/services/WorkflowDelivery.js'
+import type { DeliveryResult, WorkflowDelivery } from '../src/services/WorkflowDelivery.js'
 import { created, REQUEST_A, REQUEST_B, updated } from './events.js'
 import { recordingLogger } from './support.js'
 
@@ -31,14 +31,17 @@ function memoryLog(ids: string[] = []): DeliveredLog & { ids: string[] } {
   }
 }
 
-// A delivery whose answers are given in order. Each call is recorded by event seq.
-function scriptedDelivery(...answers: boolean[]): WorkflowDelivery & { seqs: number[] } {
+const OK: DeliveryResult = { ok: true }
+const UNAVAILABLE: DeliveryResult = { ok: false, reason: 'status 503' }
+
+// A delivery whose answers are given in order, the last one repeating. Each call is recorded by event seq.
+function scriptedDelivery(...answers: DeliveryResult[]): WorkflowDelivery & { seqs: number[] } {
   const seqs: number[] = []
   return {
     seqs,
     deliver: async (event) => {
       seqs.push(event.seq)
-      return answers.length > 1 ? (answers.shift() as boolean) : (answers[0] as boolean)
+      return (answers.length > 1 ? answers.shift() : answers[0]) as DeliveryResult
     },
   }
 }
@@ -51,7 +54,7 @@ describe('Outbox', () => {
   it('T-3.82 delivers two pending events in seq order, one at a time, and records both ids', async () => {
     const events = [created(1, REQUEST_A, 'A'), created(2, REQUEST_B, 'B')]
     const delivered = memoryLog()
-    const resolvers: ((value: boolean) => void)[] = []
+    const resolvers: ((value: DeliveryResult) => void)[] = []
     const seqs: number[] = []
     const delivery: WorkflowDelivery = {
       deliver: (event) => {
@@ -63,17 +66,17 @@ describe('Outbox', () => {
     new Outbox(reader(events), delivered, delivery, timers, recordingLogger()).start()
     await vi.advanceTimersByTimeAsync(0)
     expect(seqs).toEqual([1])
-    resolvers[0]?.(true)
+    resolvers[0]?.(OK)
     await vi.advanceTimersByTimeAsync(0)
     expect(seqs).toEqual([1, 2])
-    resolvers[1]?.(true)
+    resolvers[1]?.(OK)
     await vi.advanceTimersByTimeAsync(0)
 
     expect(delivered.ids).toEqual([events[0]?.id, events[1]?.id])
   })
 
   it('T-3.83 retries a failed delivery after exactly 5 seconds, and not before', async () => {
-    const delivery = scriptedDelivery(false, true)
+    const delivery = scriptedDelivery(UNAVAILABLE, OK)
     const delivered = memoryLog()
     const event = created(1, REQUEST_A, 'A')
 
@@ -87,7 +90,7 @@ describe('Outbox', () => {
   })
 
   it('T-3.84 keeps one timer and retries the first event before trying one enqueued during the wait', async () => {
-    const delivery = scriptedDelivery(false)
+    const delivery = scriptedDelivery(UNAVAILABLE)
     const outbox = new Outbox(reader([created(1, REQUEST_A, 'A')]), memoryLog(), delivery, timers, recordingLogger())
 
     outbox.start()
@@ -110,7 +113,7 @@ describe('Outbox', () => {
       created(4, REQUEST_C, 'C'),
       updated(5, REQUEST_C, { status: 'done' }),
     ]
-    const delivery = scriptedDelivery(true)
+    const delivery = scriptedDelivery(OK)
     const delivered = memoryLog([events[2]?.id as string])
 
     new Outbox(reader(events), delivered, delivery, timers, recordingLogger()).start()
@@ -130,7 +133,7 @@ describe('Outbox', () => {
         ids.push(id)
       },
     }
-    const delivery = scriptedDelivery(true)
+    const delivery = scriptedDelivery(OK)
     const logger = recordingLogger()
 
     new Outbox(reader([event]), delivered, delivery, timers, logger).start()
@@ -159,14 +162,26 @@ describe('Outbox', () => {
     await vi.advanceTimersByTimeAsync(5 * 5000)
 
     expect(calls).toBe(6)
-    expect(logger.warnings).toEqual(['Delivering event seq 7 to workflow failed.', 'Delivered event seq 7 to workflow after 6 attempts.'])
+    expect(logger.warnings).toEqual([
+      'Delivering event seq 7 to workflow failed: TypeError.',
+      'Delivered event seq 7 to workflow after 6 attempts.',
+    ])
     expect(JSON.stringify([logger.warnings, logger.errors])).not.toContain(token)
+  })
+
+  it('T-3.93 logs the status of the first failed attempt only', async () => {
+    const logger = recordingLogger()
+
+    new Outbox(reader([created(3, REQUEST_A, 'A')]), memoryLog(), scriptedDelivery(UNAVAILABLE, { ok: false, reason: 'status 500' }), timers, logger).start()
+    await vi.advanceTimersByTimeAsync(2 * 5000)
+
+    expect(logger.warnings).toEqual(['Delivering event seq 3 to workflow failed: status 503.'])
   })
 
   it('T-3.93 logs nothing for a delivery that succeeds the first time', async () => {
     const logger = recordingLogger()
 
-    new Outbox(reader([created(1, REQUEST_A, 'A')]), memoryLog(), scriptedDelivery(true), timers, logger).start()
+    new Outbox(reader([created(1, REQUEST_A, 'A')]), memoryLog(), scriptedDelivery(OK), timers, logger).start()
     await vi.advanceTimersByTimeAsync(0)
 
     expect(logger.warnings).toEqual([])

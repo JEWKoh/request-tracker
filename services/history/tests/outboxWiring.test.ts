@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/domain/types.js'
-import type { WorkflowDelivery } from '../src/services/WorkflowDelivery.js'
+import type { DeliveryResult, WorkflowDelivery } from '../src/services/WorkflowDelivery.js'
 import { created, REQUEST_A, REQUEST_B, updated } from './events.js'
 import { buildApp, counterIds, makeTempDir, recordingDelivery, removeTempDirs } from './support.js'
 
@@ -22,7 +22,7 @@ afterEach(removeTempDirs)
 // Timers that never fire, so a failed delivery is not retried during the test.
 const stoppedTimers = { setTimeout: () => undefined }
 
-const neverSettles: WorkflowDelivery = { deliver: () => new Promise<boolean>(() => undefined) }
+const neverSettles: WorkflowDelivery = { deliver: () => new Promise<DeliveryResult>(() => undefined) }
 
 const line = (event: Event) => `${JSON.stringify(event)}\n`
 
@@ -40,7 +40,7 @@ describe('history hands request.created events to the outbox', () => {
 
   it.each([
     ['never resolves', neverSettles],
-    ['returns false', recordingDelivery(false)],
+    ['is not accepted', recordingDelivery(false)],
   ])('T-3.87 returns 201 with the same body when the delivery %s, and later writes still succeed', async (_name, delivery) => {
     const working = await buildApp(join(await makeTempDir(), 'events.jsonl'), { newId: counterIds() })
     const app = await buildApp(file, { delivery, deliveredFile, timers: stoppedTimers, newId: counterIds() })

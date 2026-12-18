@@ -7,7 +7,7 @@ import type { Logger } from '../src/config/logger.js'
 import type { Event } from '../src/domain/types.js'
 import { createApp } from '../src/routes/createApp.js'
 import type { EventPublisher } from '../src/services/EventPublisher.js'
-import type { WorkflowDelivery } from '../src/services/WorkflowDelivery.js'
+import type { DeliveryResult, WorkflowDelivery } from '../src/services/WorkflowDelivery.js'
 
 // Helpers shared by the store and API tests.
 
@@ -57,14 +57,15 @@ export function recordingPublisher(dataFile?: string): RecordingPublisher {
 
 export type RecordingDelivery = WorkflowDelivery & { delivered: Event[] }
 
-// Records each event handed to workflow, and answers as workflow would with `accepted`.
+// Records each event handed to workflow. It answers ok, or as if workflow returned 503.
 export function recordingDelivery(accepted = true): RecordingDelivery {
   const delivered: Event[] = []
+  const result: DeliveryResult = accepted ? { ok: true } : { ok: false, reason: 'status 503' }
   return {
     delivered,
     deliver: async (event) => {
       delivered.push(event)
-      return accepted
+      return result
     },
   }
 }

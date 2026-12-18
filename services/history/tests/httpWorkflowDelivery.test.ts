@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Event } from '../src/domain/types.js'
 import { HttpWorkflowDelivery } from '../src/services/HttpWorkflowDelivery.js'
+import type { DeliveryResult } from '../src/services/WorkflowDelivery.js'
 import { created } from './events.js'
 
 const TOKEN = randomBytes(32).toString('hex')
@@ -24,12 +25,12 @@ afterEach(() => {
 })
 
 describe('HttpWorkflowDelivery', () => {
-  it('T-3.80 returns true for a 202, after one POST to <WORKFLOW_URL>/events with the token, JSON and redirect error', async () => {
+  it('T-3.80 returns ok for a 202, after one POST to <WORKFLOW_URL>/events with the token, JSON and redirect error', async () => {
     const { fakeFetch, calls } = fetchReturning(202)
 
     const delivered = await new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)
 
-    expect(delivered).toBe(true)
+    expect(delivered).toEqual({ ok: true })
     expect(calls).toHaveLength(1)
     const [call] = calls
     expect(call?.url).toBe(`${WORKFLOW_URL}/events`)
@@ -47,22 +48,27 @@ describe('HttpWorkflowDelivery', () => {
     expect(calls[0]?.url).toBe(`${WORKFLOW_URL}/events`)
   })
 
-  it.each([[200], [204], [400], [401], [500]])('T-3.81 returns false for a %i', async (status) => {
+  it.each([[200], [204], [400], [401], [500]])('T-3.81 returns not ok with the status for a %i', async (status) => {
     const { fakeFetch } = fetchReturning(status)
 
-    await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)).resolves.toBe(false)
+    await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)).resolves.toEqual({
+      ok: false,
+      reason: `status ${status}`,
+    })
   })
 
   it.each([
-    ['a rejection', new TypeError('fetch failed')],
-    ['a redirect error', new TypeError('fetch failed', { cause: new Error('unexpected redirect') })],
-  ])('T-3.81 returns false and does not throw for %s', async (_name, error) => {
+    ['a rejection', new TypeError('fetch failed'), 'TypeError'],
+    ['a redirect error', new TypeError('fetch failed', { cause: new Error('unexpected redirect') }), 'TypeError'],
+    ['an error whose message holds the token', new RangeError(`bad header Bearer ${TOKEN}`), 'RangeError'],
+    ['a rejection that is not an Error', 'not an error', 'unknown error'],
+  ])('T-3.81 returns not ok with only the error name, and does not throw, for %s', async (_name, error, reason) => {
     const rejecting: typeof fetch = () => Promise.reject(error)
 
-    await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, rejecting).deliver(EVENT)).resolves.toBe(false)
+    await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, rejecting).deliver(EVENT)).resolves.toEqual({ ok: false, reason })
   })
 
-  it('T-3.81 aborts a fetch with no answer after 2 seconds and returns false', async () => {
+  it('T-3.81 aborts a fetch with no answer after 2 seconds and returns not ok with AbortError', async () => {
     vi.useFakeTimers()
     let signal: AbortSignal | undefined
     const hanging: typeof fetch = (_url, init) =>
@@ -70,7 +76,7 @@ describe('HttpWorkflowDelivery', () => {
         signal = init?.signal ?? undefined
         signal?.addEventListener('abort', () => reject(signal?.reason))
       })
-    let result: boolean | undefined
+    let result: DeliveryResult | undefined
     void new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, hanging).deliver(EVENT).then((value) => (result = value))
 
     await vi.advanceTimersByTimeAsync(1999)
@@ -78,7 +84,7 @@ describe('HttpWorkflowDelivery', () => {
     await vi.advanceTimersByTimeAsync(1)
 
     expect(signal?.aborted).toBe(true)
-    expect(result).toBe(false)
+    expect(result).toEqual({ ok: false, reason: 'AbortError' })
     expect(vi.getTimerCount()).toBe(0)
   })
 
