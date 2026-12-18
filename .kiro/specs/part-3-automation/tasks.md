@@ -136,9 +136,13 @@ Branch: `b11-run-status-ui`
 
 The agent ticks these only after they pass. The user checks are ticked only by the user.
 
-- [ ] All tests pass, none skipped, in every package (R15.5)
-- [ ] `workflow` coverage reported against the 80% target, including bad tokens, duplicates, retries and restarts. If it is below target, list the important untested behavior and ask before writing more tests (R15.6)
-- [ ] `npm audit` run in each Node package and `.venv/bin/pip-audit -r requirements.txt` in `services/workflow`, with the results reported and no automatic upgrades (R15.7)
-- [ ] Senior review of the B9, B10 and B11 pull requests complete, as in `SPEC.md` section 13 (R16.1)
+- [x] All tests pass, none skipped, in every package (R15.5)
+  - Evidence: Part 3 senior review report, given by the user (the report is not in the repo). Tests passed with none skipped after the fixes in PR #25: `history` 223, `workflow` 216, `realtime` 98, `web` 357.
+- [x] `workflow` coverage reported against the 80% target, including bad tokens, duplicates, retries and restarts. If it is below target, list the important untested behavior and ask before writing more tests (R15.6)
+  - Evidence: Part 3 senior review report, given by the user (the report is not in the repo). Statements: `workflow` 96%, `history` domain 100%, `history` API 97 to 100%, `realtime` 88.7%, `web` 96.5%. All are above the 80% target.
+- [x] `npm audit` run in each Node package and `.venv/bin/pip-audit -r requirements.txt` in `services/workflow`, with the results reported and no automatic upgrades (R15.7)
+  - Evidence: Part 3 senior review report, given by the user (the report is not in the repo). `npm audit` found 0 vulnerabilities in `history`, `realtime`, `web` and the root. `pip-audit` found none.
+- [x] Senior review of the B9, B10 and B11 pull requests complete, as in `SPEC.md` section 13 (R16.1)
+  - Evidence: Part 3 senior review report, given by the user (the report is not in the repo). The review covered B9, B10 and B11. Its findings were fixed in PR #25.
 - [ ] User check: with all four processes running, a new high priority request is assigned to `on-call` with no user action (F-3.13, R16.2)
 - [ ] User check: on the live demo link, a high priority request is assigned to `on-call` and its run shows succeeded (F-3.14)

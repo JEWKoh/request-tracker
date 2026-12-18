@@ -113,4 +113,4 @@ The agent ticks these only after they pass. The user checks are ticked only by t
 - [x] Senior review of the B7 and B8 pull requests complete, as in `SPEC.md` section 13 (R13.1)
   - Evidence: Part 2 senior review report, given by the user (the report is not in the repo). It covered `services/realtime` (B7) and PR #18 (B8).
 - [ ] User check: with `history`, `realtime` and `web` running, a change in one window appears in another without refreshing (F-2.13, R13.2)
-- [ ] User check: on the live demo link, two tabs show each other's changes and nothing is lost after a refresh (F-2.14)
+- [x] User check: on the live demo link, two tabs show each other's changes and nothing is lost after a refresh (F-2.14)
