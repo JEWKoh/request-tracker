@@ -59,7 +59,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
 
 Branch: `b8-live-updates`
 
-- [ ] 2.5 `history` publishes each event after it is persisted, and the write still succeeds when `realtime` is down
+- [x] 2.5 `history` publishes each event after it is persisted, and the write still succeeds when `realtime` is down
   - `loadConfig` requires `REALTIME_URL` (an `http:` or `https:` URL) and `HISTORY_TO_REALTIME_TOKEN`. Errors name the variable, never the value. No bypass flag.
   - Add `services/EventPublisher.ts` and `services/HttpEventPublisher.ts` as in design 2.4: not awaited, 2 second abort, warnings with the `seq` and the status or error name only, and never a rejection.
   - `TrackerService` takes the publisher and calls `publish` after `store.append` resolves, inside the write queue. `AppOptions.publisher` is required. `tests/support.ts` passes a recording publisher. `server.ts` passes an `HttpEventPublisher`.
@@ -71,7 +71,7 @@ Branch: `b8-live-updates`
   - Tests: T-2.30 to T-2.40, F-2.7
   - Req: R6.1-R6.13, R7.3, R12.5
 
-- [ ] 2.6 `web` validates and applies incoming events, handling duplicates, gaps and out-of-order events
+- [x] 2.6 `web` validates and applies incoming events, handling duplicates, gaps and out-of-order events
   - `web/.env.example` adds `NEXT_PUBLIC_REALTIME_URL` as a placeholder.
   - Add the `realtime` feature as in design 2.5: `LiveEventSource`, `WebSocketSource` (connect, messages and `onOpen` only; reconnect comes in 2.7), `createLiveEventSource`, `LiveEventSourceProvider`, `handleLiveMessage`, `applyEvent` and `useLiveEvents`.
   - Export `eventsQueryKey` from the history feature's `index.ts`. Wire the provider in `app/providers.tsx` and mount the hook once on the page.
@@ -79,20 +79,20 @@ Branch: `b8-live-updates`
   - Tests: T-2.41 to T-2.54, F-2.1 to F-2.6
   - Req: R7.4-R7.6, R8.1-R8.7, R8.8 (WebSocket side), R8.9
 
-- [ ] 2.7 `web` refetches on reconnect
+- [x] 2.7 `web` refetches on reconnect
   - Add `lib/backoff.ts`: `cap = min(30 000, 1 000 * 2^attempt)` ms, delay `cap * (0.5 + random() * 0.5)`.
   - `WebSocketSource` reconnects after each close or failed attempt, resets the attempt count on `open`, and cancels its timer on unsubscribe. `useLiveEvents` refetches on every `onOpen`. The timer functions and `random` are injected.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-2.55 to T-2.60, F-2.8
   - Req: R9.1-R9.6
 
-- [ ] 2.8 `web` announces live updates to screen readers with `aria-live`
+- [x] 2.8 `web` announces live updates to screen readers with `aria-live`
   - Add `components/LiveUpdates.tsx` with `<p role="status" aria-live="polite" className="visually-hidden">`, mounted once in the page header, and `lib/announcement.ts` with the messages in design 2.6. Only the `apply` outcome sets the text. Add `.visually-hidden` to `globals.css`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-2.61, T-2.62, T-2.63, F-2.9, F-2.10
   - Req: R10.1-R10.5
 
-- [ ] 2.9 Tab sync in demo mode with `BroadcastChannel`, without tabs overwriting each other's saved data
+- [x] 2.9 Tab sync in demo mode with `BroadcastChannel`, without tabs overwriting each other's saved data
   - Add `createDemoChannel`, created once in `Providers` and passed to both `createTrackerClient(channel)` and `createLiveEventSource(channel)`. Add `BroadcastChannelSource`, which feeds the same `handleLiveMessage` path as the WebSocket.
   - `DemoClient` syncs from `localStorage` at the start of every method, as in design 2.7, and posts `JSON.stringify(event)` on the channel only after a successful save.
   - README, as in design 2.9: move Part 2 from "Planned" to "What is built", describing only what exists and works.

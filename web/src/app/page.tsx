@@ -3,11 +3,13 @@
 import { Fragment } from 'react'
 import { CreateRequestForm, DemoBanner, EditRequestForm, RequestList, useRequests, ViewingAsSelect } from '../features/requests'
 import { HistoryPanel, UndoButton } from '../features/history'
+import { LiveUpdates, useLiveEvents } from '../features/realtime'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
 export default function Page() {
   const selectedRequestId = useUiStore((state) => state.selectedRequestId)
   const { data } = useRequests()
+  const announcement = useLiveEvents()
   // Computed on each render from the query data, never stored.
   const selected = data?.requests.find((request) => request.id === selectedRequestId)
   // The edit form starts a new draft whenever the values it shows change, such as after an undo.
@@ -19,6 +21,7 @@ export default function Page() {
         <h1>Request Tracker</h1>
         <ViewingAsSelect />
         <DemoBanner />
+        <LiveUpdates message={announcement} />
       </header>
       <div className="layout">
         <div>

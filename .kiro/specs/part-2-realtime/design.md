@@ -228,8 +228,8 @@ Known limitation: if the same message is set twice in a row, React does not chan
 **One channel per tab.** `createDemoChannel()` returns `new BroadcastChannel('request-tracker:demo:events')` in demo mode, or `undefined` when not in demo mode, during the server render, or when `BroadcastChannel` is not defined. `Providers` creates it once and passes the same object to `createTrackerClient(channel)` and `createLiveEventSource(channel)`. A `BroadcastChannel` object never receives its own messages, so a tab does not hear its own changes.
 
 **No overwrites.** `DemoClient` treats `localStorage` as the shared log and its engine as a copy of it:
-- At the start of every method, `syncFromStorage()` reads `DEMO_EVENTS_KEY`. If the value parses and passes the same checks as at load (zod, contiguous `seq`, the reducer), the engine is rebuilt from it with `createEngine`. If the key is missing, invalid or unreadable, the in-memory log is kept. An invalid stored log is replaced on the next successful save. The reset notice is still shown only for invalid data at load, as in Part 1.
-- A write then runs on the fresh engine, so its `seq` follows the latest saved event, and saves the whole log (R11.4, R11.5).
+- At the start of every method, `syncFromStorage()` reads `DEMO_EVENTS_KEY`. If the value parses and passes the same checks as at load (zod, contiguous `seq`, the reducer), and it has more events than the engine's own copy, the engine is rebuilt from it with `createEngine`. If the key is missing, invalid or unreadable, or the saved log has the same number of events or fewer, the in-memory log is kept. The "more events" rule is needed because a change that failed to save stays in memory (`SPEC.md` section 5), so the saved log can be shorter than the copy. Rebuilding from it would drop that change, and the Part 1 test T-1.97 would fail. An invalid stored log is replaced on the next successful save. The reset notice is still shown only for invalid data at load, as in Part 1.
+- A write then runs on the engine as synced, so its `seq` follows the latest saved event, and saves the whole log (R11.4, R11.5).
 - The read, change and save run synchronously in one task, with no `await` between them.
 - After a successful save, `DemoClient` posts `JSON.stringify(event)` on the channel. If the save failed, nothing is posted, because other tabs could not read the change from storage.
 
@@ -399,3 +399,9 @@ Levels: Unit (one module), API (a service over HTTP or WebSocket on port 0), Hoo
 | T-2.69 | Hook | `useLiveEvents` | Demo mode: valid next event, duplicate, gap and invalid data on the channel | The same outcomes as T-2.49 to T-2.52, through the same `handleLiveMessage` | 2.9 |
 | T-2.70 | Unit | `createDemoChannel`, `createLiveEventSource` | `BroadcastChannel` undefined, and not in demo mode | Returns `undefined` and a source that does nothing. No WebSocket is created in demo mode | 2.9 |
 | T-2.71 | Contract | `DemoClient` | The Part 1 contract suite, with a channel | Passes | 2.9 |
+| T-2.72 | Hook | `useLiveEvents` | Event 2 is applied while an older list fetch is running, and the old response lands | The cache ends at `lastSeq` 2 | 2.6 |
+| T-2.73 | Unit | `realtime` feature | Every source and test file in the feature | None imports `requests/api/schemas`. The requests index exports `eventSchema` and `ListRequestsResponse` | 2.6 |
+| T-2.74 | Unit | realtime `loadConfig` | `HISTORY_TO_REALTIME_TOKEN` is `replace-with-a-long-random-value`, or under 32 characters | Throws. The message names the variable and has no value. 32 characters or more is accepted | 2.3 |
+| T-2.75 | Unit | history `loadConfig` | `HISTORY_TO_REALTIME_TOKEN` is `replace-with-a-long-random-value`, or under 32 characters | Throws. The message names the variable and has no value. 32 characters or more is accepted | 2.5 |
+| T-2.76 | Unit | realtime `readBody` | `Content-Length` over 10 KB | Rejects with 413 before any of the body is read. A body of exactly 10 KB is read | 2.3 |
+| T-2.77 | Unit | `DemoClient` | The saved log has the same number of events as the in-memory log, with different content | The in-memory log is kept | 2.9 |

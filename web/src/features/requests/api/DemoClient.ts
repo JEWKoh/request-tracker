@@ -8,6 +8,9 @@ import { TrackerError, type TrackerClient } from './TrackerClient'
 export const DEMO_STORAGE_PREFIX = 'request-tracker:demo:'
 export const DEMO_EVENTS_KEY = `${DEMO_STORAGE_PREFIX}events`
 
+// The part of a BroadcastChannel that DemoClient uses: it only posts.
+export type DemoChannel = { postMessage(message: unknown): void }
+
 type Loaded = { events: Event[]; storage: Storage | undefined; resetOnLoad: boolean }
 
 // Stored data is untrusted. It must be a valid event list, seq must run 1, 2, 3 with no gaps,
@@ -68,13 +71,15 @@ function load(storage: Storage | undefined): Loaded {
 export class DemoClient implements TrackerClient {
   // Set when saved data failed validation and was cleared. DemoBanner shows a notice for it.
   readonly resetOnLoad: boolean
-  private readonly engine: Engine
+  private engine: Engine
   private readonly storage: Storage | undefined
+  private readonly channel: DemoChannel | undefined
   private readonly listeners = new Set<() => void>()
   private saveFailedOnce = false
 
-  constructor(storage: Storage | undefined) {
+  constructor(storage: Storage | undefined, channel?: DemoChannel) {
     const loaded = load(storage)
+    this.channel = channel
     this.storage = loaded.storage
     this.resetOnLoad = loaded.resetOnLoad
     this.engine = createEngine({ events: loaded.events })
@@ -92,24 +97,49 @@ export class DemoClient implements TrackerClient {
     }
   }
 
+  // Each method first syncs from storage, then reads or changes the engine and saves, all in
+  // one task with no await in between, so another tab cannot change the log halfway through.
   async listRequests(): Promise<ListRequestsResponse> {
+    this.syncFromStorage()
     return this.engine.list()
   }
 
   async createRequest(input: CreateRequestInput): Promise<Event> {
+    this.syncFromStorage()
     return this.saved(this.engine.create(input))
   }
 
   async updateRequest(id: string, input: UpdateRequestInput): Promise<Event> {
+    this.syncFromStorage()
     return this.saved(this.engine.update(id, input))
   }
 
   async listEvents(id: string): Promise<Event[]> {
+    this.syncFromStorage()
     return this.unwrap(this.engine.listEvents(id))
   }
 
   async undo(id: string, input: UndoInput): Promise<Event> {
+    this.syncFromStorage()
     return this.saved(this.engine.undo(id, input))
+  }
+
+  // localStorage is the log that every tab shares, and the engine is this tab's copy of it.
+  // The copy is replaced only by a saved log that is valid and has more events than the copy.
+  // A missing, unreadable or invalid saved log, or a shorter one, leaves the copy alone: the
+  // copy may hold changes that could not be saved, and the next successful save replaces
+  // whatever is stored. No reset notice is shown here, only for invalid data at load.
+  private syncFromStorage(): void {
+    if (!this.storage) return
+    let raw: string | null
+    try {
+      raw = this.storage.getItem(DEMO_EVENTS_KEY)
+    } catch {
+      return
+    }
+    if (raw === null) return
+    const stored = parseStoredEvents(raw)
+    if (stored && stored.length > this.engine.events().length) this.engine = createEngine({ events: stored })
   }
 
   private unwrap<T>(outcome: Outcome<T>): T {
@@ -120,16 +150,28 @@ export class DemoClient implements TrackerClient {
   // A change is kept in memory even when it cannot be saved.
   private saved(outcome: Outcome<Event>): Event {
     const event = this.unwrap(outcome)
-    this.save()
+    if (this.save()) this.announce(event)
     return event
   }
 
-  private save(): void {
+  private save(): boolean {
     try {
       if (!this.storage) throw new Error('Storage is unavailable')
       this.storage.setItem(DEMO_EVENTS_KEY, JSON.stringify(this.engine.events()))
+      return true
     } catch {
       this.reportSaveFailed()
+      return false
+    }
+  }
+
+  // Tells the other tabs about a saved event. Other tabs read the change from storage, so an
+  // event that was not saved is never posted. A failed post does not undo the save.
+  private announce(event: Event): void {
+    try {
+      this.channel?.postMessage(JSON.stringify(event))
+    } catch {
+      // The other tabs catch up the next time they read storage or reconnect.
     }
   }
 

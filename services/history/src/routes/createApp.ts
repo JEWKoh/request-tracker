@@ -7,12 +7,14 @@ import helmet from 'helmet'
 import type { z } from 'zod'
 import { consoleLogger, type Logger } from '../config/logger.js'
 import { JsonlEventStore } from '../repositories/JsonlEventStore.js'
+import type { EventPublisher } from '../services/EventPublisher.js'
 import { type Clock, TrackerService } from '../services/TrackerService.js'
 import { ApiError, createErrorHandler, invalidRequest, notFound } from './apiError.js'
 import { createRequestBody, requestId, undoBody, updateRequestBody } from './schemas.js'
 
 export type AppOptions = {
   webOrigin: string
+  publisher: EventPublisher
   dataFile?: string
   rateLimit?: { limit: number; windowMs: number }
   clock?: Clock
@@ -33,7 +35,7 @@ export async function createApp(options: AppOptions): Promise<Express> {
   const logger = options.logger ?? consoleLogger
   const limits = options.rateLimit ?? { limit: 60, windowMs: 60_000 }
   const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, logger)
-  const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID)
+  const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID, options.publisher)
 
   const app = express()
   // The order of these middleware is the check order in SPEC.md section 5.

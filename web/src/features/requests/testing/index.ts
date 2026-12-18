@@ -5,3 +5,4 @@ export { created, eventId, REQUEST_A, REQUEST_B, undone, updated } from './event
 export { fakeHistoryFetch } from './fakeHistoryFetch'
 export { deferred, hangRefetches } from './gates'
 export { renderWithProviders } from './renderWithProviders'
+export { FakeChannel, fakeChannelPair } from './channel'
