@@ -114,8 +114,8 @@ Choosing what to undo is a pure domain function, `buildUndo(events, requestId)`.
 
 **B3: History API**
 - [ ] 1.8 `history`: persist events to JSONL. State is identical after a restart
-- [ ] 1.9 `history`: all Part 1 endpoints in section 5: routes, schema validation (400), 404 and 409, and `GET /requests` on an empty log
-- [ ] 1.10 `history`: unknown fields, body size limit, actor allowlist, CORS and rate limiting, with tests for each rejection, and a test that helmet's security headers are present
+- [ ] 1.9 `history`: all Part 1 endpoints in section 5: routes, schema validation (400), 404 and 409, `GET /requests` on an empty log, and 404 `not_found` for unmatched routes and unsupported methods
+- [ ] 1.10 `history`: unknown fields, body size limit, actor allowlist, CORS and rate limiting, with tests for each rejection, a test that helmet's security headers are present, a test of the check order in section 5, and a test that an unexpected error returns 500 `internal_error` with a generic body
 
 **B4: List, create, edit**
 
@@ -134,7 +134,7 @@ Tasks 1.12 and 1.13 send `actor` from `viewingAs` in Zustand, which defaults to 
 
 `web` is a single page. The selected request is held in Zustand, so there are no dynamic routes. All builds use static export (`output: 'export'`). The demo is deployed by a GitHub Actions workflow on push to `main`, and the user sets the Pages source to "GitHub Actions".
 
-- [ ] 1.17 `web`: demo mode behind `NEXT_PUBLIC_DEMO=true`. A `DemoClient` implements `TrackerClient` using `localStorage`, passes the same contract tests as the HTTP client, and shows the banner "Demo mode: services are simulated in your browser". Includes a test that invalid saved data is reset as described in section 5
+- [ ] 1.17 `web`: demo mode behind `NEXT_PUBLIC_DEMO=true`. A `DemoClient` implements `TrackerClient` using `localStorage`, passes the same contract tests as the HTTP client, and shows the banner "Demo mode: services are simulated in your browser". Includes tests that invalid saved data is reset and that a failed save shows its notice, as described in section 5
 - [ ] 1.18 `web`: deploy demo mode to GitHub Pages as a Next.js static export, with `basePath` set to the repo name when `NEXT_PUBLIC_DEMO=true`. The user enables Pages in repo settings *(no test)*
 - [ ] 1.19 `docs(repo)`: README with the demo link, how to run locally (including copying each package's `.env.example` to `.env`), what is built, what is planned and known limitations *(no test)*
 
@@ -170,10 +170,10 @@ Tasks 1.12 and 1.13 send `actor` from `viewingAs` in Zustand, which defaults to 
 - [ ] 3.1 `workflow`: pure state machine, `pending` > `running` > `succeeded` or `failed`
 - [ ] 3.2 `workflow`: retry with exponential backoff, stopping after 3 attempts (fake clock)
 - [ ] 3.3 `workflow`: runs are stored in SQLite, and unfinished runs resume after a restart
-- [ ] 3.4 `workflow`: `POST /events` requires the service token, validates the event, and creates one run even if the same event id arrives twice
+- [ ] 3.4 `workflow`: `POST /events` requires the service token, checked before the body is read, so a missing or wrong token returns 401 even when the body is invalid. It validates the event, and creates one run even if the same event id arrives twice
 
 **B10: Connect the services**
-- [ ] 3.5 `history`: identify the `workflow` caller by its token and enforce its permissions (section 4)
+- [ ] 3.5 `history`: identify the `workflow` caller by its token and enforce its permissions (section 4). The token check replaces the Part 1 rejection of any `Authorization` header, at the same point in the check order: after the rate limit and before the body is read. A wrong token returns 401, and a `PATCH` without an `Authorization` header is handled as a browser edit. The 403 and 409 checks come after validation and lookup
 - [ ] 3.6 `workflow`: the high priority rule calls `history` to assign `on-call`, and handles 409
 - [ ] 3.7 `history`: persistent outbox that delivers `request.created` to `workflow` and retries until it gets a 202
 
@@ -324,12 +324,13 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 |---|---|---|
 | 400 | `invalid_request` | Malformed JSON, unknown fields, wrong types, empty or no-op `changes`, a non-UUID `:id`, or `actor: "workflow"` from a browser |
 | 401 | `unauthorized` | Missing or wrong token, or an `Authorization` header where none is accepted |
-| 404 | `not_found` | Unknown request id |
+| 404 | `not_found` | Unknown request id, unmatched route or unsupported method. The message does not repeat the requested path |
 | 409 | `nothing_to_undo` | Undo when the request has no update left to undo |
 | 413 | `payload_too_large` | Body over 10 KB |
 | 429 | `rate_limited` | Write rate limit exceeded |
+| 500 | `internal_error` | Unexpected server error. The message is generic, and the body has no stack trace, file path or error text. The real error is logged on the server only |
 
-`history` checks in this order: rate limit and body size, then body and path validation (400), then lookup (404), then state (409).
+`history` checks in this order: rate limit (429), `Authorization` header on `PATCH` (401), body size (413), body validation (400), lookup (404), state check (409). The 401 comes before the body is read.
 
 ### history (:3001)
 
@@ -345,7 +346,7 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 - `priority` defaults to `normal`, `status` to `open`, `assignee` to `null`.
 - A `request.created` event has all four fields in `changes`.
 - **Browser edits:** `changes` may contain any of `title`, `priority`, `status` and `assignee`. `assignee` is `null` or a string of 1-50 characters after trimming, with no allowlist. `title` and `assignee` are stored trimmed. If every field in `changes` equals its current value, the edit is a no-op and is rejected with 400 `invalid_request`.
-- **Part 1 scope:** all `history` endpoints above are built in Part 1, except the workflow token path. In Part 1, `PATCH` accepts only the browser shape, and a `PATCH` with an `Authorization` header is rejected with 401 `unauthorized`. The token path, 403, the `PATCH` 409 and the outbox arrive in tasks 3.5 and 3.7.
+- **Part 1 scope:** all `history` endpoints above are built in Part 1, except the workflow token path. In Part 1, `PATCH` accepts only the browser shape, and a `PATCH` with an `Authorization` header is rejected with 401 `unauthorized` before the body is read. The token path, 403 and the `PATCH` 409 arrive in task 3.5, where the token check replaces this rejection at the same point in the check order. The outbox arrives in task 3.7.
 - **Persistence:** writes are serialised, one at a time, and `history` responds only after the append completes. On startup, a truncated last line is ignored and logged, and a corrupt line anywhere else stops startup. "State is identical after a restart" means after a clean restart.
 - **Undo** targets the most recent `request.updated` event for that request that has not already been undone, by any actor. It appends a `request.undone` event whose `changes` are the values those fields had immediately before the target event. The target and those values come from the pure domain function `buildUndo` (B2). Events are never deleted or edited. Creation and undo events cannot be undone.
 - **Outbox** (Part 3, task 3.7): a `request.created` event is pending delivery until `workflow` answers 202. Pending deliveries survive a restart, including a crash straight after the event was persisted. Retry every 5 seconds.
@@ -358,7 +359,7 @@ Its contract tests are one shared test function in `web` that takes a client fac
 
 **Invalid responses:** if a response from `history` fails zod validation, `web` treats it as a failed call. It shows the same error state, and an optimistic edit rolls back. The message shown is generic, and the validation details are logged only in development. Development means `NODE_ENV === 'development'`, which `next dev` sets; production builds, including the GitHub Pages demo, never log response bodies or zod issues, and tests assert the generic error message and the rollback, not console output. If a create or undo response fails validation, `web` refetches the request list after showing the error.
 
-**Invalid demo data:** if the data `DemoClient` reads from `localStorage` fails validation, including a `seq` sequence that is not contiguous, `DemoClient` clears all of the demo's keys, starts empty and shows "Saved demo data was invalid and has been reset". If `localStorage` is unavailable, `DemoClient` starts empty.
+**Invalid demo data:** if the data `DemoClient` reads from `localStorage` fails validation, including a `seq` sequence that is not contiguous, `DemoClient` clears all of the demo's keys, starts empty and shows "Saved demo data was invalid and has been reset". If `localStorage` is unavailable, `DemoClient` starts empty. If saving to `localStorage` fails after load, the change still works in memory, and the demo shows one notice per session: "Changes can't be saved in this browser and will be lost on refresh."
 
 ### realtime (:3002)
 
