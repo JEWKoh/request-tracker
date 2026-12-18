@@ -21,3 +21,4 @@
 - Require `undoes` on `request.undone` in the history, web and realtime event schemas, changing all three together.
 - Add a ping and pong heartbeat to `realtime` to close dead WebSocket connections.
 - An event that `workflow` always rejects blocks the `history` outbox queue forever, retried every 5 s.
+- Starlette `TestClient` warns that `httpx` is deprecated in favour of `httpx2`. Revisit if `httpx2` is added to the spec.
