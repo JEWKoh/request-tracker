@@ -307,3 +307,41 @@ def test_T_3_38_no_token_appears_in_any_log_line_or_response(tmp_path, monkeypat
     seen = caplog.text + "".join(r.text + str(dict(r.headers)) for r in responses)
     for token in tokens:
         assert token not in seen
+
+
+@pytest.mark.anyio
+async def test_T_3_32_a_body_declared_over_10_kb_gets_413_without_the_body_being_read(harness):
+    receive_calls = []
+    sent = []
+
+    async def receive():
+        receive_calls.append(1)
+        return {"type": "http.request", "body": b"x" * 1024, "more_body": True}
+
+    async def send(message):
+        sent.append(message)
+
+    scope = {
+        "type": "http",
+        "asgi": {"version": "3.0"},
+        "http_version": "1.1",
+        "method": "POST",
+        "scheme": "http",
+        "path": "/events",
+        "raw_path": b"/events",
+        "root_path": "",
+        "query_string": b"",
+        "headers": [
+            (b"authorization", f"Bearer {harness.token}".encode()),
+            (b"content-type", b"application/json"),
+            (b"content-length", str(LIMIT + 1).encode()),
+        ],
+        "client": ("127.0.0.1", 50000),
+        "server": ("testserver", 80),
+    }
+
+    await harness.app(scope, receive, send)
+
+    assert sent[0]["status"] == 413
+    assert json.loads(sent[1]["body"])["error"]["code"] == "payload_too_large"
+    assert receive_calls == []
