@@ -309,6 +309,7 @@ These describe what the user experiences. Rows with a task are covered by compon
 | F-1.24 | Demo can't save | The browser refuses to save demo data after the page has loaded | I create and edit requests | The changes appear, and I see "Changes can't be saved in this browser and will be lost on refresh." once | 1.17 |
 | F-1.25 | Demo with no storage | The browser blocks `localStorage` from the start | I open the demo and make two changes | The demo starts empty, both changes appear, and I see "Changes can't be saved in this browser and will be lost on refresh." once, after the first change | 1.17 |
 | F-1.26 | Edit form after Undo | I saved the title "Fix login now" and then clicked Undo | I look at the edit form | The Title shows "Fix login" and Save is disabled | 1.15 |
+| F-1.27 | Edit form when the history reply comes before the list reply | I saved the title "Fix login now", and clicked Undo | The history reply arrives before the list reply, and then the list reply arrives | The Title shows "Fix login" and Save is disabled | 1.15 |
 | F-1.20 | Keyboard only | I use only the keyboard | I create, edit and undo | Every step works, and focus is always visible | 1.15 |
 | F-1.21 | Live link works | The demo is deployed | I create, edit and undo on the live link | Each action works | User check |
 | F-1.22 | Live link on a phone | A phone, or a 375 px wide window | I use the live link | Everything can be read and used | User check |
