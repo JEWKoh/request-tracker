@@ -112,6 +112,7 @@ Source: task 1.9; section 5 (history).
 8. IF `POST /requests/:id/undo` is called and there is nothing to undo, THEN THE `history` service SHALL return 409 `nothing_to_undo`.
 9. IF `:id` is a valid UUID but no request has that id, THEN THE `history` service SHALL return 404 `not_found` on `PATCH /requests/:id`, `GET /requests/:id/events` and `POST /requests/:id/undo`.
 10. IF a `PATCH /requests/:id` request has an `Authorization` header, THEN THE `history` service SHALL return 401 `unauthorized`.
+11. WHEN `GET /requests` is called on an empty log, THE `history` service SHALL return 200 with `{ requests: [], lastSeq: 0 }`. This case SHALL have a test.
 
 ### Requirement 6: Error responses
 
@@ -178,7 +179,7 @@ Source: sections 2 (Part 1), 3, 4.
 
 **User story:** As a developer, I want all tracker data to enter `web` through one validated interface, so that components stay simple and untrusted data is caught at the boundary.
 
-Source: tasks 1.11, 1.17; sections 4 (web rules), 5 (TrackerClient), 6, 9.
+Source: tasks 1.11, 1.17; sections 4 (web rules), 5 (TrackerClient, Invalid responses), 6, 9.
 
 #### Acceptance criteria
 
@@ -190,6 +191,12 @@ Source: tasks 1.11, 1.17; sections 4 (web rules), 5 (TrackerClient), 6, 9.
 6. THE HTTP client SHALL run the contract suite against an injected fake `fetch` that returns the `history` responses defined in `SPEC.md` section 5.
 7. THE `DemoClient` SHALL run the contract suite against jsdom's `localStorage`.
 8. THE `web` features SHALL import another feature only through its `index.ts`.
+9. IF a response from `history` fails zod validation, THEN THE `web` app SHALL treat it as a failed call, showing the same error state and rolling back an optimistic edit.
+10. THE error message shown for a response that fails validation SHALL be generic.
+11. THE `web` app SHALL log validation details only when `NODE_ENV === 'development'`, which `next dev` sets.
+12. THE production builds of `web`, including the GitHub Pages demo, SHALL never log response bodies or zod issues.
+13. IF a create or undo response fails validation, THEN THE `web` app SHALL refetch the request list after showing the error.
+14. THE tests for criteria 9-13 SHALL assert the generic error message and the rollback, not console output.
 
 ### Requirement 11: List requests
 
@@ -287,7 +294,7 @@ Source: section 6.
 
 **User story:** As someone without the services running, I want a demo that works entirely in my browser, so that I can try the tracker from a public link.
 
-Source: task 1.17; sections 3, 4, 9.
+Source: task 1.17; sections 3, 4, 5 (Invalid demo data), 9.
 
 #### Acceptance criteria
 
@@ -298,6 +305,9 @@ Source: task 1.17; sections 3, 4, 9.
 5. WHEN the page is refreshed in demo mode, THE `web` app SHALL show the same requests and events as before the refresh.
 6. THE `DemoClient` SHALL validate data read from `localStorage` with zod and SHALL discard data that fails validation.
 7. Demo mode SHALL be the only place where `web` simulates service logic.
+8. IF data read from `localStorage` fails validation, including a `seq` sequence that is not contiguous, THEN THE `DemoClient` SHALL clear all of the demo's keys, start empty and show "Saved demo data was invalid and has been reset".
+9. IF `localStorage` is unavailable, THEN THE `DemoClient` SHALL start empty.
+10. THE reset in criterion 8 SHALL have a test.
 
 ### Requirement 19: Static export and public demo
 
@@ -372,11 +382,3 @@ Source: section 2 (MVP is done when), section 13.
 4. THE user SHALL confirm that the link is usable on a phone.
 5. THE user SHALL confirm that there are no errors in the browser console, if a computer is available.
 6. Only the user SHALL tick the user checks in criteria 2-5.
-
-## Open questions
-
-Each of these is a point where `SPEC.md` is silent and the design would otherwise guess.
-
-1. **`lastSeq` for an empty log.** `GET /requests` returns `lastSeq`, but its value before any event exists is not defined. Proposed: `0`.
-2. **Invalid responses in `web`.** Requirement 10.3 discards a `history` response that fails zod validation. Proposed: treat it as a failed call, so the same error state and rollback apply.
-3. **Invalid `localStorage` in demo mode.** Requirement 18.6 discards data that fails validation, but not at what granularity. Proposed: if the stored log fails validation, discard all of it and start empty, because dropping single events could leave an inconsistent history.
