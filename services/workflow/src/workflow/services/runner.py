@@ -35,7 +35,13 @@ class Runner:
                 return
             # `attempts` is saved before the handler is called.
             run = self._save(replace(run, attempts=run.attempts + 1))
-            decision = decide(await self._attempt(event), run.attempts)
+            try:
+                outcome = await self._attempt(event)
+            except Exception as error:
+                # The reason is the error name only, so no detail of the error reaches the log.
+                self._fail(run, type(error).__name__)
+                return
+            decision = decide(outcome, run.attempts)
             match decision:
                 case Succeed():
                     self._save(transition(run, "succeeded"))
