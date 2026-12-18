@@ -10,7 +10,7 @@ Notation:
 
 ## Before B9
 
-- `SPEC.md` pull request #20 (429 retries, `forbidden` and `precondition_failed`, the `PROGRESS.md` line limit) is merged into `main`. B9 does not start until it is.
+- `SPEC.md` pull request #22 (`forbidden` and `precondition_failed` in the error table) is merged into `main`. B9 does not start until it is. The 429 retries and the `PROGRESS.md` line limit are already in `main` from #20.
 
 ## How to work each task
 

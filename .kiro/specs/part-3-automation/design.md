@@ -2,7 +2,7 @@
 
 Derived from the approved `requirements.md` and `SPEC.md`. If this document and `SPEC.md` disagree, `SPEC.md` wins. Requirement references are written `R<n>.<criterion>`, for example R7.13.
 
-The 429 retry rule and the `forbidden` and `precondition_failed` error codes depend on the `SPEC.md` changes in pull request #20, which must be merged before building (R3, R7).
+The 429 retry rule is in `SPEC.md` section 5 since pull request #20. The `forbidden` and `precondition_failed` error codes depend on pull request #22, which must be merged before building (R3, R7).
 
 ## 1. Scope
 
@@ -312,7 +312,7 @@ not PATCH otherwise                             -> next(), as in Part 1         
    - The no-op check runs last (R7.12). After the precondition it cannot fail, but it stays in place so the order is explicit.
    - `append(id, 'request.updated', 'workflow', changes)`, which persists, publishes to `realtime` and returns the event (R7.15, R7.16).
 
-**Error bodies.** These are the codes that pull request #20 adds to the `SPEC.md` section 5 error table:
+**Error bodies.** These are the codes that pull request #22 adds to the `SPEC.md` section 5 error table:
 
 | Status | `code` | `message` |
 |---|---|---|

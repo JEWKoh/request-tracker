@@ -1,7 +1,7 @@
 # Progress
 
 - Status: Part 2 is merged to `main` (B8 in #18, completion ticks in #19). The two Part 2 user checks are still open. Open problems: none
-- Next: Part 3 spec. `requirements.md` in `.kiro/specs/part-3-automation/` is waiting for approval, then `design.md`.
+- Next: review and merge the Part 3 spec (#21) and the error codes in `SPEC.md` (#22). Then B9, when the user asks.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.

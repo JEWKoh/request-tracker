@@ -74,7 +74,7 @@ Source: task 3.1; sections 5 (Data), 6; user decision (transitions).
 
 Source: task 3.2; section 5 (workflow); user decisions (429, `Retry-After`, already assigned, timeouts, `attempts`).
 
-The 429 rule needs the `SPEC.md` section 5 change in pull request #20. That pull request must be merged before building.
+The 429 rule is in `SPEC.md` section 5, changed in pull request #20.
 
 #### Acceptance criteria
 
