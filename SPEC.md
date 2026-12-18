@@ -114,7 +114,7 @@ Choosing what to undo is a pure domain function, `buildUndo(events, requestId)`.
 
 **B3: History API**
 - [ ] 1.8 `history`: persist events to JSONL. State is identical after a restart
-- [ ] 1.9 `history`: all Part 1 endpoints in section 5: routes, schema validation (400), 404 and 409
+- [ ] 1.9 `history`: all Part 1 endpoints in section 5: routes, schema validation (400), 404 and 409, and `GET /requests` on an empty log
 - [ ] 1.10 `history`: unknown fields, body size limit, actor allowlist, CORS and rate limiting, with tests for each rejection, and a test that helmet's security headers are present
 
 **B4: List, create, edit**
@@ -134,7 +134,7 @@ Tasks 1.12 and 1.13 send `actor` from `viewingAs` in Zustand, which defaults to 
 
 `web` is a single page. The selected request is held in Zustand, so there are no dynamic routes. All builds use static export (`output: 'export'`). The demo is deployed by a GitHub Actions workflow on push to `main`, and the user sets the Pages source to "GitHub Actions".
 
-- [ ] 1.17 `web`: demo mode behind `NEXT_PUBLIC_DEMO=true`. A `DemoClient` implements `TrackerClient` using `localStorage`, passes the same contract tests as the HTTP client, and shows the banner "Demo mode: services are simulated in your browser"
+- [ ] 1.17 `web`: demo mode behind `NEXT_PUBLIC_DEMO=true`. A `DemoClient` implements `TrackerClient` using `localStorage`, passes the same contract tests as the HTTP client, and shows the banner "Demo mode: services are simulated in your browser". Includes a test that invalid saved data is reset as described in section 5
 - [ ] 1.18 `web`: deploy demo mode to GitHub Pages as a Next.js static export, with `basePath` set to the repo name when `NEXT_PUBLIC_DEMO=true`. The user enables Pages in repo settings *(no test)*
 - [ ] 1.19 `docs(repo)`: README with the demo link, how to run locally (including copying each package's `.env.example` to `.env`), what is built, what is planned and known limitations *(no test)*
 
@@ -336,7 +336,7 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 | Method and path | Body | Success | Errors |
 |---|---|---|---|
 | `GET /health` | | 200 `{ status: "ok" }` | |
-| `GET /requests` | | 200 `{ requests: Request[], lastSeq: number }`, `requests` ordered by creation `seq`, ascending | |
+| `GET /requests` | | 200 `{ requests: Request[], lastSeq: number }`, `requests` ordered by creation `seq`, ascending. On an empty log: 200 `{ requests: [], lastSeq: 0 }` | |
 | `POST /requests` | `{ title, priority?, actor }` | 201 `Event` | 400 invalid |
 | `PATCH /requests/:id` | `{ actor, changes }` from a browser, `{ changes }` with the workflow token | 200 `Event` | 400 invalid or empty `changes`, 401 bad token, 403 not permitted, 404 unknown id, 409 workflow precondition failed |
 | `GET /requests/:id/events` | | 200 `Event[]` in `seq` order | 400 invalid id, 404 unknown id |
@@ -355,6 +355,10 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 `TrackerClient` has one method per `history` endpoint: `listRequests`, `createRequest`, `updateRequest`, `listEvents` and `undo`.
 
 Its contract tests are one shared test function in `web` that takes a client factory. The HTTP client runs it against an injected fake `fetch` that returns the `history` responses defined in this section. `DemoClient` runs it against jsdom's `localStorage`.
+
+**Invalid responses:** if a response from `history` fails zod validation, `web` treats it as a failed call. It shows the same error state, and an optimistic edit rolls back. The message shown is generic, and the validation details are logged only in development. Development means `NODE_ENV === 'development'`, which `next dev` sets; production builds, including the GitHub Pages demo, never log response bodies or zod issues, and tests assert the generic error message and the rollback, not console output. If a create or undo response fails validation, `web` refetches the request list after showing the error.
+
+**Invalid demo data:** if the data `DemoClient` reads from `localStorage` fails validation, including a `seq` sequence that is not contiguous, `DemoClient` clears all of the demo's keys, starts empty and shows "Saved demo data was invalid and has been reset". If `localStorage` is unavailable, `DemoClient` starts empty.
 
 ### realtime (:3002)
 
