@@ -22,7 +22,7 @@ These rules apply throughout: R1.7 (no `any`), R9 (service boundaries), R17 (sta
 
 Branch: `b1-setup`
 
-- [ ] 1.1 Set up npm workspaces, `.gitignore` and a `.env.example` in each package *(no test)*
+- [x] 1.1 Set up npm workspaces, `.gitignore` and a `.env.example` in each package *(no test)*
   - Root `package.json` with workspaces `services/history` and `web`. `web` is added to the list inside the same `chore(web)` commit as the `web` setup in task 1.11.
   - `.gitignore`: `node_modules`, `.env` files, `services/history/data/`, `coverage`, `web/.next`, `web/out`.
   - `services/history/.env.example` with `WEB_ORIGIN` only, as a placeholder. `web/.env.example` is added in task 1.11.
@@ -31,7 +31,7 @@ Branch: `b1-setup`
   - Commits: `chore(repo)`
   - Req: R1.1, R1.2, R1.3, R1.4
 
-- [ ] 1.2 Set up TypeScript strict mode and Vitest for `history`, with one trivial test
+- [x] 1.2 Set up TypeScript strict mode and Vitest for `history`, with one trivial test
   - `services/history/package.json` with scripts `dev` (`tsx --env-file=.env src/server.ts`), `test` and `typecheck` (`tsc --noEmit`). `tsconfig.json` with `strict: true`. `vitest.config.ts` with `@vitest/coverage-v8`.
   - Check the installed versions before using their APIs.
   - Commits: `chore(history)`
