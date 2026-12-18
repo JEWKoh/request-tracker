@@ -6,7 +6,9 @@ export type UndoPlan = { target: Event; changes: Changes }
 // Returns the update to undo and the values its fields had immediately before it,
 // or null when there is nothing to undo.
 export function buildUndo(events: readonly Event[], requestId: string): UndoPlan | null {
-  const target = events.findLast((e) => e.requestId === requestId && e.type === 'request.updated')
+  const ownEvents = events.filter((e) => e.requestId === requestId)
+  const undoneIds = new Set(ownEvents.map((e) => e.undoes))
+  const target = ownEvents.findLast((e) => e.type === 'request.updated' && !undoneIds.has(e.id))
   if (!target) return null
 
   const before = reduce(events.filter((e) => e.seq < target.seq)).find((r) => r.id === requestId)

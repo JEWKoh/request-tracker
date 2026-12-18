@@ -64,7 +64,7 @@ Branch: `b2-event-model`. All code is in `services/history/src/domain/` and is p
   - Tests: T-1.7, T-1.8, T-1.9, T-1.10, T-1.11
   - Req: R2.4, R3.1, R3.3, R3.5, R3.6
 
-- [ ] 1.7 `buildUndo` makes two undos in a row reverse the last two updates that have not been undone
+- [x] 1.7 `buildUndo` makes two undos in a row reverse the last two updates that have not been undone
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-1.12, T-1.13, T-1.14, T-1.15
   - Req: R3.2, R3.4, R3.6
