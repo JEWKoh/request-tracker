@@ -163,4 +163,36 @@ describe('Page with live updates', () => {
 
     await waitFor(() => expect(within(list()).getByText('Normal')).toBeInTheDocument())
   })
+
+  it('F-2.9 announces "Bob updated a request." politely when Bob changes a request in another window', async () => {
+    const { windowA, deliver } = windowB()
+    await within(await screen.findByRole('list')).findByText('Normal')
+    const region = screen.getByRole('status')
+    expect(region).toHaveAttribute('aria-live', 'polite')
+    expect(region).toBeEmptyDOMElement()
+
+    await deliver(windowA.update({ priority: 'high' }, 'Bob'))
+
+    await waitFor(() => expect(region).toHaveTextContent('Bob updated a request.'))
+    expect(screen.getByRole('banner')).toContainElement(region)
+  })
+
+  it('F-2.10 announces nothing new when the same event is delivered again', async () => {
+    const { windowA, deliver } = windowB()
+    await within(await screen.findByRole('list')).findByText('Normal')
+    const region = screen.getByRole('status')
+    const event = windowA.update({ priority: 'high' }, 'Bob')
+    await deliver(event)
+    await waitFor(() => expect(region).toHaveTextContent('Bob updated a request.'))
+    const changes: MutationRecord[] = []
+    const observer = new MutationObserver((records) => changes.push(...records))
+    observer.observe(region, { childList: true, characterData: true, subtree: true })
+
+    await deliver(event)
+    changes.push(...observer.takeRecords())
+    observer.disconnect()
+
+    expect(changes).toEqual([])
+    expect(region).toHaveTextContent('Bob updated a request.')
+  })
 })
