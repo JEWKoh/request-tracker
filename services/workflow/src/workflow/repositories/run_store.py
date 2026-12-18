@@ -15,6 +15,8 @@ class RunStore(Protocol):
 
     def unfinished(self) -> list[Run]: ...
 
+    def list_all(self) -> list[Run]: ...
+
 
 CREATE_TABLE = """
 CREATE TABLE IF NOT EXISTS runs (

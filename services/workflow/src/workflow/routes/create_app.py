@@ -6,14 +6,16 @@ from pathlib import Path
 from typing import Protocol
 
 from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import ValidationError
 
 from workflow.config.load_config import Config
 from workflow.domain.event import CreatedEvent
-from workflow.domain.run import new_run
+from workflow.domain.run import Run, new_run
 from workflow.repositories.run_store import SqliteRunStore
 from workflow.routes.auth import is_authorized
 from workflow.routes.errors import add_error_handlers, invalid_request, unauthorized
+from workflow.routes.preflight_error import PreflightErrorMiddleware
 from workflow.routes.read_body import read_body
 from workflow.routes.security_headers import SecurityHeadersMiddleware
 from workflow.services.handlers import HighPriorityHandler
@@ -62,12 +64,27 @@ def create_app(
 
     # No generated docs pages are exposed.
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    # The last middleware added is the outermost: security headers, then the preflight error rewrite,
+    # then CORS. CORS allows GET from WEB_ORIGIN only, with no credentials and no request headers.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[config.web_origin],
+        allow_methods=["GET"],
+        allow_headers=[],
+        allow_credentials=False,
+    )
+    app.add_middleware(PreflightErrorMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     add_error_handlers(app)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @app.get("/runs")
+    async def list_runs() -> list[dict[str, str | int]]:
+        # Read only and with no token. Every run, in creation order, with the five Run fields only.
+        return [run_json(run) for run in store.list_all()]
 
     @app.post("/events")
     async def receive_event(request: Request) -> Response:
@@ -83,6 +100,16 @@ def create_app(
         return Response(status_code=202)
 
     return app
+
+
+def run_json(run: Run) -> dict[str, str | int]:
+    return {
+        "id": run.id,
+        "eventId": run.event_id,
+        "requestId": run.request_id,
+        "status": run.status,
+        "attempts": run.attempts,
+    }
 
 
 def parse_created_event(content_type: str | None, body: bytes) -> CreatedEvent:

@@ -107,7 +107,7 @@ Branch: `b10-connect-services`
 
 Branch: `b11-run-status-ui`
 
-- [ ] 3.8 `GET /runs` with CORS limited to the `web` origin
+- [x] 3.8 `GET /runs` with CORS limited to the `web` origin
   - `GET /runs` returns every run in creation order with exactly the five `Run` fields. No token, no parameters.
   - Add `CORSMiddleware` for `WEB_ORIGIN`, `GET` only, and the preflight error rewrite, in the middleware order of design 2.3.
   - Commits: `test(workflow)`, `feat(workflow)`

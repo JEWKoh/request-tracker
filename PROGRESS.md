@@ -1,8 +1,8 @@
 # Progress
 
-- Status: Parts 1 and 2 and B9 (#23) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
-- Current: B10 on branch `b10-connect-services`. Tasks 3.5 to 3.7 are done: `history` delivers each new request to `workflow` through a persistent outbox, and `workflow` assigns high priority ones to `on-call`.
-- Next: B11 (tasks 3.8 to 3.10), after PR #24 merges.
+- Status: Parts 1 and 2, B9 (#23) and B10 (#24) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
+- Current: B11 on branch `b11-run-status-ui`. Task 3.8 is done: `workflow` serves `GET /runs`, with CORS for `WEB_ORIGIN` only.
+- Next: tasks 3.9 and 3.10 (run status in `web`, then the demo mock).
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.
