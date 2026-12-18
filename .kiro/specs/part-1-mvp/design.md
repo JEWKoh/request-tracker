@@ -334,6 +334,9 @@ Levels: Unit (one module), API (`history` over HTTP with `supertest`), Component
 | T-1.13 | Unit | buildUndo | Every update already undone | Returns nothing to undo | 1.7 |
 | T-1.14 | Unit | buildUndo | Last update made by another actor | Targets it | 1.7 |
 | T-1.15 | Unit | buildUndo | Update, undo, then a new update | Targets the new update, and the undone one is not targeted again | 1.7 |
+| T-1.100 | Unit | reducer | `request.updated` for a request with no earlier `request.created` | Throws an `Error` naming the event's `seq` | 1.5 |
+| T-1.101 | Unit | reducer | `request.undone` for a request with no earlier `request.created` | Throws an `Error` naming the event's `seq` | 1.6 |
+| T-1.102 | Unit | buildUndo | Target update for a request with no earlier `request.created` | Throws an `Error` naming the event's `seq` | 1.6 |
 | T-1.16 | Unit | JsonlEventStore | Append, then open the file again | Same events in the same order | 1.8 |
 | T-1.17 | Unit | JsonlEventStore | Missing file and folder | Opens empty, and the first append creates both | 1.8 |
 | T-1.18 | Unit | JsonlEventStore | Last line truncated, with no trailing newline | Skipped, a warning is logged without the line content, other events load | 1.8 |

@@ -42,29 +42,29 @@ Branch: `b1-setup`
 
 Branch: `b2-event-model`. All code is in `services/history/src/domain/` and is pure.
 
-- [ ] 1.3 The reducer returns no requests for an empty log
+- [x] 1.3 The reducer returns no requests for an empty log
   - Domain types copied from `SPEC.md` section 5. `reduce(events)` returns `Request[]`.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-1.2
   - Req: R2.1, R2.5
 
-- [ ] 1.4 The reducer applies `request.created`
+- [x] 1.4 The reducer applies `request.created`
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-1.3, T-1.4
   - Req: R2.2
 
-- [ ] 1.5 The reducer applies `request.updated`, changing only the given fields
+- [x] 1.5 The reducer applies `request.updated`, changing only the given fields
   - Commits: `test(history)`, `feat(history)`
-  - Tests: T-1.5, T-1.6
+  - Tests: T-1.5, T-1.6, T-1.100
   - Req: R2.3, R2.5
 
-- [ ] 1.6 `buildUndo` returns the values from before the target event, and the reducer applies the resulting `request.undone`
+- [x] 1.6 `buildUndo` returns the values from before the target event, and the reducer applies the resulting `request.undone`
   - `buildUndo(events, requestId)` returns `{ target, changes }` or `null`, as in design 2.3.
   - Commits: `test(history)`, `feat(history)`
-  - Tests: T-1.7, T-1.8, T-1.9, T-1.10, T-1.11
+  - Tests: T-1.7, T-1.8, T-1.9, T-1.10, T-1.11, T-1.101, T-1.102
   - Req: R2.4, R3.1, R3.3, R3.5, R3.6
 
-- [ ] 1.7 `buildUndo` makes two undos in a row reverse the last two updates that have not been undone
+- [x] 1.7 `buildUndo` makes two undos in a row reverse the last two updates that have not been undone
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-1.12, T-1.13, T-1.14, T-1.15
   - Req: R3.2, R3.4, R3.6
@@ -75,6 +75,7 @@ Branch: `b3-history-api`
 
 - [ ] 1.8 Persist events to JSONL so that state is identical after a restart
   - `EventReader` and `EventWriter` interfaces, and `JsonlEventStore` in `repositories/`, with the truncated-line and corrupt-line rules from design 2.3.
+  - The loader rejects a log where an event refers to a request that has no `request.created` event.
   - `TrackerService` in `services/`, with writes serialised through `runExclusive` and an injected clock and id generator.
   - `createApp` in `routes/`, with only the routes these tests need. Task 1.9 adds the rest.
   - Commits: `test(history)`, `feat(history)`
