@@ -134,7 +134,7 @@ Tasks 1.12 and 1.13 send `actor` from `viewingAs` in Zustand, which defaults to 
 
 `web` is a single page. The selected request is held in Zustand, so there are no dynamic routes. All builds use static export (`output: 'export'`). The demo is deployed by a GitHub Actions workflow on push to `main`, and the user sets the Pages source to "GitHub Actions".
 
-- [ ] 1.17 `web`: demo mode behind `NEXT_PUBLIC_DEMO=true`. A `DemoClient` implements `TrackerClient` using `localStorage`, passes the same contract tests as the HTTP client, and shows the banner "Demo mode: services are simulated in your browser". Includes tests that invalid saved data is reset and that a failed save shows its notice, as described in section 5
+- [ ] 1.17 `web`: demo mode behind `NEXT_PUBLIC_DEMO=true`. A `DemoClient` implements `TrackerClient` using `localStorage`, passes the same contract tests as the HTTP client, and shows the banner "Demo mode: services are simulated in your browser". Includes tests that invalid saved data is reset, that a failed save shows its notice, and that with storage unavailable from the start the first change shows the notice once and works in memory, as described in section 5
 - [ ] 1.18 `web`: deploy demo mode to GitHub Pages as a Next.js static export, with `basePath` set to the repo name when `NEXT_PUBLIC_DEMO=true`. The user enables Pages in repo settings *(no test)*
 - [ ] 1.19 `docs(repo)`: README with the demo link, how to run locally (including copying each package's `.env.example` to `.env`), what is built, what is planned and known limitations *(no test)*
 
@@ -359,7 +359,7 @@ Its contract tests are one shared test function in `web` that takes a client fac
 
 **Invalid responses:** if a response from `history` fails zod validation, `web` treats it as a failed call. It shows the same error state, and an optimistic edit rolls back. The message shown is generic, and the validation details are logged only in development. Development means `NODE_ENV === 'development'`, which `next dev` sets; production builds, including the GitHub Pages demo, never log response bodies or zod issues, and tests assert the generic error message and the rollback, not console output. If a create or undo response fails validation, `web` refetches the request list after showing the error.
 
-**Invalid demo data:** if the data `DemoClient` reads from `localStorage` fails validation, including a `seq` sequence that is not contiguous, `DemoClient` clears all of the demo's keys, starts empty and shows "Saved demo data was invalid and has been reset". If `localStorage` is unavailable, `DemoClient` starts empty. If saving to `localStorage` fails after load, the change still works in memory, and the demo shows one notice per session: "Changes can't be saved in this browser and will be lost on refresh."
+**Invalid demo data:** if the data `DemoClient` reads from `localStorage` fails validation, including a `seq` sequence that is not contiguous, `DemoClient` clears all of the demo's keys, starts empty and shows "Saved demo data was invalid and has been reset". If `localStorage` is unavailable when the page loads, `DemoClient` starts empty. If saving to `localStorage` fails, including every change made while storage is unavailable from the start, the change still works in memory, and the demo shows one notice per session, on the first failed save and not on each action: "Changes can't be saved in this browser and will be lost on refresh."
 
 ### realtime (:3002)
 
