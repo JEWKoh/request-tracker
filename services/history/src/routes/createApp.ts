@@ -1,15 +1,20 @@
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
+import cors from 'cors'
 import express, { type Express } from 'express'
+import { rateLimit } from 'express-rate-limit'
+import helmet from 'helmet'
 import type { z } from 'zod'
 import { consoleLogger, type Logger } from '../config/logger.js'
 import { JsonlEventStore } from '../repositories/JsonlEventStore.js'
 import { type Clock, TrackerService } from '../services/TrackerService.js'
-import { ApiError, errorHandler, invalidRequest, notFound } from './apiError.js'
+import { ApiError, createErrorHandler, invalidRequest, notFound } from './apiError.js'
 import { createRequestBody, requestId, undoBody, updateRequestBody } from './schemas.js'
 
 export type AppOptions = {
+  webOrigin: string
   dataFile?: string
+  rateLimit?: { limit: number; windowMs: number }
   clock?: Clock
   newId?: () => string
   logger?: Logger
@@ -24,19 +29,34 @@ function parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
   return result.data
 }
 
-export async function createApp(options: AppOptions = {}): Promise<Express> {
-  const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, options.logger ?? consoleLogger)
+export async function createApp(options: AppOptions): Promise<Express> {
+  const logger = options.logger ?? consoleLogger
+  const limits = options.rateLimit ?? { limit: 60, windowMs: 60_000 }
+  const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, logger)
   const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID)
 
   const app = express()
-  // Before the body is read: a browser edit never carries credentials (SPEC.md section 5).
+  // The order of these middleware is the check order in SPEC.md section 5.
+  app.use(helmet())
+  app.use(cors({ origin: (origin, callback) => callback(null, origin === options.webOrigin ? options.webOrigin : false) }))
+  app.use(
+    rateLimit({
+      limit: limits.limit,
+      windowMs: limits.windowMs,
+      standardHeaders: false,
+      legacyHeaders: false,
+      skip: (req) => req.method !== 'POST' && req.method !== 'PATCH',
+      handler: (_req, _res, next) => next(new ApiError(429, 'rate_limited', 'Too many changes. Try again in a minute.')),
+    }),
+  )
+  // Before the body is read: a browser edit never carries credentials.
   app.use((req, _res, next) => {
     if (req.method === 'PATCH' && req.headers.authorization !== undefined) {
       return next(new ApiError(401, 'unauthorized', 'Unauthorized.'))
     }
     next()
   })
-  app.use(express.json())
+  app.use(express.json({ limit: '10kb' }))
 
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok' })
@@ -69,6 +89,6 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
 
   // Anything above that did not match: an unknown route or an unsupported method.
   app.use((_req, _res, next) => next(notFound()))
-  app.use(errorHandler)
+  app.use(createErrorHandler(logger))
   return app
 }

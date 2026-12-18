@@ -90,7 +90,7 @@ Branch: `b3-history-api`
   - Tests: T-1.23-T-1.44, T-1.95
   - Req: R3.7, R5.1-R5.11, R6.1, R6.2, R6.8, R7.2-R7.6
 
-- [ ] 1.10 Add validation, the actor allowlist, helmet, CORS and rate limiting, with a test for each rejection
+- [x] 1.10 Add validation, the actor allowlist, helmet, CORS and rate limiting, with a test for each rejection
   - Unknown fields, the 10 KB limit, the actor allowlist, CORS limited to `WEB_ORIGIN`, rate limiting injected through `createApp`, and helmet headers.
   - The full check order from design 2.3, 500 `internal_error`, and `loadConfig` refusing to start without `WEB_ORIGIN`.
   - Commits: `test(history)`, `feat(history)`
