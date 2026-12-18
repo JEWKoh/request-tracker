@@ -2,7 +2,7 @@
 
 - Status: Parts 1 and 2 and B9 (#23) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
 - Current: B10 on branch `b10-connect-services`. Tasks 3.5 to 3.7 are done: `history` delivers each new request to `workflow` through a persistent outbox, and `workflow` assigns high priority ones to `on-call`.
-- Next: the README for the outbox, the full test run and the B10 pull request. B11 starts only when the user asks.
+- Next: B11 (tasks 3.8 to 3.10), after PR #24 merges.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.
