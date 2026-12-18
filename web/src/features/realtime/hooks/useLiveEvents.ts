@@ -33,6 +33,10 @@ export function useLiveEvents(): string {
         const applied = applyEvent(list, result.event)
         if (!applied) return refetch()
         queryClient.setQueryData(requestsQueryKey, applied)
+        // A fetch that started earlier may carry an older list, and would replace this one when it lands.
+        if (queryClient.isFetching({ queryKey: requestsQueryKey }) > 0) {
+          void queryClient.invalidateQueries({ queryKey: requestsQueryKey })
+        }
         void queryClient.invalidateQueries({ queryKey: eventsQueryKey(result.event.requestId) })
         setAnnounced(announcement(result.event))
       },
