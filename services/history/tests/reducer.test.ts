@@ -56,4 +56,19 @@ describe('reducer', () => {
       { id: REQUEST_A, title: 'Fix printer', priority: 'normal', status: 'open', assignee: null },
     ])
   })
+
+  it('T-1.100 throws an error naming the seq of an update to a request with no earlier create', () => {
+    const events = [created(1, REQUEST_A, 'Fix printer'), updated(2, REQUEST_B, { priority: 'high' })]
+
+    expect(() => reduce(events)).toThrow(/seq 2\b/)
+  })
+
+  it('T-1.101 throws an error naming the seq of an undo for a request with no earlier create', () => {
+    const events = [
+      created(1, REQUEST_A, 'Fix printer'),
+      undone(2, REQUEST_B, eventId(1), { priority: 'normal' }),
+    ]
+
+    expect(() => reduce(events)).toThrow(/seq 2\b/)
+  })
 })

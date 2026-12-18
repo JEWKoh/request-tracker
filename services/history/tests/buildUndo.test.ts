@@ -88,4 +88,10 @@ describe('buildUndo', () => {
     events.push(undone(5, REQUEST_A, u2.id, { title: 'Fix printer' }))
     expect(buildUndo(events, REQUEST_A)).toBeNull()
   })
+
+  it('T-1.102 throws an error naming the seq of an update to a request with no earlier create', () => {
+    const events = [created(1, REQUEST_A, 'Fix printer'), updated(2, REQUEST_B, { priority: 'high' })]
+
+    expect(() => buildUndo(events, REQUEST_B)).toThrow(/seq 2\b/)
+  })
 })
