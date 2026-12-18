@@ -3,6 +3,7 @@ import { NoOpChangeError, NothingToUndoError, NotFoundError } from '../domain/er
 import { reduce } from '../domain/reducer.js'
 import type { Changes, Event, Priority, Request, UserActor } from '../domain/types.js'
 import type { EventReader, EventWriter } from '../repositories/EventStore.js'
+import type { EventPublisher } from './EventPublisher.js'
 
 export interface Clock {
   now(): Date
@@ -16,6 +17,7 @@ export class TrackerService {
     private readonly store: EventReader & EventWriter,
     private readonly clock: Clock,
     private readonly newId: () => string,
+    private readonly publisher: EventPublisher,
   ) {}
 
   listRequests(): { requests: Request[]; lastSeq: number } {
@@ -88,6 +90,8 @@ export class TrackerService {
       ...(undoes === undefined ? {} : { undoes }),
     }
     await this.store.append(event)
+    // Only a persisted event is published. This starts the publish and does not wait for it.
+    this.publisher.publish(event)
     return event
   }
 }

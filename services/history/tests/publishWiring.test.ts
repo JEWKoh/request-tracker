@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -69,8 +69,7 @@ describe('history publishes persisted events', () => {
   it('T-2.34 publishes nothing when the append fails', async () => {
     const publisher = recordingPublisher()
     const app = await buildApp(file, { publisher })
-    // Replacing the log file with a folder makes the next append fail.
-    await rm(file)
+    // The log file does not exist until the first append. A folder in its place makes that append fail.
     await mkdir(file)
 
     await request(app).post('/requests').send({ title: 'Fix printer', actor: 'Alice' }).expect(500)
