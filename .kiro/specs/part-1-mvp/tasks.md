@@ -150,21 +150,21 @@ Branch: `b5-history-undo-ui`
 
 Branch: `b6-demo-link`
 
-- [ ] 1.17 Demo mode behind `NEXT_PUBLIC_DEMO=true`, with `DemoClient`, the banner and the demo data rules
+- [x] 1.17 Demo mode behind `NEXT_PUBLIC_DEMO=true`, with `DemoClient`, the banner and the demo data rules
   - Add `DemoClient` over the engine, with load validation, reset, `resetOnLoad`, `onSaveFailed`, and the rule that storage unavailable at load counts as a failed save.
   - Run the full contract suite against `DemoClient`. Add `createTrackerClient` and `DemoBanner` with the banner, reset and save-failure messages.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.88-T-1.94, T-1.97, T-1.98, T-1.99, F-1.17, F-1.18, F-1.19, F-1.24, F-1.25
   - Req: R10.5-R10.7, R18.1-R18.12
 
-- [ ] 1.18 Deploy demo mode to GitHub Pages as a static export *(no test)*
+- [x] 1.18 Deploy demo mode to GitHub Pages as a static export *(no test)*
   - `next.config.ts`: `output: 'export'` for every build, and `basePath: '/request-tracker'` when `NEXT_PUBLIC_DEMO === 'true'`.
   - `.github/workflows/pages.yml` as in design 2.5.
   - Verify: `NEXT_PUBLIC_DEMO=true npm run build -w web` succeeds, and `web/out/index.html` references assets under `/request-tracker/`. After merge, the user sets the Pages source to "GitHub Actions" and the Actions run succeeds.
   - Commits: `chore(web)` for the config, `chore(repo)` for the workflow
   - Req: R19.1-R19.4, R21.6
 
-- [ ] 1.19 README with the demo link, how to run locally, what is built, what is planned and known limitations *(no test)*
+- [x] 1.19 README with the demo link, how to run locally, what is built, what is planned and known limitations *(no test)*
   - Covers copying each `.env.example` to `.env`, no login and no TLS, demo mode giving no security guarantees, and no claim of WCAG compliance.
   - Describes only what exists and works.
   - Verify: follow the README from a fresh clone and start `history` and `web`.

@@ -2,15 +2,17 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../features/requests/api/engine/engine'
 import { useUiStore } from '../shared/hooks/useUiStore'
+import { DemoClient, DEMO_EVENTS_KEY } from '../features/requests/api/DemoClient'
 import { HttpClient } from '../features/requests/api/HttpClient'
 import { TrackerError } from '../features/requests/api/TrackerClient'
 import { created, REQUEST_A, REQUEST_B, updated } from '../features/requests/testing/events'
 import { fakeHistoryFetch } from '../features/requests/testing/fakeHistoryFetch'
 import { deferred, hangRefetches } from '../features/requests/testing/gates'
 import { renderWithProviders } from '../features/requests/testing/renderWithProviders'
+import { storageThatFailsToSave, unavailableStorage } from '../features/requests/testing/storage'
 import Page from './page'
 
 describe('Page', () => {
@@ -309,5 +311,90 @@ describe('Page', () => {
     expect(items[1]).toHaveTextContent('Bob')
     expect(items[1]).toHaveTextContent('priority: High')
     expect(items[1].querySelector('time')).toHaveAttribute('dateTime', '2026-01-01T00:00:02.000Z')
+  })
+
+  describe('in demo mode', () => {
+    const BANNER = 'Demo mode: services are simulated in your browser'
+    const NOT_SAVED = "Changes can't be saved in this browser and will be lost on refresh."
+
+    beforeEach(() => {
+      localStorage.clear()
+    })
+
+    async function createAndEdit(user: ReturnType<typeof userEvent.setup>) {
+      await screen.findByText('No requests yet.')
+      await user.type(screen.getByLabelText('Title'), 'Fix login')
+      await user.click(screen.getByRole('button', { name: 'Create request' }))
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+      const form = await screen.findByRole('form', { name: 'Edit request' })
+      await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+      await user.click(within(form).getByRole('button', { name: 'Save' }))
+      const list = within(screen.getByRole('region', { name: 'Requests' })).getByRole('list')
+      expect(await within(list).findByText('High')).toBeInTheDocument()
+      return list
+    }
+
+    it('F-1.17 shows "Demo mode: services are simulated in your browser" when the app uses the DemoClient', async () => {
+      renderWithProviders(<Page />, new DemoClient(localStorage))
+
+      expect(await screen.findByText(BANNER)).toBeInTheDocument()
+    })
+
+    it('F-1.18 shows the same requests and history after a refresh', async () => {
+      const user = userEvent.setup()
+      const first = renderWithProviders(<Page />, new DemoClient(localStorage))
+      await createAndEdit(user)
+      first.unmount()
+
+      // A refresh starts the page again with a new client that reads the saved data.
+      useUiStore.setState(useUiStore.getInitialState(), true)
+      renderWithProviders(<Page />, new DemoClient(localStorage))
+
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+      const panel = await screen.findByRole('region', { name: 'History' })
+      const items = await within(panel).findAllByRole('listitem')
+      expect(items).toHaveLength(2)
+      expect(items[0]).toHaveTextContent('created')
+      expect(items[1]).toHaveTextContent('priority: High')
+      const list = within(screen.getByRole('region', { name: 'Requests' })).getByRole('list')
+      expect(within(list).getByText('High')).toBeInTheDocument()
+    })
+
+    it('F-1.19 shows "Saved demo data was invalid and has been reset" and an empty list when the saved data is invalid', async () => {
+      localStorage.setItem(DEMO_EVENTS_KEY, '{"not":"events"}')
+
+      renderWithProviders(<Page />, new DemoClient(localStorage))
+
+      expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+      expect(screen.getByRole('status')).toHaveTextContent('Saved demo data was invalid and has been reset')
+    })
+
+    it('F-1.24 shows the changes and the "can\'t be saved" notice once when the browser refuses to save after loading', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<Page />, new DemoClient(storageThatFailsToSave(localStorage)))
+
+      await createAndEdit(user)
+
+      expect(screen.getAllByText(NOT_SAVED)).toHaveLength(1)
+    })
+
+    it('F-1.25 starts empty, shows both changes and shows the "can\'t be saved" notice once, after the first change, when storage is blocked from the start', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<Page />, new DemoClient(unavailableStorage()))
+      await screen.findByText('No requests yet.')
+      expect(screen.queryByText(NOT_SAVED)).not.toBeInTheDocument()
+
+      await user.type(screen.getByLabelText('Title'), 'Fix login')
+      await user.click(screen.getByRole('button', { name: 'Create request' }))
+      expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
+      expect(screen.getAllByText(NOT_SAVED)).toHaveLength(1)
+
+      await user.type(screen.getByLabelText('Title'), 'Add export')
+      await user.click(screen.getByRole('button', { name: 'Create request' }))
+
+      expect(await screen.findByRole('button', { name: /Add export/ })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Fix login/ })).toBeInTheDocument()
+      expect(screen.getAllByText(NOT_SAVED)).toHaveLength(1)
+    })
   })
 })

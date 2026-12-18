@@ -1,2 +1,94 @@
 # request-tracker
-Internal request tracker with change history and undo, built with Next.js, TypeScript and Node using spec-driven development and TDD. Work in progress.
+
+An internal request tracker with change history and undo, built with Next.js, TypeScript and Node using spec-driven development and TDD. Part 1 (the MVP) is built. Later parts are planned and not started.
+
+**Demo:** https://jewkoh.github.io/request-tracker/
+
+The demo runs entirely in your browser. There is no server behind it, and your requests are saved in your browser's `localStorage` only. Clearing site data removes them.
+
+## What is built
+
+Part 1 is a tracker you can use on its own:
+
+- Create a request with a title and a priority (low, normal, high). It starts as open and unassigned.
+- Edit a request's title, priority, status and assignee. The list updates straight away and rolls back if the change is rejected.
+- See each request's history: who changed what, and when.
+- Undo the last change to a request. Repeated undos step back through earlier changes.
+- Switch between "Viewing as: Alice" and "Viewing as: Bob". This sets who is recorded for your changes, and it resets on refresh.
+
+It has two parts:
+
+| Package | What it is | Port |
+|---|---|---|
+| `services/history` | Node, Express and TypeScript. Stores every change as an event in an append-only file, and works out current state from those events. Owns undo. | 3001 |
+| `web` | Next.js (App Router), React and TypeScript. A single page that talks to `history`, or to a simulated `history` in demo mode. | 3000 |
+
+## Run it locally
+
+You need Node.js 24.
+
+```bash
+npm install
+
+# Each package has its own .env.example. Copy each one to .env.
+cp services/history/.env.example services/history/.env
+cp web/.env.example web/.env
+```
+
+Start the two packages in separate terminals:
+
+```bash
+npm run dev -w history   # http://127.0.0.1:3001
+npm run dev -w web       # http://localhost:3000
+```
+
+Open http://localhost:3000. Use `localhost`, not `127.0.0.1`: `history` only accepts requests from the origin in `WEB_ORIGIN`, which the example file sets to `http://localhost:3000`.
+
+`history` saves its data in `services/history/data/events.jsonl`, which Git ignores. Delete that file to start again with no requests.
+
+To run the checks:
+
+```bash
+npm run typecheck --workspaces
+npm test --workspaces
+```
+
+### Demo mode locally
+
+`NEXT_PUBLIC_DEMO=true` makes `web` use its browser-only `DemoClient` and show a banner. `history` is not needed. The demo is built with `basePath` set to `/request-tracker`, so it is served under that path.
+
+```bash
+NEXT_PUBLIC_DEMO=true npm run dev -w web   # http://localhost:3000/request-tracker
+```
+
+## How the demo is published
+
+Every build of `web` is a static export. A GitHub Actions workflow (`.github/workflows/pages.yml`) builds it with `NEXT_PUBLIC_DEMO=true` and deploys it to GitHub Pages when a commit lands on `main`. In the repository settings, the Pages source must be set to "GitHub Actions".
+
+## Planned
+
+These are not built yet. The full plan is in [`SPEC.md`](SPEC.md).
+
+- **Part 2, realtime:** a `realtime` service so that a change in one window appears in another without a refresh.
+- **Part 3, automation:** a `workflow` service (Python, FastAPI) that assigns new high priority requests to `on-call`.
+- **Part 4, hardening:** integration tests, end-to-end tests and a status bar showing each service up or down.
+- **Part 5, optional:** draft branches with conflict resolution.
+
+## Known limitations
+
+- **There is no user login.** Anyone who can reach `history` can act as Alice or Bob.
+- **There is no TLS.** Everything is meant to run on one machine.
+- Both are required before any real deployment. Do not expose `history` to a network you do not control.
+- **Demo mode gives no security guarantees.** It runs in the browser, and its data can be read and changed by anyone using that browser.
+- Demo data belongs to one browser. It is not shared between browsers or devices. If the browser refuses to save, the demo keeps working in memory, shows a notice, and loses the changes on refresh.
+- Changes made in one window do not appear in another until you refresh.
+- There are no filters, search or sorting.
+- Accessibility was considered (keyboard use, labelled inputs, text as well as colour, a layout that fits 375 px), but it has not been audited. This project does not claim WCAG compliance.
+
+## How it is built
+
+The work follows [`SPEC.md`](SPEC.md). Each part has requirements, a design and a task list in `.kiro/specs/`, and the code is written test first. [`PROGRESS.md`](PROGRESS.md) records where the work stopped.
+
+## Licence
+
+MIT. See [`LICENSE`](LICENSE).

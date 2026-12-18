@@ -17,6 +17,7 @@ export type Outcome<T> = { ok: true; value: T } | { ok: false; error: EngineErro
 
 export type Engine = {
   list(): ListRequestsResponse
+  events(): readonly Event[]
   create(input: unknown): Outcome<Event>
   update(id: string, input: unknown): Outcome<Event>
   listEvents(id: string): Outcome<Event[]>
@@ -51,6 +52,8 @@ export function createEngine(options: EngineOptions = {}): Engine {
 
   return {
     list: () => ({ requests: reduce(events), lastSeq: events.at(-1)?.seq ?? 0 }),
+
+    events: () => events,
 
     create(input) {
       const parsed = createRequestInputSchema.safeParse(input)
