@@ -101,7 +101,7 @@ Branch: `b3-history-api`
 
 Branch: `b4-list-create-edit`
 
-- [ ] 1.11 List requests through `TrackerClient`, with responses validated by zod
+- [x] 1.11 List requests through `TrackerClient`, with responses validated by zod
   - First commit `chore(web)`: set up Next.js (App Router), TypeScript strict, Vitest with jsdom and React Testing Library, TanStack Query and Zustand. In this same commit, add `web` to the root workspaces and add `web/.env.example` with `NEXT_PUBLIC_HISTORY_URL` and `NEXT_PUBLIC_DEMO`. List any companion packages added (`@testing-library/user-event`, `@testing-library/jest-dom`) in the PR.
   - Add the `TrackerClient` interface with `listRequests` only, `TrackerError`, the zod schemas, `HttpClient`, the engine (list only), `fakeHistoryFetch` and the contract suite with its `listRequests` case.
   - `TrackerClient` grows one method per task, in step with the engine, the contract suite and the fake, so the type check passes at every green commit: `createRequest` in 1.12, `updateRequest` in 1.13, `listEvents` in 1.14 and `undo` in 1.15. A `test(web)` commit is expected to fail both the new test and the type check. No stubs or placeholder code are added to avoid this.
@@ -110,14 +110,14 @@ Branch: `b4-list-create-edit`
   - Tests: T-1.54-T-1.61, F-1.2, F-1.3, F-1.4
   - Req: R9.1-R9.3, R10.1-R10.4, R10.8-R10.12, R10.14, R11.1-R11.4, R17.1-R17.4
 
-- [ ] 1.12 Create form with validation and error states
+- [x] 1.12 Create form with validation and error states
   - Add `viewingAs` to `useUiStore`, defaulting to `Alice`, with no persistence. Task 1.16 adds the dropdown.
   - Add `createRequest` to `TrackerClient` and `HttpClient`, the engine's create operation, the contract cases for `createRequest`, `useCreateRequest`, `CreateRequestForm`, and `shared/ui/Input`, `Select` and `Button`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.62-T-1.67, F-1.5, F-1.6, F-1.7
   - Req: R10.13, R12.1-R12.4, R16.1, R16.4
 
-- [ ] 1.13 Edit a request, with an optimistic update and rollback on failure, and Save disabled when nothing has changed
+- [x] 1.13 Edit a request, with an optimistic update and rollback on failure, and Save disabled when nothing has changed
   - Add `updateRequest` to `TrackerClient` and `HttpClient`, the engine's update operation, the contract cases for `updateRequest`, `useUpdateRequest` (optimistic) and `EditRequestForm`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.68-T-1.73, F-1.8, F-1.9, F-1.10

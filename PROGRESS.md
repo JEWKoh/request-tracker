@@ -1,6 +1,6 @@
 # Progress
 
-- Last completed task: 1.10 (validation, actor allowlist, helmet, CORS, rate limiting, check order, 500, loadConfig). B3 is complete.
-- Current batch: B3 (History API), branch `b3-history-api`, pull request open
-- Next: B4 (List, create, edit), only after the B3 pull request is merged and the user asks
+- Last completed task: 1.13 (edit form with optimistic update and rollback). B4 is complete.
+- Current batch: B4 (List, create, edit), branch `b4-list-create-edit`
+- Next: B5 (History and undo UI), only after the B4 pull request is merged and the user asks.
 - Open problems: none

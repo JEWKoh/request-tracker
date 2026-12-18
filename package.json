@@ -2,6 +2,7 @@
   "name": "request-tracker",
   "private": true,
   "workspaces": [
-    "services/history"
+    "services/history",
+    "web"
   ]
 }
