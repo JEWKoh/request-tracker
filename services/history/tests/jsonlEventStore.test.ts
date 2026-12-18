@@ -33,18 +33,21 @@ describe('JsonlEventStore', () => {
     expect(await readFile(file, 'utf8')).toBe(line(first))
   })
 
-  it('T-1.18 skips a truncated last line, logs a warning without its content and loads the other events', async () => {
+  it('T-1.18 removes a truncated last line, logs its line number and byte count without its content, and loads the other events', async () => {
     const file = join(await makeTempDir(), 'events.jsonl')
     const first = created(1, REQUEST_A, 'Fix printer')
-    await writeFile(file, line(first) + '{"id":"secret-partial-conte')
+    const partial = '{"id":"secret-partial-conté'
+    await writeFile(file, line(first) + partial)
     const logger = recordingLogger()
 
     const store = await JsonlEventStore.open(file, logger)
 
     expect(store.readAll()).toEqual([first])
+    expect(await readFile(file, 'utf8')).toBe(line(first))
     expect(logger.warnings).toHaveLength(1)
     expect(logger.warnings[0]).toContain('line 2')
-    expect(logger.warnings[0]).not.toContain('secret-partial-conte')
+    expect(logger.warnings[0]).toContain(`${Buffer.byteLength(partial)} bytes`)
+    expect(logger.warnings[0]).not.toContain('secret-partial-cont')
   })
 
   it('T-1.18 a write after a truncated last line starts on a clean line, so the log opens again', async () => {
