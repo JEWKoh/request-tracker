@@ -110,7 +110,7 @@ def test_T_3_28_a_wrong_token_gets_401_whether_or_not_it_has_the_right_length(ha
     same_length = secrets.token_hex(32)
     assert len(same_length) == len(harness.token)
 
-    for token in [same_length, "short", harness.token + "x"]:
+    for token in [same_length, "short", harness.token + "x", harness.token[:-1]]:
         assert_api_error(harness.post(created_event(), token=token), 401, "unauthorized")
 
     assert harness.runs() == []
@@ -248,7 +248,14 @@ def test_T_3_35_a_fastapi_validation_error_is_400_and_never_422(harness):
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [("GET", "/nope"), ("GET", "/events"), ("DELETE", "/runs"), ("GET", "/docs")],
+    [
+        ("GET", "/nope"),
+        ("GET", "/events"),
+        ("DELETE", "/runs"),
+        ("GET", "/docs"),
+        ("GET", "/redoc"),
+        ("GET", "/openapi.json"),
+    ],
 )
 def test_T_3_36_an_unknown_route_or_method_gets_404_without_the_path(harness, method, path):
     response = harness.client.request(method, path)
