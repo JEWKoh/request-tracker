@@ -1,10 +1,10 @@
 # request-tracker
 
-An internal request tracker with change history and undo, built with Next.js, TypeScript and Node using spec-driven development and TDD. Part 1 (the MVP) and Part 2 (live updates) are built. Later parts are planned and not started.
+An internal request tracker with change history and undo, built with Next.js, TypeScript and Node using spec-driven development and TDD. Part 1 (the MVP), Part 2 (live updates) and Part 3 (automation) are built. Later parts are planned and not started.
 
 **Demo:** https://jewkoh.github.io/request-tracker/
 
-The demo runs entirely in your browser. There is no server behind it, and your requests are saved in your browser's `localStorage` only. Clearing site data removes them. Tabs of the demo in the same browser show each other's changes without a refresh.
+The demo runs entirely in your browser. There is no server behind it, and your requests are saved in your browser's `localStorage` only. Clearing site data removes them. Tabs of the demo in the same browser show each other's changes without a refresh. The demo also simulates `workflow` in the browser.
 
 ## What is built
 
@@ -23,6 +23,15 @@ Part 2 adds live updates:
 - `realtime` accepts events only from `history`, which proves who it is with a shared token. For WebSocket connections it checks the `Origin` header against `WEB_ORIGIN`, which stops other websites from listening. The check does not authenticate clients, because a program outside a browser can send any `Origin`. That is acceptable because `/ws` is receive-only and carries the same data as `GET /requests`.
 - A screen reader announces an applied live change politely, for example "Bob updated a request." It names the person and never reads out the request title.
 - In demo mode, tabs of the demo in one browser sync through a `BroadcastChannel`, and a tab no longer overwrites changes that another tab saved.
+
+Part 3 adds automation:
+
+- A new high priority request is assigned to `on-call` with no user action. `history` sends each new request to `workflow`, and `workflow` asks `history` to set the assignee. The change is recorded as an event by `workflow`, so it shows in the history panel and Undo can reverse it. If someone assigned the request first, or changed its priority, `workflow` leaves it alone.
+- `workflow` keeps a run for each new request. A run goes from pending to running to succeeded or failed. It retries a failed call up to 3 attempts in total, waiting 1 second and then 2 seconds, and it stores runs in SQLite so an unfinished run continues after a restart.
+- Each request shows its run as text, for example "Automation: running". `web` reads the runs from `workflow` every 2 seconds while a run is pending or running. For a request that has no run yet it asks for up to 30 seconds, then stops and shows nothing for that request.
+- If `workflow` cannot be reached, or its answer is not valid, `web` shows "Run status unavailable" and no run status, and keeps reading and writing through `history`. It tries again with a growing wait, never more than 30 seconds, and the message goes away after the first answer that works.
+- `workflow` accepts new requests only from `history`, which proves who it is with a shared token. `history` accepts a write from `workflow` only if it carries the other shared token, and only to set `on-call` on a high priority request that is unassigned. `GET /runs` is read only and needs no token. Its CORS setting allows only `WEB_ORIGIN`, and `web` never holds a token.
+- In demo mode the browser simulates `workflow`. Each new request gets a run in memory that becomes running after 1 second and succeeded after 2 seconds. A high priority, unassigned request is assigned to `on-call` by `workflow` just before its run succeeds. The simulation never fails a run.
 
 It has these packages:
 
@@ -53,6 +62,8 @@ cp services/workflow/.env.example services/workflow/.env
 cp web/.env.example web/.env
 ```
 
+`web` needs `NEXT_PUBLIC_HISTORY_URL`, `NEXT_PUBLIC_REALTIME_URL` and `NEXT_PUBLIC_WORKFLOW_URL` unless it runs in demo mode. If you copied `web/.env.example` before Part 3, add `NEXT_PUBLIC_WORKFLOW_URL` to your `web/.env`.
+
 Each service checks its settings at startup and refuses to start if one is missing or invalid:
 
 - `history` needs `WEB_ORIGIN`, `REALTIME_URL`, `WORKFLOW_URL`, `HISTORY_TO_REALTIME_TOKEN`, `HISTORY_TO_WORKFLOW_TOKEN` and `WORKFLOW_TO_HISTORY_TOKEN`.
@@ -67,7 +78,7 @@ There are three tokens, one for each link between services. Each token must have
 | `HISTORY_TO_WORKFLOW_TOKEN` | `services/history/.env` and `services/workflow/.env` |
 | `WORKFLOW_TO_HISTORY_TOKEN` | `services/history/.env` and `services/workflow/.env` |
 
-The example files hold a placeholder, and a service will not start with it. Each token must be at least 32 characters and different from the other two. Make a new value for each one, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
+The example files hold a placeholder, and a service will not start with it. Each token must be at least 32 ASCII characters and different from the other two. Make a new value for each one, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
 
 Start the packages in separate terminals:
 
@@ -84,7 +95,7 @@ The `workflow` start command is for macOS and Linux. `workflow` reads `services/
 
 Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
 
-Saving also works when `workflow` is not running. `history` keeps each new request in an outbox and sends it to `workflow` after responding, retrying every 5 seconds until `workflow` accepts it. When `workflow` starts again, a high priority request created while it was stopped is assigned to `on-call` within about 5 seconds. Waiting requests are also sent after `history` restarts.
+Saving also works when `workflow` is not running. `history` keeps each new request in an outbox and sends it to `workflow` after responding, retrying every 5 seconds until `workflow` accepts it. When `workflow` starts again, `history` sends the waiting requests in order, and a high priority request created while it was stopped is assigned to `on-call` within about 5 seconds, unless `workflow` rejects an earlier waiting event (see Known limitations). Waiting requests are also sent after `history` restarts.
 
 The first time `history` starts with this outbox, it sends every request already in its event log to `workflow`. Older requests that are still high priority and unassigned are then assigned to `on-call`.
 
@@ -102,7 +113,7 @@ cd services/workflow && .venv/bin/pytest
 
 ### Demo mode locally
 
-`NEXT_PUBLIC_DEMO=true` makes `web` use its browser-only `DemoClient` and show a banner. `history` is not needed. The demo is built with `basePath` set to `/request-tracker`, so it is served under that path.
+`NEXT_PUBLIC_DEMO=true` makes `web` use its browser-only `DemoClient` and a simulated `workflow`, and show a banner. `history` and `workflow` are not needed. The demo is built with `basePath` set to `/request-tracker`, so it is served under that path.
 
 ```bash
 NEXT_PUBLIC_DEMO=true npm run dev -w web   # http://localhost:3000/request-tracker
@@ -116,7 +127,6 @@ Every build of `web` is a static export. A GitHub Actions workflow (`.github/wor
 
 These are not built yet. The full plan is in [`SPEC.md`](SPEC.md).
 
-- **Part 3, automation:** a `workflow` service (Python, FastAPI) that assigns new high priority requests to `on-call`.
 - **Part 4, hardening:** integration tests, end-to-end tests and a status bar showing each service up or down.
 - **Part 5, optional:** draft branches with conflict resolution.
 
@@ -127,6 +137,10 @@ These are not built yet. The full plan is in [`SPEC.md`](SPEC.md).
 - Both are required before any real deployment. Do not expose `history` to a network you do not control.
 - **Demo mode gives no security guarantees.** It runs in the browser, and its data can be read and changed by anyone using that browser.
 - Demo data belongs to one browser. It is not shared between browsers or devices. If the browser refuses to save, the demo keeps working in memory, shows a notice, and loses the changes on refresh.
+- Demo runs are kept in memory only. After a refresh, earlier requests have no run and show no run status, and a run that was still going is lost.
+- Other demo tabs do not show run status. Only the tab where a request was created has its run. The other tabs still show the `on-call` assignment.
+- `history` sends waiting events to `workflow` one at a time, in order. If `workflow` keeps rejecting one event, `history` retries that event every 5 seconds and sends no later event until it is fixed. High priority requests created after it are not assigned to `on-call`, and `history` logs only the first failure.
+- `GET /runs` needs no token, so anyone who can reach `workflow` can read every run. A run holds ids and a status, and the same requests can be read from `history`.
 - Live updates are best effort. `realtime` stores nothing and does not replay events. A window that missed an event fetches the current state from `history`, which is the source of truth.
 - `realtime` has no rate limit. Its token check and body size limit are the only protection on `POST /publish`.
 - If two live updates in a row have the same text, such as two updates by Bob, some screen readers announce it only once.

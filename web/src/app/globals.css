@@ -71,6 +71,14 @@ main {
   background: #eff6ff;
 }
 
+.request-extra {
+  margin-top: 0.25rem;
+}
+
+.request-extra:empty {
+  display: none;
+}
+
 .request-title {
   font-weight: 600;
   overflow-wrap: anywhere;

@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fakes import RecordingScheduler
-from support import created_event, make_config
+from support import created_event, created_model, make_config
 from workflow.repositories.run_store import SqliteRunStore
 from workflow.routes.create_app import create_app
 
@@ -135,6 +135,16 @@ def test_T_3_30_a_malformed_authorization_header_gets_401(harness, header):
     assert harness.runs() == []
 
 
+# Each scheme, with its space, is as long as "Bearer ", so a check that skips the scheme test and cuts off
+# seven characters would read the right token from these headers.
+@pytest.mark.parametrize("header", ["Digest {token}", "Basic  {token}", "bearer {token}"])
+def test_T_3_135_the_right_token_with_another_scheme_of_the_same_length_gets_401(harness, header):
+    response = harness.post(created_event(), token=None, headers={"Authorization": header.format(token=harness.token)})
+
+    assert_api_error(response, 401, "unauthorized")
+    assert harness.runs() == []
+
+
 def test_T_3_31_a_missing_token_gets_401_even_with_a_malformed_or_oversized_body(harness):
     malformed = harness.post(token=None, content=b"{not json", headers={"Content-Type": "application/json"})
     oversized = harness.post(token=None, content=b"x" * (LIMIT + 1024), headers={"Content-Type": "application/json"})
@@ -213,8 +223,11 @@ INVALID_EVENTS = {
     "undoes present": created_event(undoes=created_event()["id"]),
     "missing assignee": without_change("assignee"),
     "missing changes": {k: v for k, v in created_event().items() if k != "changes"},
-    "untrimmed title": with_changes(title=" Printer is down "),
     "empty title": with_changes(title=""),
+    "title over 200 characters": with_changes(title="a" * 201),
+    "empty assignee": with_changes(assignee=""),
+    "assignee over 50 characters": with_changes(assignee="a" * 51),
+    "non-string title": with_changes(title=5),
     "unknown priority": with_changes(priority="urgent"),
     "unknown field in changes": with_changes(extra="x"),
     "seq 0": created_event(seq=0),
@@ -345,3 +358,38 @@ async def test_T_3_32_a_body_declared_over_10_kb_gets_413_without_the_body_being
     assert sent[0]["status"] == 413
     assert json.loads(sent[1]["body"])["error"]["code"] == "payload_too_large"
     assert receive_calls == []
+
+
+# The same list is used in the history test T-3.127. history owns trimming, so workflow accepts any
+# title or assignee that is not empty and not too long, whatever its first and last characters are.
+TRICKY_CHARACTERS = {
+    "U+001C": "\u001c",
+    "U+001D": "\u001d",
+    "U+001E": "\u001e",
+    "U+001F": "\u001f",
+    "U+0085": "\u0085",
+    "NBSP": "\u00a0",
+    "U+FEFF": "\ufeff",
+}
+
+
+@pytest.mark.parametrize("char", TRICKY_CHARACTERS.values(), ids=TRICKY_CHARACTERS.keys())
+def test_T_3_128_a_title_or_assignee_with_a_tricky_character_at_both_ends_is_accepted(char):
+    changes = {"title": f"{char}Crafted{char}", "priority": "high", "status": "open", "assignee": f"{char}Alice{char}"}
+
+    event = created_model(changes=changes)
+
+    assert event.changes.title == f"{char}Crafted{char}"
+    assert event.changes.assignee == f"{char}Alice{char}"
+
+
+def test_T_3_129_an_event_that_history_sends_for_the_title_u001c_crafted_gets_202_and_a_run(harness):
+    # What history sends: its schema keeps U+001C, because JavaScript's trim() does not remove it.
+    event = with_changes(title="\u001cCrafted", priority="high")
+
+    response = harness.post(event)
+
+    assert response.status_code == 202
+    [run] = harness.runs()
+    assert run.event_id == event["id"]
+    assert harness.stored_event(run.id).changes.title == "\u001cCrafted"

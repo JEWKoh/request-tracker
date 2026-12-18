@@ -9,7 +9,7 @@ import pytest
 
 from fakes import FakeRunStore, FakeSleep
 from support import assigned_event, created_event, created_model, make_config
-from workflow.domain.retry import HistoryAnswer, RetryLater
+from workflow.domain.retry import Failed, HistoryAnswer, RetryLater
 from workflow.domain.run import new_run
 from workflow.repositories.run_store import SqliteRunStore
 from workflow.routes.create_app import create_app
@@ -68,6 +68,32 @@ async def test_T_3_51_a_network_error_from_the_client_is_retried():
 
     assert isinstance(outcome, RetryLater)
     assert outcome.retry_after is None
+
+
+@pytest.mark.anyio
+async def test_T_3_132_an_httpx_error_that_is_not_a_network_error_fails_without_a_retry():
+    event = with_priority("high")
+
+    outcome = await HighPriorityHandler(FakeHistoryClient(httpx.DecodingError("bad encoding"))).handle(event)
+
+    assert outcome == Failed("DecodingError")
+
+
+@pytest.mark.anyio
+async def test_T_3_133_a_200_with_a_broken_content_encoding_fails_the_run_after_one_attempt(caplog):
+    event = with_priority("high")
+    broken = httpx.Response(200, headers={"Content-Encoding": "gzip"}, stream=httpx.ByteStream(b"this is not gzip"))
+    client = HttpHistoryClient("http://127.0.0.1:3001", secrets.token_hex(32), transport=httpx.MockTransport(lambda request: broken))
+    logger = logging.getLogger("workflow.test_T_3_133")
+    runner, store, sleep, run = runner_for(event, client, logger)
+
+    with caplog.at_level(logging.DEBUG, logger=logger.name):
+        await runner.run(run.id)
+    await client.aclose()
+
+    assert (store.get(run.id).status, store.get(run.id).attempts) == ("failed", 1)
+    assert sleep.waits == []
+    assert f"Run {run.id} failed after 1 attempts: DecodingError" in caplog.text
 
 
 @pytest.mark.anyio

@@ -4,6 +4,7 @@ import { Fragment } from 'react'
 import { CreateRequestForm, DemoBanner, EditRequestForm, RequestList, useRequests, ViewingAsSelect } from '../features/requests'
 import { HistoryPanel, UndoButton } from '../features/history'
 import { LiveUpdates, useLiveEvents } from '../features/realtime'
+import { RunStatus, RunStatusNotice } from '../features/workflow'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
 export default function Page() {
@@ -28,7 +29,8 @@ export default function Page() {
           <CreateRequestForm />
           <section aria-labelledby="requests-heading">
             <h2 id="requests-heading">Requests</h2>
-            <RequestList />
+            <RunStatusNotice />
+            <RequestList extra={(request) => <RunStatus requestId={request.id} />} />
           </section>
         </div>
         <div>

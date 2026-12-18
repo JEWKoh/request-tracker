@@ -66,4 +66,28 @@ describe('RequestList', () => {
     expect(screen.getByRole('button', { name: /Add export/ })).toHaveAttribute('aria-pressed', 'false')
     expect(useUiStore.getState().selectedRequestId).toBe(REQUEST_A)
   })
+
+  it('T-3.102 renders the extra content for each request inside that request\'s list item', async () => {
+    const client = clientWith({ events: [created(1, REQUEST_A, 'Fix login'), created(2, REQUEST_B, 'Add export')] })
+    renderWithProviders(<RequestList extra={(request) => <span>Extra for {request.title}</span>} />, client)
+
+    const items = await screen.findAllByRole('listitem')
+
+    expect(items).toHaveLength(2)
+    expect(within(items[0]).getByText('Extra for Fix login')).toBeInTheDocument()
+    expect(within(items[1]).getByText('Extra for Add export')).toBeInTheDocument()
+    expect(within(items[0]).queryByText('Extra for Add export')).not.toBeInTheDocument()
+  })
+
+  it('T-3.102 keeps the extra content outside the request button, so the button name stays the same', async () => {
+    renderWithProviders(
+      <RequestList extra={() => <span>Automation: running</span>} />,
+      clientWith({ events: [created(1, REQUEST_A, 'Fix login')] }),
+    )
+
+    const button = await screen.findByRole('button', { name: /Fix login/ })
+
+    expect(within(button).queryByText('Automation: running')).not.toBeInTheDocument()
+    expect(screen.getByText('Automation: running')).toBeInTheDocument()
+  })
 })

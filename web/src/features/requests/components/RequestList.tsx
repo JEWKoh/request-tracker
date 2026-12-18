@@ -1,12 +1,16 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useUiStore } from '../../../shared/hooks/useUiStore'
+import type { Request } from '../api/schemas'
 import { errorMessage } from '../api/TrackerClient'
 import { useRequests } from '../hooks/useRequests'
 import { PriorityBadge } from './PriorityBadge'
 import { StatusBadge } from './StatusBadge'
 
-export function RequestList() {
+// `extra` lets the page add content to each request, such as another feature's status, without this
+// feature importing that feature.
+export function RequestList({ extra }: { extra?: (request: Request) => ReactNode }) {
   const { data, error, isPending } = useRequests()
   const selectedRequestId = useUiStore((state) => state.selectedRequestId)
   const selectRequest = useUiStore((state) => state.selectRequest)
@@ -30,6 +34,7 @@ export function RequestList() {
             <StatusBadge status={request.status} />
             <span>{request.assignee ?? 'Unassigned'}</span>
           </button>
+          <div className="request-extra">{extra?.(request)}</div>
         </li>
       ))}
     </ul>

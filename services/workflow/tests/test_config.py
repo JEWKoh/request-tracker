@@ -89,3 +89,41 @@ def test_T_3_43_two_equal_tokens_are_refused_naming_both_and_not_the_value():
 
     assert str(error.value) == "HISTORY_TO_WORKFLOW_TOKEN and WORKFLOW_TO_HISTORY_TOKEN must have different values."
     assert token not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "origin",
+    [
+        "*",
+        "null",
+        "localhost:3000",
+        "ftp://localhost:3000",
+        "http://",
+        "http://localhost:3000/",
+        "http://localhost:3000/app",
+        "http://localhost:3000?a=1",
+        "http://localhost:3000#a",
+        "http://user@localhost:3000",
+        "http://local host:3000",
+        "http://localhost:port",
+        "http://localhost:3000,http://example.com",
+        "HTTP://localhost:3000",
+    ],
+)
+def test_T_3_130_a_web_origin_that_is_not_an_origin_is_refused_naming_the_variable_only(origin):
+    env = {**valid_env(), "WEB_ORIGIN": origin}
+
+    with pytest.raises(ConfigError) as error:
+        load_config(env)
+
+    assert str(error.value) == "WEB_ORIGIN must be an http or https origin, such as http://localhost:3000."
+
+
+@pytest.mark.parametrize(
+    "origin",
+    ["http://localhost:3000", "https://example.com", "http://127.0.0.1:8080", "https://example.com:443", "http://[::1]:3000"],
+)
+def test_T_3_131_a_web_origin_with_a_scheme_host_and_optional_port_is_accepted(origin):
+    config = load_config({**valid_env(), "WEB_ORIGIN": origin})
+
+    assert config.web_origin == origin

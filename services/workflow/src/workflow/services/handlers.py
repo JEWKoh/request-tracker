@@ -3,7 +3,7 @@ from typing import Protocol
 import httpx
 
 from workflow.domain.event import CreatedEvent
-from workflow.domain.retry import HistoryAnswer, Outcome, classify
+from workflow.domain.retry import Failed, HistoryAnswer, Outcome, classify
 from workflow.services.history_client import HistoryClient
 
 
@@ -30,4 +30,7 @@ class HighPriorityHandler:
             result = await self._client.assign_on_call(event.requestId)
         except httpx.TransportError as error:
             result = error
+        except httpx.HTTPError as error:
+            # Not a network error, for example a response with a broken content encoding. It is not retried.
+            return Failed(type(error).__name__)
         return classify(result, event.requestId)

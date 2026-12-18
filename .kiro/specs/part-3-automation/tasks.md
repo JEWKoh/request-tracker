@@ -107,14 +107,14 @@ Branch: `b10-connect-services`
 
 Branch: `b11-run-status-ui`
 
-- [ ] 3.8 `GET /runs` with CORS limited to the `web` origin
+- [x] 3.8 `GET /runs` with CORS limited to the `web` origin
   - `GET /runs` returns every run in creation order with exactly the five `Run` fields. No token, no parameters.
   - Add `CORSMiddleware` for `WEB_ORIGIN`, `GET` only, and the preflight error rewrite, in the middleware order of design 2.3.
   - Commits: `test(workflow)`, `feat(workflow)`
   - Tests: T-3.58 to T-3.63
   - Req: R10.1-R10.6, R10.10
 
-- [ ] 3.9 `web` shows run status on each request, validating the response
+- [x] 3.9 `web` shows run status on each request, validating the response
   - `web/.env.example` adds `NEXT_PUBLIC_WORKFLOW_URL` as a placeholder.
   - Add the workflow feature as in design 2.12: `runSchema`, `runListSchema`, `RunsClient`, `RunsError`, `HttpRunsClient`, `createRunsClient`, `RunsClientProvider`, `runsRefetchInterval`, `useRuns`, `RunStatus`, `RunStatusNotice` and the shared `runsClientContract`.
   - Export `backoff` from the realtime feature's `index.ts`. `RequestList` gets the optional `extra` prop, and `page.tsx` passes `RunStatus` through it and mounts `RunStatusNotice`. `Providers` creates the runs client once.
@@ -123,7 +123,7 @@ Branch: `b11-run-status-ui`
   - Tests: F-3.7, F-3.8, F-3.15, T-3.97 to T-3.106, T-3.118 to T-3.121
   - Req: R10.7-R10.9, R11.1-R11.13, R14.6
 
-- [ ] 3.10 Mock workflow in demo mode
+- [x] 3.10 Mock workflow in demo mode
   - `engine.assignOnCall`, and `DemoClient.onCreated` and `DemoClient.assignOnCall`, as in design 2.13. Export `DemoClient` from the requests feature's `index.ts`.
   - `DemoRunsClient` with injected `setTimer` and `newId`, `stepMs` 1000, runs in memory only. `createRunsClient` returns it in demo mode. `Providers` passes the `DemoClient` and an `onAssigned` that invalidates the requests and events queries.
   - README, as in design 2.15: Part 3 described as built, demo runs kept in memory only, and other demo tabs not showing run status listed under known limitations.

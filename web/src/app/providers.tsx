@@ -1,9 +1,11 @@
 'use client'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { eventsQueryKey } from '../features/history'
 import { createLiveEventSource, LiveEventSourceProvider } from '../features/realtime'
-import { createDemoChannel, createTrackerClient, TrackerClientProvider } from '../features/requests'
+import { createDemoChannel, createTrackerClient, DemoClient, requestsQueryKey, TrackerClientProvider } from '../features/requests'
+import { createRunsClient, DemoRunsClient, RunsClientProvider, runsQueryKey } from '../features/workflow'
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))
@@ -11,11 +13,33 @@ export function Providers({ children }: { children: ReactNode }) {
   const [channel] = useState(createDemoChannel)
   const [client] = useState(() => createTrackerClient(channel))
   const [liveSource] = useState(() => createLiveEventSource(channel))
+  // In demo mode the mock workflow reads creations from the DemoClient. It tells the page when a run changes and
+  // when it assigns a request.
+  const [runsClient] = useState(() =>
+    createRunsClient(
+      client instanceof DemoClient
+        ? {
+            source: client,
+            onAssigned: (requestId) => {
+              void queryClient.invalidateQueries({ queryKey: requestsQueryKey })
+              void queryClient.invalidateQueries({ queryKey: eventsQueryKey(requestId) })
+            },
+            onChange: () => void queryClient.invalidateQueries({ queryKey: runsQueryKey }),
+          }
+        : undefined,
+    ),
+  )
+
+  // The mock listens only while the page is mounted. React may create the state twice in development,
+  // and only the client that is used gets started.
+  useEffect(() => (runsClient instanceof DemoRunsClient ? runsClient.start() : undefined), [runsClient])
 
   return (
     <QueryClientProvider client={queryClient}>
       <TrackerClientProvider client={client}>
-        <LiveEventSourceProvider source={liveSource}>{children}</LiveEventSourceProvider>
+        <LiveEventSourceProvider source={liveSource}>
+          <RunsClientProvider client={runsClient}>{children}</RunsClientProvider>
+        </LiveEventSourceProvider>
       </TrackerClientProvider>
     </QueryClientProvider>
   )

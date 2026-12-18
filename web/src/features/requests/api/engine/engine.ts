@@ -22,6 +22,8 @@ export type Engine = {
   update(id: string, input: unknown): Outcome<Event>
   listEvents(id: string): Outcome<Event[]>
   undo(id: string, input: unknown): Outcome<Event>
+  // What the mock workflow does in demo mode: set the assignee of a high priority, unassigned request to on-call, as workflow.
+  assignOnCall(id: string): Outcome<Event>
 }
 
 export type EngineOptions = {
@@ -43,6 +45,15 @@ const notFound: Outcome<never> = {
 const nothingToUndo: Outcome<never> = {
   ok: false,
   error: { status: 409, code: 'nothing_to_undo', message: 'There is nothing to undo.' },
+}
+
+const preconditionFailed: Outcome<never> = {
+  ok: false,
+  error: {
+    status: 409,
+    code: 'precondition_failed',
+    message: 'The request is no longer high priority and unassigned.',
+  },
 }
 
 export function createEngine(options: EngineOptions = {}): Engine {
@@ -98,6 +109,24 @@ export function createEngine(options: EngineOptions = {}): Engine {
       if (!z.uuid().safeParse(id).success) return invalidRequest
       if (!events.some((event) => event.requestId === id)) return notFound
       return { ok: true, value: events.filter((event) => event.requestId === id) }
+    },
+
+    // Checks run in history's order for workflow: lookup (404), then the precondition (409).
+    assignOnCall(id) {
+      const current = reduce(events).find((request) => request.id === id)
+      if (!current) return notFound
+      if (current.priority !== 'high' || current.assignee !== null) return preconditionFailed
+      const event: Event = {
+        id: newId(),
+        seq: (events.at(-1)?.seq ?? 0) + 1,
+        requestId: id,
+        type: 'request.updated',
+        actor: 'workflow',
+        at: now().toISOString(),
+        changes: { assignee: 'on-call' },
+      }
+      events.push(event)
+      return { ok: true, value: event }
     },
 
     // Checks run in history's order: validation (400), lookup (404), then nothing to undo (409).

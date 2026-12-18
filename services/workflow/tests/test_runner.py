@@ -129,3 +129,30 @@ async def test_T_3_24_a_resumed_pending_run_becomes_running_and_makes_attempt_1(
     assert [(r.status, r.attempts) for r in store.saves][:2] == [("running", 0), ("running", 1)]
     assert store.get(run.id).status == "succeeded"
     assert store.get(run.id).attempts == 1
+
+
+class ExplodingHandler:
+    def applies(self, event: object) -> bool:
+        return True
+
+    async def handle(self, event: object) -> object:
+        raise RuntimeError("secret-detail")
+
+
+@pytest.mark.anyio
+async def test_T_3_134_an_unexpected_exception_fails_the_run_and_logs_only_the_error_name(caplog):
+    logger = logging.getLogger("workflow.test_T_3_134")
+    store, sleep = FakeRunStore(), FakeSleep()
+    run = new_run(event_id="event-1", request_id="request-1")
+    store.add(run, EVENT)
+    runner = Runner(store, [ExplodingHandler()], sleep, logger)
+
+    with caplog.at_level(logging.DEBUG, logger=logger.name):
+        await runner.run(run.id)
+
+    assert (store.get(run.id).status, store.get(run.id).attempts) == ("failed", 1)
+    assert sleep.waits == []
+    [record] = [r for r in caplog.records if r.name == logger.name]
+    assert record.getMessage() == f"Run {run.id} failed after 1 attempts: RuntimeError"
+    assert record.exc_info is None
+    assert "secret-detail" not in caplog.text

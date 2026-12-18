@@ -4,6 +4,7 @@ import { created, REQUEST_A, REQUEST_B, updated } from '../testing/events'
 import { storageThatFailsToSave, unavailableStorage } from '../testing/storage'
 import { runTrackerClientContract } from '../testing/trackerClientContract'
 import { DemoClient, DEMO_EVENTS_KEY, DEMO_STORAGE_PREFIX } from './DemoClient'
+import { TrackerError } from './TrackerClient'
 
 beforeEach(() => {
   localStorage.clear()
@@ -301,5 +302,135 @@ describe('DemoClient with several tabs', () => {
     const { requests } = await client.listRequests()
 
     expect(requests.map((request) => request.title)).toEqual(['Fix login'])
+  })
+})
+
+describe('DemoClient onCreated', () => {
+  it('T-3.109 calls each listener with the request id and priority after createRequest', async () => {
+    const client = new DemoClient(localStorage)
+    const first = vi.fn()
+    const second = vi.fn()
+    client.onCreated(first)
+    client.onCreated(second)
+
+    const event = await client.createRequest({ title: 'Fix login', priority: 'high', actor: 'Alice' })
+
+    expect(first).toHaveBeenCalledTimes(1)
+    expect(first).toHaveBeenCalledWith({ requestId: event.requestId, priority: 'high' })
+    expect(second).toHaveBeenCalledWith({ requestId: event.requestId, priority: 'high' })
+  })
+
+  it('T-3.109 reports the default priority "normal" when none was chosen', async () => {
+    const client = new DemoClient(localStorage)
+    const listener = vi.fn()
+    client.onCreated(listener)
+
+    const event = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+
+    expect(listener).toHaveBeenCalledWith({ requestId: event.requestId, priority: 'normal' })
+  })
+
+  it('T-3.109 does not call a listener for an update, an undo or a create that failed', async () => {
+    const client = new DemoClient(localStorage)
+    const { requestId } = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+    const listener = vi.fn()
+    client.onCreated(listener)
+
+    await client.updateRequest(requestId, { actor: 'Bob', changes: { priority: 'high' } })
+    await client.undo(requestId, { actor: 'Alice' })
+    await client.createRequest({ title: '   ', actor: 'Alice' }).catch(() => undefined)
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('T-3.109 still calls listeners when the new request could not be saved', async () => {
+    const client = new DemoClient(storageThatFailsToSave(localStorage))
+    const listener = vi.fn()
+    client.onCreated(listener)
+
+    const event = await client.createRequest({ title: 'Fix login', priority: 'high', actor: 'Alice' })
+
+    expect(client.saveFailed).toBe(true)
+    expect(listener).toHaveBeenCalledWith({ requestId: event.requestId, priority: 'high' })
+  })
+
+  it('T-3.109 does not call a listener after it unsubscribes', async () => {
+    const client = new DemoClient(localStorage)
+    const listener = vi.fn()
+    const unsubscribe = client.onCreated(listener)
+    unsubscribe()
+
+    await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+
+    expect(listener).not.toHaveBeenCalled()
+  })
+})
+
+describe('DemoClient assignOnCall', () => {
+  it('T-3.110 saves the assignment by workflow to storage and posts it on the channel, and resolves "assigned"', async () => {
+    const channel = new FakeChannel()
+    const client = new DemoClient(localStorage, channel)
+    const { requestId } = await client.createRequest({ title: 'Fix login', priority: 'high', actor: 'Alice' })
+    channel.posted.length = 0
+
+    const result = await client.assignOnCall(requestId)
+
+    expect(result).toBe('assigned')
+    const stored = await new DemoClient(localStorage).listEvents(requestId)
+    expect(stored.map((event) => event.seq)).toEqual([1, 2])
+    expect(stored[1]).toMatchObject({ type: 'request.updated', actor: 'workflow', changes: { assignee: 'on-call' } })
+    expect(channel.posted.map((message) => JSON.parse(String(message)))).toEqual([stored[1]])
+    expect((await client.listRequests()).requests[0].assignee).toBe('on-call')
+  })
+
+  it('T-3.110 resolves "nothing_to_do" and saves and posts nothing for a request that is not high priority', async () => {
+    const channel = new FakeChannel()
+    const client = new DemoClient(localStorage, channel)
+    const { requestId } = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+    channel.posted.length = 0
+
+    expect(await client.assignOnCall(requestId)).toBe('nothing_to_do')
+
+    expect(channel.posted).toEqual([])
+    expect((await client.listEvents(requestId)).map((event) => event.seq)).toEqual([1])
+  })
+
+  it('T-3.110 resolves "nothing_to_do" when the request was assigned first, so the assignee stays', async () => {
+    const client = new DemoClient(localStorage)
+    const { requestId } = await client.createRequest({ title: 'Fix login', priority: 'high', actor: 'Alice' })
+    await client.updateRequest(requestId, { actor: 'Bob', changes: { assignee: 'Bob' } })
+
+    expect(await client.assignOnCall(requestId)).toBe('nothing_to_do')
+
+    expect((await client.listRequests()).requests[0].assignee).toBe('Bob')
+  })
+
+  it('T-3.110 rejects with a not_found TrackerError for an unknown request', async () => {
+    const client = new DemoClient(localStorage)
+
+    const error = await client.assignOnCall(REQUEST_A).catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(TrackerError)
+    expect(error).toMatchObject({ kind: 'api', status: 404, code: 'not_found' })
+  })
+
+  it('T-3.110 reads the request another tab saved, before it decides', async () => {
+    const client = new DemoClient(localStorage)
+    const otherTab = new DemoClient(localStorage)
+    const { requestId } = await otherTab.createRequest({ title: 'Fix login', priority: 'high', actor: 'Bob' })
+
+    expect(await client.assignOnCall(requestId)).toBe('assigned')
+
+    expect((await otherTab.listRequests()).requests[0].assignee).toBe('on-call')
+  })
+
+  it('T-3.110 keeps the assignment in memory when the browser cannot save it', async () => {
+    const client = new DemoClient(storageThatFailsToSave(localStorage))
+    const { requestId } = await client.createRequest({ title: 'Fix login', priority: 'high', actor: 'Alice' })
+
+    expect(await client.assignOnCall(requestId)).toBe('assigned')
+
+    expect((await client.listRequests()).requests[0].assignee).toBe('on-call')
+    expect((await client.listEvents(requestId)).map((event) => event.actor)).toEqual(['Alice', 'workflow'])
   })
 })
