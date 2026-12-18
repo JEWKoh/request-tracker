@@ -7,6 +7,7 @@
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.
+- `useLiveEvents` uses the literal `['events']` prefix to invalidate all events queries.
 - `.github/workflows/pages.yml` pins actions by version tag, not commit SHA.
 
 ## Part 4 hardening
