@@ -45,9 +45,13 @@ For each part, in order. Stop after each step and wait for the user's approval:
 3. **Tasks:** generate `tasks.md` from the approved design. Keep the batches and task numbers from section 2, grouped under their batch. Each task links to the requirements it satisfies.
 4. **Build:** implement one batch per session and one pull request per batch.
 
+Commit the three documents for a part on a branch named `part-N-spec`, for example `part-1-spec`, and open one pull request for them.
+
 Do not write application code until all three documents for the part are approved. If this file and a Kiro spec document disagree, this file wins: stop and point out the conflict.
 
 ### For each batch
+Each batch has its own branch named `b<number>-<short-name>`, for example `b1-setup`.
+
 1. Do only the batch the user names. If asked to continue, take the batch from `PROGRESS.md`.
 2. Read the part's three spec documents, and the sections of this file that apply to the batch.
 3. For each task: write the failing test, confirm it fails for the expected reason, then write the least code that makes it pass.
@@ -62,6 +66,7 @@ If required behavior is missing from this spec, or the spec contradicts itself, 
 
 ### Commits
 - TDD order: `test(scope): ...`, then `feat(scope): ...`. Use `refactor(scope): ...` only when allowed by section 14.
+- Use `chore(scope): ...` for setup and config with no behavior to test, and `docs(scope): ...` for README changes.
 - One service per commit. Scopes: `history`, `web`, `realtime`, `workflow`, `integration`, `e2e`, `repo`.
 - A change that needs two services is two commits, provider first, then consumer.
 - Red commits are expected to fail. Push only when the latest commit is green.
@@ -94,35 +99,44 @@ Build in order. Each part depends on the ones before it.
 Services involved: `history` and `web` only. Nothing in Part 1 may depend on `realtime` or `workflow`.
 
 **B1: Setup**
-- [ ] 1.1 `chore(repo)`: npm workspaces, `.gitignore` (including `.env` and data files), `.env.example` *(no test)*
+- [ ] 1.1 `chore(repo)`: npm workspaces, `.gitignore` (including `.env` files and `services/history/data/`), a `.env.example` in each package *(no test)*
 - [ ] 1.2 `chore(history)`: TypeScript strict mode and Vitest running with one trivial test
 
 **B2: Event model and undo**
+
+Choosing what to undo is a pure domain function, `buildUndo(events, requestId)`. It returns the target event and the values its fields had immediately before it, or "nothing to undo". The reducer only applies each event's `changes`.
+
 - [ ] 1.3 `history`: reducer returns no requests for an empty log
 - [ ] 1.4 `history`: reducer applies `request.created`
 - [ ] 1.5 `history`: reducer applies `request.updated`, changing only the given fields
-- [ ] 1.6 `history`: reducer applies `request.undone`, restoring the previous values
-- [ ] 1.7 `history`: two undos in a row reverse the last two updates that have not been undone
+- [ ] 1.6 `history`: `buildUndo` returns the values from before the target event, and the reducer applies the resulting `request.undone`, restoring them
+- [ ] 1.7 `history`: `buildUndo` makes two undos in a row reverse the last two updates that have not been undone
 
 **B3: History API**
 - [ ] 1.8 `history`: persist events to JSONL. State is identical after a restart
-- [ ] 1.9 `history`: all Part 1 endpoints in section 5, including 400, 404 and 409
-- [ ] 1.10 `history`: validation, actor allowlist, helmet, CORS and rate limiting, with tests for each rejection
+- [ ] 1.9 `history`: all Part 1 endpoints in section 5: routes, schema validation (400), 404 and 409
+- [ ] 1.10 `history`: unknown fields, body size limit, actor allowlist, CORS and rate limiting, with tests for each rejection, and a test that helmet's security headers are present
 
 **B4: List, create, edit**
-- [ ] 1.11 `web`: list requests. Components get data through a `TrackerClient` interface and never call `fetch` directly. Responses are validated with zod
+
+Tasks 1.12 and 1.13 send `actor` from `viewingAs` in Zustand, which defaults to `Alice`. Task 1.16 adds the dropdown that changes it. It is not saved across a refresh.
+
+- [ ] 1.11 `web`: list requests. Components get data through a `TrackerClient` interface (section 5) and never call `fetch` directly. Responses are validated with zod. Starts with a `chore(web)` commit that sets up Next.js, TypeScript strict mode, Vitest with React Testing Library, TanStack Query and Zustand
 - [ ] 1.12 `web`: create form with validation and error states
-- [ ] 1.13 `web`: edit a request, with optimistic update and rollback on failure
+- [ ] 1.13 `web`: edit a request, with optimistic update and rollback on failure. Save is disabled when nothing has changed
 
 **B5: History and undo UI**
-- [ ] 1.14 `web`: history panel showing who changed what, and when
+- [ ] 1.14 `web`: history panel showing who changed what, and when. "What" is the new values in each event's `changes`
 - [ ] 1.15 `web`: undo button, disabled when there is nothing to undo
 - [ ] 1.16 `web`: "Viewing as: Alice / Bob" dropdown that sets `actor`
 
 **B6: Demo link**
+
+`web` is a single page. The selected request is held in Zustand, so there are no dynamic routes. All builds use static export (`output: 'export'`). The demo is deployed by a GitHub Actions workflow on push to `main`, and the user sets the Pages source to "GitHub Actions".
+
 - [ ] 1.17 `web`: demo mode behind `NEXT_PUBLIC_DEMO=true`. A `DemoClient` implements `TrackerClient` using `localStorage`, passes the same contract tests as the HTTP client, and shows the banner "Demo mode: services are simulated in your browser"
-- [ ] 1.18 `web`: deploy demo mode to GitHub Pages as a Next.js static export, with `basePath` set to the repo name. The user enables Pages in repo settings *(no test)*
-- [ ] 1.19 `repo`: README with the demo link, how to run locally, what is built, what is planned and known limitations *(no test)*
+- [ ] 1.18 `web`: deploy demo mode to GitHub Pages as a Next.js static export, with `basePath` set to the repo name when `NEXT_PUBLIC_DEMO=true`. The user enables Pages in repo settings *(no test)*
+- [ ] 1.19 `docs(repo)`: README with the demo link, how to run locally (including copying each package's `.env.example` to `.env`), what is built, what is planned and known limitations *(no test)*
 
 **MVP is done when:**
 - [ ] All tests pass, none skipped
@@ -130,7 +144,7 @@ Services involved: `history` and `web` only. Nothing in Part 1 may depend on `re
 - [ ] One senior review of all Part 1 code is complete (section 13)
 - [ ] User check: create, edit and undo work on the live link
 - [ ] User check: data is still there after a refresh
-- [ ] User check: the link is usable on a phone
+- [ ] User check: the link is usable on a phone (at 375 px width, with no separate mobile layout)
 - [ ] User check: no errors in the browser console, if a computer is available
 
 ### Part 2: Realtime
@@ -276,7 +290,7 @@ Do not change these without approval.
 ```ts
 type Request = {
   id: string                    // UUID, set by history
-  title: string                 // 1-200 characters after trimming
+  title: string                 // 1-200 characters after trimming, stored trimmed
   priority: 'low' | 'normal' | 'high'
   status: 'open' | 'in_progress' | 'done'
   assignee: string | null
@@ -304,23 +318,43 @@ type Run = {
 type ApiError = { error: { code: string; message: string } }
 ```
 
-All non-2xx responses use `ApiError`.
+All non-2xx responses use `ApiError`, including errors raised before a route runs, such as malformed JSON or an oversized body.
+
+| Status | `code` | When |
+|---|---|---|
+| 400 | `invalid_request` | Malformed JSON, unknown fields, wrong types, empty or no-op `changes`, a non-UUID `:id`, or `actor: "workflow"` from a browser |
+| 401 | `unauthorized` | Missing or wrong token, or an `Authorization` header where none is accepted |
+| 404 | `not_found` | Unknown request id |
+| 409 | `nothing_to_undo` | Undo when the request has no update left to undo |
+| 413 | `payload_too_large` | Body over 10 KB |
+| 429 | `rate_limited` | Write rate limit exceeded |
+
+`history` checks in this order: rate limit and body size, then body and path validation (400), then lookup (404), then state (409).
 
 ### history (:3001)
 
 | Method and path | Body | Success | Errors |
 |---|---|---|---|
 | `GET /health` | | 200 `{ status: "ok" }` | |
-| `GET /requests` | | 200 `{ requests: Request[], lastSeq: number }` | |
+| `GET /requests` | | 200 `{ requests: Request[], lastSeq: number }`, `requests` ordered by creation `seq`, ascending | |
 | `POST /requests` | `{ title, priority?, actor }` | 201 `Event` | 400 invalid |
 | `PATCH /requests/:id` | `{ actor, changes }` from a browser, `{ changes }` with the workflow token | 200 `Event` | 400 invalid or empty `changes`, 401 bad token, 403 not permitted, 404 unknown id, 409 workflow precondition failed |
-| `GET /requests/:id/events` | | 200 `Event[]` in `seq` order | 404 unknown id |
+| `GET /requests/:id/events` | | 200 `Event[]` in `seq` order | 400 invalid id, 404 unknown id |
 | `POST /requests/:id/undo` | `{ actor }` | 200 `Event` of type `request.undone` | 400 invalid, 404 unknown id, 409 nothing to undo |
 
 - `priority` defaults to `normal`, `status` to `open`, `assignee` to `null`.
 - A `request.created` event has all four fields in `changes`.
-- **Undo** targets the most recent `request.updated` event for that request that has not already been undone, by any actor. It appends a `request.undone` event whose `changes` are the values those fields had immediately before the target event. Events are never deleted or edited. Creation and undo events cannot be undone.
-- **Outbox:** a `request.created` event is pending delivery until `workflow` answers 202. Pending deliveries survive a restart, including a crash straight after the event was persisted. Retry every 5 seconds.
+- **Browser edits:** `changes` may contain any of `title`, `priority`, `status` and `assignee`. `assignee` is `null` or a string of 1-50 characters after trimming, with no allowlist. `title` and `assignee` are stored trimmed. If every field in `changes` equals its current value, the edit is a no-op and is rejected with 400 `invalid_request`.
+- **Part 1 scope:** all `history` endpoints above are built in Part 1, except the workflow token path. In Part 1, `PATCH` accepts only the browser shape, and a `PATCH` with an `Authorization` header is rejected with 401 `unauthorized`. The token path, 403, the `PATCH` 409 and the outbox arrive in tasks 3.5 and 3.7.
+- **Persistence:** writes are serialised, one at a time, and `history` responds only after the append completes. On startup, a truncated last line is ignored and logged, and a corrupt line anywhere else stops startup. "State is identical after a restart" means after a clean restart.
+- **Undo** targets the most recent `request.updated` event for that request that has not already been undone, by any actor. It appends a `request.undone` event whose `changes` are the values those fields had immediately before the target event. The target and those values come from the pure domain function `buildUndo` (B2). Events are never deleted or edited. Creation and undo events cannot be undone.
+- **Outbox** (Part 3, task 3.7): a `request.created` event is pending delivery until `workflow` answers 202. Pending deliveries survive a restart, including a crash straight after the event was persisted. Retry every 5 seconds.
+
+### TrackerClient (web)
+
+`TrackerClient` has one method per `history` endpoint: `listRequests`, `createRequest`, `updateRequest`, `listEvents` and `undo`.
+
+Its contract tests are one shared test function in `web` that takes a client factory. The HTTP client runs it against an injected fake `fetch` that returns the `history` responses defined in this section. `DemoClient` runs it against jsdom's `localStorage`.
 
 ### realtime (:3002)
 
@@ -357,6 +391,10 @@ All non-2xx responses use `ApiError`.
 
 A service requires a variable only from the part that introduces its use. For example, `history` in Part 1 needs no tokens.
 
+- Each package has its own `.env.example`. The README explains how to copy each one to `.env`.
+- `WEB_ORIGIN` is required. `history` refuses to start without it.
+- The `history` data file path and rate limit are passed to the app factory, not read from environment variables. The default data file is `services/history/data/events.jsonl`, which is gitignored.
+
 ## 6. State management
 
 Every piece of state has exactly one owner.
@@ -370,10 +408,10 @@ Every piece of state has exactly one owner.
 | Local UI state | Text in an input, a dropdown being open | `useState` |
 | Workflow run state | `pending`, `running` | State machine in `workflow`, persisted in SQLite |
 
-Rules, each with a test:
+Rules. The first two are checked in code review. Each of the others has a test:
 - Never copy server data into Zustand or `useState`. A form draft is the only exception.
 - Do not store what can be computed, such as the number of open requests.
-- Edits are optimistic: update the UI immediately, roll back and show an error if `history` rejects the change.
+- Edits (`PATCH`) are optimistic: update the UI immediately, roll back and show an error if `history` rejects the change. Create and undo wait for the response from `history`.
 - Live events: ignore an event whose `seq` is already applied. Apply it if `seq` is the next one. If there is a gap, refetch from `history`.
 - While any run is `pending` or `running`, refetch `GET /runs` every 2 seconds.
 
@@ -381,7 +419,7 @@ Rules, each with a test:
 
 These apply in addition to section 4.
 
-- Validate every request body on the server. Reject unknown fields and wrong types with 400. Maximum body size 10 KB.
+- Validate every request body on the server. Reject unknown fields and wrong types with 400. Maximum body size 10 KB, and a larger body gets 413.
 - Use parameterised queries for all SQLite access.
 - Never build file paths or shell commands from user input. No `eval`.
 - Render user text as text. No `dangerouslySetInnerHTML`.
@@ -395,7 +433,7 @@ These apply in addition to section 4.
 | Input validation | zod, strict objects | zod, strict objects | Pydantic with `extra="forbid"`, returning 400 |
 | Security headers | helmet | n/a | FastAPI middleware |
 | CORS or origin check | cors | `Origin` check on the WebSocket upgrade | FastAPI `CORSMiddleware` |
-| Rate limiting | express-rate-limit, 60 writes per minute per IP, configurable in tests | n/a | n/a |
+| Rate limiting | express-rate-limit, 60 writes per minute per IP, configurable through the app factory | n/a | n/a |
 | Vulnerability scan | `npm audit` | `npm audit` | pip-audit |
 
 Run the scans at the end of each part and report the results. Do not auto-upgrade packages to fix findings.
@@ -422,6 +460,8 @@ Run the scans at the end of each part and report the results. Do not auto-upgrad
 | 2-3 | `realtime` and `workflow` | 80% coverage, including bad tokens, duplicates, retries and restarts |
 | 4 | Playwright | All flows in 4.8-4.11 pass |
 
+Areas map to folders. "`history` reducer and undo" is `services/history/src/domain/`. "`history` API" is `routes/`, `services/` and `repositories/` in `services/history/src/`.
+
 Coverage is measured at the end of a part and reported per area. It is a target and not a gate on each PR. If an area is below target, list the important untested behavior and ask before writing more tests. Never add tests only to raise the number.
 
 ## 9. Code standards
@@ -446,7 +486,6 @@ request-tracker/
   README.md
   PROGRESS.md
   package.json
-  .env.example
   .kiro/specs/            # requirements.md, design.md, tasks.md for each part
   tests/integration/
   tests/e2e/
@@ -479,6 +518,7 @@ request-tracker/
 ```
 
 - The tree shows where things go. Do not create a folder, file or component until a task needs it.
+- Each package (`web/` and each folder in `services/`) has its own `.env.example`. There is none in the repo root.
 - A component that knows what a request is belongs in a feature. A generic one belongs in `shared/ui/`. For example, `PriorityBadge` is in `features/requests` and uses `Badge` from `shared/ui`.
 - Code used by one feature stays in that feature. Move it to `shared/` only when a second feature needs it.
 - `shared/` never imports from `features/`, and exists only inside `web`.
@@ -515,7 +555,7 @@ It must contain:
    |---|---|---|---|---|---|
    | T-1.1 | Unit | history reducer | Empty event log | Returns no requests | 1.3 |
 
-Tests reference an ID from `design.md`.
+Tests reference an ID from `design.md` by starting the test name with it, for example `it('T-1.1 returns no requests for an empty log')`.
 
 ## 13. Code review
 
@@ -596,6 +636,7 @@ All free and open source.
 | Runtime | Node.js 24 LTS | MIT |
 | Frontend | Next.js, React | MIT |
 | Language | TypeScript | Apache-2.0 |
+| Run TypeScript services in development | tsx (dev dependency) | MIT |
 | history API | Express | MIT |
 | realtime | ws | MIT |
 | workflow | Python 3, FastAPI, Uvicorn, httpx | PSF, MIT, BSD-3, BSD-3 |
