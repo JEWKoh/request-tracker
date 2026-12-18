@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { eventsQueryKey } from '../../history'
 import { HttpClient, useRequests, requestsQueryKey } from '../../requests'
 import type { ListRequestsResponse } from '../../requests/api/schemas'
-import { created, createEngine, fakeHistoryFetch, REQUEST_A, REQUEST_B, updated } from '../../requests/testing'
+import { created, createEngine, deferred, fakeHistoryFetch, REQUEST_A, REQUEST_B, updated } from '../../requests/testing'
 import { createFakeLiveSource, renderLiveHook } from '../testing'
 import { useLiveEvents } from './useLiveEvents'
 
@@ -184,5 +184,46 @@ describe('useLiveEvents', () => {
     expect(listRequests).toHaveBeenCalledTimes(2)
     expect(cached()?.lastSeq).toBe(6)
     expect(cached()?.requests.find((request) => request.id === REQUEST_A)).toMatchObject({ priority: 'high', status: 'done' })
+  })
+
+  it('T-2.72 ends at the applied event\'s lastSeq when an older list fetch lands after the event was applied', async () => {
+    const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+    const client = new HttpClient('http://history.test', fakeHistoryFetch(engine))
+    const live = createFakeLiveSource()
+    const { queryClient } = renderLiveHook(
+      () => {
+        useRequests()
+        return useLiveEvents()
+      },
+      client,
+      live.source,
+    )
+    const cached = () => queryClient.getQueryData<ListRequestsResponse>(requestsQueryKey)
+    await waitFor(() => expect(cached()?.lastSeq).toBe(1))
+
+    // The old fetch reads the server while it holds event 1 only, and its response is held back.
+    const realList = client.listRequests.bind(client)
+    const read = deferred()
+    const landing = deferred()
+    let calls = 0
+    vi.spyOn(client, 'listRequests').mockImplementation(async () => {
+      if (++calls > 1) return realList()
+      const old = await realList()
+      read.release()
+      await landing.promise
+      return old
+    })
+    act(() => live.open())
+    await read.promise
+    const outcome = engine.update(REQUEST_A, { actor: 'Bob', changes: { priority: 'high' } })
+    if (!outcome.ok) throw new Error('setup failed')
+
+    send(live, JSON.stringify(outcome.value))
+    expect(cached()?.lastSeq).toBe(2)
+    landing.release()
+    await waitFor(() => expect(queryClient.isFetching({ queryKey: requestsQueryKey })).toBe(0))
+
+    expect(cached()?.lastSeq).toBe(2)
+    expect(cached()?.requests[0]?.priority).toBe('high')
   })
 })
