@@ -105,7 +105,7 @@ Branch: `b8-live-updates`
 
 The agent ticks these only after they pass. The user checks are ticked only by the user.
 
-- [ ] All tests pass, none skipped (R12.6)
+- [x] All tests pass, none skipped (R12.6)
 - [ ] `realtime` coverage reported against the 80% target, including bad tokens and duplicates. If it is below target, list the important untested behavior and ask before writing more tests (R12.7)
 - [ ] `npm audit` run in each package and the results reported, with no automatic upgrades (R12.8)
 - [ ] Senior review of the B7 and B8 pull requests complete, as in `SPEC.md` section 13 (R13.1)

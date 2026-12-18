@@ -175,11 +175,11 @@ Branch: `b6-demo-link`
 
 The agent ticks these only after they pass. The user checks are ticked only by the user (R23.6).
 
-- [ ] All tests pass, none skipped (R22.6)
+- [x] All tests pass, none skipped (R22.6)
 - [ ] Coverage reported per area against the targets: `history` domain 90%, `history` API 80%, `web` 70%. If an area is below target, list the important untested behavior and ask before writing more tests (R22.7)
 - [ ] `npm audit` run in each package and the results reported, with no automatic upgrades (R22.8)
-- [ ] One senior review of all Part 1 code complete, as in `SPEC.md` section 13 (R23.1)
-- [ ] User check: create, edit and undo work on the live link (F-1.21, R23.2)
-- [ ] User check: data is still there after a refresh (R23.3)
-- [ ] User check: the link is usable on a phone, at 375 px width (F-1.22, R23.4)
-- [ ] User check: no errors in the browser console, if a computer is available (F-1.23, R23.5)
+- [x] One senior review of all Part 1 code complete, as in `SPEC.md` section 13 (R23.1)
+- [x] User check: create, edit and undo work on the live link (F-1.21, R23.2)
+- [x] User check: data is still there after a refresh (R23.3)
+- [x] User check: the link is usable on a phone, at 375 px width (F-1.22, R23.4)
+- [x] User check: no errors in the browser console, if a computer is available (F-1.23, R23.5)
