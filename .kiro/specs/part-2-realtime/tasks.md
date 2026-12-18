@@ -59,7 +59,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
 
 Branch: `b8-live-updates`
 
-- [ ] 2.5 `history` publishes each event after it is persisted, and the write still succeeds when `realtime` is down
+- [x] 2.5 `history` publishes each event after it is persisted, and the write still succeeds when `realtime` is down
   - `loadConfig` requires `REALTIME_URL` (an `http:` or `https:` URL) and `HISTORY_TO_REALTIME_TOKEN`. Errors name the variable, never the value. No bypass flag.
   - Add `services/EventPublisher.ts` and `services/HttpEventPublisher.ts` as in design 2.4: not awaited, 2 second abort, warnings with the `seq` and the status or error name only, and never a rejection.
   - `TrackerService` takes the publisher and calls `publish` after `store.append` resolves, inside the write queue. `AppOptions.publisher` is required. `tests/support.ts` passes a recording publisher. `server.ts` passes an `HttpEventPublisher`.

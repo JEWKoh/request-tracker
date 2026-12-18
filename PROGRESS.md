@@ -1,8 +1,8 @@
 # Progress
 
-- Last completed task: 2.4 (origin check, server.ts). Batch B7 is done
-- Current batch: B7 realtime service, branch `b7-realtime-service`
-- Next: wait for the B7 pull request to be reviewed and merged. Then B8 (task 2.5) when the user asks.
+- Last completed task: 2.5 (history publishes events). Batch B8 in progress
+- Current batch: B8 live updates, branch `b8-live-updates`
+- Next: task 2.6 (web validates and applies live events)
 - Open problems: none
 
 ## For the senior review
