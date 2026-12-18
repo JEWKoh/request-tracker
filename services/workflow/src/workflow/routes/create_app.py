@@ -16,6 +16,8 @@ from workflow.routes.auth import is_authorized
 from workflow.routes.errors import add_error_handlers, invalid_request, unauthorized
 from workflow.routes.read_body import read_body
 from workflow.routes.security_headers import SecurityHeadersMiddleware
+from workflow.services.handlers import HighPriorityHandler
+from workflow.services.history_client import HistoryClient, HttpHistoryClient
 from workflow.services.runner import Runner, TaskScheduler
 
 # services/workflow/data/runs.sqlite3, found from this file and not from the working directory.
@@ -32,6 +34,7 @@ def create_app(
     config: Config,
     *,
     db_path: Path = DEFAULT_DB_PATH,
+    history_client: HistoryClient | None = None,
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     scheduler: Scheduler | None = None,
     logger: logging.Logger | None = None,
@@ -39,7 +42,12 @@ def create_app(
     logger = logger or logging.getLogger("workflow")
     db_path.parent.mkdir(parents=True, exist_ok=True)
     store = SqliteRunStore(db_path)
-    scheduler = scheduler or TaskScheduler(Runner(store, [], sleep, logger), logger)
+    # The app closes only the HTTP client it creates itself.
+    own_client: HttpHistoryClient | None = None
+    if history_client is None:
+        own_client = history_client = HttpHistoryClient(config.history_url, config.workflow_to_history_token)
+    handlers = [HighPriorityHandler(history_client)]
+    scheduler = scheduler or TaskScheduler(Runner(store, handlers, sleep, logger), logger)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -48,6 +56,8 @@ def create_app(
             scheduler.schedule(run.id)
         yield
         await scheduler.cancel_all()
+        if own_client is not None:
+            await own_client.aclose()
         store.close()
 
     # No generated docs pages are exposed.

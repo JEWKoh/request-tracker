@@ -81,7 +81,7 @@ Branch: `b10-connect-services`
   - Tests: T-3.64 to T-3.79
   - Req: R7.1-R7.20, R13.1 (`history`, `WORKFLOW_TO_HISTORY_TOKEN`)
 
-- [ ] 3.6 The high priority rule calls `history` to assign `on-call`, and handles 409
+- [x] 3.6 The high priority rule calls `history` to assign `on-call`, and handles 409
   - `domain/event.py` adds `AssignedEvent`. `domain/retry.py` adds `classify()` with the table in design 2.7, including the `Retry-After` parsing.
   - `services/history_client.py`: the `HistoryClient` protocol and `HttpHistoryClient` with `base_url=HISTORY_URL`, a 5-second timeout and `follow_redirects=False`. Tests use `httpx.MockTransport`.
   - `services/handlers.py` adds `HighPriorityHandler`. `create_app` builds the runner with `[HighPriorityHandler(...)]` and an `HttpHistoryClient`, unless tests pass their own.

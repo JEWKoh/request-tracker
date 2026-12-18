@@ -3,6 +3,7 @@ import logging
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import replace
 
+from workflow.domain.event import CreatedEvent
 from workflow.domain.retry import MAX_ATTEMPTS, Fail, NoRule, Ok, Outcome, Retry, Succeed, decide
 from workflow.domain.run import Run, transition
 from workflow.repositories.run_store import RunStore
@@ -45,7 +46,7 @@ class Runner:
                 case Retry(wait):
                     await self._sleep(wait)
 
-    async def _attempt(self, event: object) -> Outcome:
+    async def _attempt(self, event: CreatedEvent) -> Outcome:
         applicable = [handler for handler in self._handlers if handler.applies(event)]
         if not applicable:
             return NoRule()

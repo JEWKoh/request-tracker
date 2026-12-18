@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1 and 2 and B9 (#23) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
-- Current: B10 on branch `b10-connect-services`. Task 3.5 is done: `history` accepts the workflow token on `PATCH` only.
-- Next: task 3.6, the high priority rule in `workflow`.
+- Current: B10 on branch `b10-connect-services`. Tasks 3.5 and 3.6 are done: `workflow` assigns high priority requests to `on-call` and starts with `PYTHONPATH=src .venv/bin/python -m workflow`.
+- Next: the README startup steps for `workflow`, then task 3.7, the `history` outbox.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.
