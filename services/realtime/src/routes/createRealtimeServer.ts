@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import type { Duplex } from 'node:stream'
 import { WebSocketServer } from 'ws'
 import type { Logger } from '../config/logger.js'
 import { eventSchema, type Event } from '../domain/eventSchema.js'
@@ -12,6 +13,12 @@ export type RealtimeServerOptions = {
   token: string
   logger: Logger
   broadcaster?: Broadcaster
+}
+
+// Answers a rejected upgrade with a status line and closes the socket.
+function rejectUpgrade(socket: Duplex, status: string): void {
+  socket.on('error', () => socket.destroy())
+  socket.write(`HTTP/1.1 ${status}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, () => socket.destroy())
 }
 
 function parseEvent(req: IncomingMessage, body: string): Event {
@@ -31,7 +38,8 @@ function parseEvent(req: IncomingMessage, body: string): Event {
 export function createRealtimeServer(options: RealtimeServerOptions): Server {
   const { logger } = options
   const broadcaster = options.broadcaster ?? new SetBroadcaster()
-  const wss = new WebSocketServer({ noServer: true })
+  // Clients only listen. A message over 1 KB closes that client's connection.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 })
 
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const { pathname } = new URL(req.url ?? '/', 'http://localhost')
@@ -62,6 +70,10 @@ export function createRealtimeServer(options: RealtimeServerOptions): Server {
   })
 
   server.on('upgrade', (req, socket, head) => {
+    const { pathname } = new URL(req.url ?? '/', 'http://localhost')
+    if (pathname !== '/ws') return rejectUpgrade(socket, '404 Not Found')
+    // The origin must be exactly WEB_ORIGIN. A missing Origin is rejected too.
+    if (req.headers.origin !== options.webOrigin) return rejectUpgrade(socket, '403 Forbidden')
     wss.handleUpgrade(req, socket, head, (ws) => {
       broadcaster.add(ws)
       ws.on('close', () => broadcaster.remove(ws))

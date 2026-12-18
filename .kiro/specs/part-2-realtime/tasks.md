@@ -47,7 +47,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
   - Tests: T-2.9 to T-2.22
   - Req: R3.1-R3.5, R3.6 (token), R3.7-R3.12, R4.1-R4.3, R4.5, R4.6
 
-- [ ] 2.4 WebSocket connections from a disallowed origin are rejected
+- [x] 2.4 WebSocket connections from a disallowed origin are rejected
   - `loadConfig` also requires `WEB_ORIGIN`. On `upgrade`: a path other than `/ws` gets 404, an `Origin` that is missing or not exactly `WEB_ORIGIN` gets 403, and the socket is destroyed. `WebSocketServer` uses `noServer: true` and `maxPayload: 1024`. Client messages are ignored.
   - Add `server.ts`: `loadConfig(process.env)`, listen on `127.0.0.1:3002`, and on a config or `listen` error log the reason and exit with code 1.
   - Verify: `npm run dev -w realtime` listens on `127.0.0.1:3002`. Without `WEB_ORIGIN`, and without the token, it exits with code 1 and the message names the variable only. `curl -i -X POST http://127.0.0.1:3002/publish` returns 401.
