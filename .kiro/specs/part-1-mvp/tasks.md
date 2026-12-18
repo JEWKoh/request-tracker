@@ -117,7 +117,7 @@ Branch: `b4-list-create-edit`
   - Tests: T-1.62-T-1.67, F-1.5, F-1.6, F-1.7
   - Req: R10.13, R12.1-R12.4, R16.1, R16.4
 
-- [ ] 1.13 Edit a request, with an optimistic update and rollback on failure, and Save disabled when nothing has changed
+- [x] 1.13 Edit a request, with an optimistic update and rollback on failure, and Save disabled when nothing has changed
   - Add `updateRequest` to `TrackerClient` and `HttpClient`, the engine's update operation, the contract cases for `updateRequest`, `useUpdateRequest` (optimistic) and `EditRequestForm`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.68-T-1.73, F-1.8, F-1.9, F-1.10

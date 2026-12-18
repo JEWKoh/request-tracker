@@ -4,3 +4,5 @@ export { TrackerClientProvider, useTrackerClient } from './api/TrackerClientProv
 export type { TrackerClient } from './api/TrackerClient'
 export { RequestList } from './components/RequestList'
 export { CreateRequestForm } from './components/CreateRequestForm'
+export { EditRequestForm } from './components/EditRequestForm'
+export { useRequests } from './hooks/useRequests'

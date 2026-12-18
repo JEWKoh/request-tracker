@@ -10,7 +10,12 @@ export const titleSchema = z
   .trim()
   .min(1, 'Title is required.')
   .max(200, 'Title must be 200 characters or fewer.')
-export const assigneeSchema = z.string().trim().min(1).max(50).nullable()
+export const assigneeSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(50, 'Assignee must be 50 characters or fewer.')
+  .nullable()
 
 export const requestSchema = z.strictObject({
   id: z.uuid(),
@@ -64,7 +69,20 @@ export const createRequestInputSchema = z.strictObject({
   actor: userActorSchema,
 })
 
+export const updateRequestInputSchema = z.strictObject({
+  actor: userActorSchema,
+  changes: z
+    .strictObject({
+      title: titleSchema.optional(),
+      priority: prioritySchema.optional(),
+      status: statusSchema.optional(),
+      assignee: assigneeSchema.optional(),
+    })
+    .refine((changes) => Object.keys(changes).length > 0),
+})
+
 export type Request = z.infer<typeof requestSchema>
 export type Event = z.infer<typeof eventSchema>
 export type ListRequestsResponse = z.infer<typeof listRequestsResponseSchema>
 export type CreateRequestInput = z.infer<typeof createRequestInputSchema>
+export type UpdateRequestInput = z.infer<typeof updateRequestInputSchema>

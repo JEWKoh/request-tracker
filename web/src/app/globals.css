@@ -136,3 +136,15 @@ main {
   border-color: var(--border);
   cursor: not-allowed;
 }
+
+.layout {
+  display: grid;
+  gap: 1.5rem;
+}
+
+@media (min-width: 50rem) {
+  .layout {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}

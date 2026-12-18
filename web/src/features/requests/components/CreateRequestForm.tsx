@@ -7,12 +7,7 @@ import { Select } from '../../../shared/ui/Select'
 import { prioritySchema, titleSchema, type Request } from '../api/schemas'
 import { errorMessage } from '../api/TrackerClient'
 import { useCreateRequest } from '../hooks/useCreateRequest'
-
-const priorityOptions = [
-  { value: 'low', label: 'Low' },
-  { value: 'normal', label: 'Normal' },
-  { value: 'high', label: 'High' },
-]
+import { priorityOptions } from './options'
 
 export function CreateRequestForm() {
   const [title, setTitle] = useState('')

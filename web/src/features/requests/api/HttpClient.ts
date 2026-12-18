@@ -6,6 +6,7 @@ import {
   type CreateRequestInput,
   type Event,
   type ListRequestsResponse,
+  type UpdateRequestInput,
 } from './schemas'
 import { GENERIC_ERROR_MESSAGE, TrackerError, type TrackerClient } from './TrackerClient'
 
@@ -36,6 +37,14 @@ export class HttpClient implements TrackerClient {
   createRequest(input: CreateRequestInput): Promise<Event> {
     return this.send('/requests', eventSchema, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+  }
+
+  updateRequest(id: string, input: UpdateRequestInput): Promise<Event> {
+    return this.send(`/requests/${encodeURIComponent(id)}`, eventSchema, {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
     })

@@ -1,4 +1,5 @@
-import { createRequestInputSchema, type Event, type ListRequestsResponse } from '../schemas'
+import { z } from 'zod'
+import { createRequestInputSchema, updateRequestInputSchema, type Event, type ListRequestsResponse } from '../schemas'
 import { reduce } from './reducer'
 
 // An in-memory copy of the Part 1 history behavior. The test fake and DemoClient use it.
@@ -10,6 +11,7 @@ export type Outcome<T> = { ok: true; value: T } | { ok: false; error: EngineErro
 export type Engine = {
   list(): ListRequestsResponse
   create(input: unknown): Outcome<Event>
+  update(id: string, input: unknown): Outcome<Event>
 }
 
 export type EngineOptions = {
@@ -21,6 +23,11 @@ export type EngineOptions = {
 const invalidRequest: Outcome<never> = {
   ok: false,
   error: { status: 400, code: 'invalid_request', message: 'The request is invalid.' },
+}
+
+const notFound: Outcome<never> = {
+  ok: false,
+  error: { status: 404, code: 'not_found', message: 'Request not found.' },
 }
 
 export function createEngine(options: EngineOptions = {}): Engine {
@@ -43,6 +50,28 @@ export function createEngine(options: EngineOptions = {}): Engine {
         actor,
         at: now().toISOString(),
         changes: { title, priority: priority ?? 'normal', status: 'open', assignee: null },
+      }
+      events.push(event)
+      return { ok: true, value: event }
+    },
+
+    // Checks run in history's order: validation (400), lookup (404), then the no-op check (400).
+    update(id, input) {
+      const parsed = updateRequestInputSchema.safeParse(input)
+      if (!z.uuid().safeParse(id).success || !parsed.success) return invalidRequest
+      const current = reduce(events).find((request) => request.id === id)
+      if (!current) return notFound
+      const { actor, changes } = parsed.data
+      const isNoOp = Object.entries(changes).every(([field, value]) => current[field as keyof typeof current] === value)
+      if (isNoOp) return invalidRequest
+      const event: Event = {
+        id: newId(),
+        seq: (events.at(-1)?.seq ?? 0) + 1,
+        requestId: id,
+        type: 'request.updated',
+        actor,
+        at: now().toISOString(),
+        changes,
       }
       events.push(event)
       return { ok: true, value: event }
