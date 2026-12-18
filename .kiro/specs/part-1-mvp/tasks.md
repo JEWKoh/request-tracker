@@ -42,7 +42,7 @@ Branch: `b1-setup`
 
 Branch: `b2-event-model`. All code is in `services/history/src/domain/` and is pure.
 
-- [ ] 1.3 The reducer returns no requests for an empty log
+- [x] 1.3 The reducer returns no requests for an empty log
   - Domain types copied from `SPEC.md` section 5. `reduce(events)` returns `Request[]`.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-1.2

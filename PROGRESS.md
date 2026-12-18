@@ -1,6 +1,6 @@
 # Progress
 
-- Last completed task: 1.2 (history TypeScript strict and Vitest). B1 is complete.
-- Current batch: B1 (Setup), branch `b1-setup`, pull request open
-- Next: B2 (Event model and undo), only after the B1 pull request is merged and the user asks
+- Last completed task: 1.3 (reducer returns no requests for an empty log)
+- Current batch: B2 (Event model and undo), branch `b2-event-model`
+- Next: 1.4 (reducer applies `request.created`)
 - Open problems: none
