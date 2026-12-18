@@ -73,16 +73,16 @@ Branch: `b2-event-model`. All code is in `services/history/src/domain/` and is p
 
 Branch: `b3-history-api`
 
-- [ ] 1.8 Persist events to JSONL so that state is identical after a restart
+- [x] 1.8 Persist events to JSONL so that state is identical after a restart
   - `EventReader` and `EventWriter` interfaces, and `JsonlEventStore` in `repositories/`, with the truncated-line and corrupt-line rules from design 2.3.
   - The loader rejects a log where an event refers to a request that has no `request.created` event.
   - `TrackerService` in `services/`, with writes serialised through `runExclusive` and an injected clock and id generator.
   - `createApp` in `routes/`, with only the routes these tests need. Task 1.9 adds the rest.
   - Commits: `test(history)`, `feat(history)`
-  - Tests: T-1.16, T-1.17, T-1.18, T-1.19, T-1.20, T-1.21, T-1.22
+  - Tests: T-1.16, T-1.17, T-1.18, T-1.19, T-1.20, T-1.21, T-1.22, T-1.103, T-1.104, T-1.105, T-1.106, T-1.107
   - Req: R2.6, R2.7, R4.1-R4.8
 
-- [ ] 1.9 Build all Part 1 endpoints in `SPEC.md` section 5
+- [x] 1.9 Build all Part 1 endpoints in `SPEC.md` section 5
   - Covers the routes, strict schemas (400), 404 and 409, `GET /requests` on an empty log, and the `PATCH` `Authorization` rejection.
   - Covers the `ApiError` error handler, and 404 `not_found` for unmatched routes and unsupported methods.
   - Adds `server.ts`, which listens on `127.0.0.1:3001`.
@@ -90,7 +90,7 @@ Branch: `b3-history-api`
   - Tests: T-1.23-T-1.44, T-1.95
   - Req: R3.7, R5.1-R5.11, R6.1, R6.2, R6.8, R7.2-R7.6
 
-- [ ] 1.10 Add validation, the actor allowlist, helmet, CORS and rate limiting, with a test for each rejection
+- [x] 1.10 Add validation, the actor allowlist, helmet, CORS and rate limiting, with a test for each rejection
   - Unknown fields, the 10 KB limit, the actor allowlist, CORS limited to `WEB_ORIGIN`, rate limiting injected through `createApp`, and helmet headers.
   - The full check order from design 2.3, 500 `internal_error`, and `loadConfig` refusing to start without `WEB_ORIGIN`.
   - Commits: `test(history)`, `feat(history)`
