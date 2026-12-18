@@ -1,10 +1,10 @@
 # request-tracker
 
-An internal request tracker with change history and undo, built with Next.js, TypeScript and Node using spec-driven development and TDD. Part 1 (the MVP) is built. Later parts are planned and not started.
+An internal request tracker with change history and undo, built with Next.js, TypeScript and Node using spec-driven development and TDD. Part 1 (the MVP) and Part 2 (live updates) are built. Later parts are planned and not started.
 
 **Demo:** https://jewkoh.github.io/request-tracker/
 
-The demo runs entirely in your browser. There is no server behind it, and your requests are saved in your browser's `localStorage` only. Clearing site data removes them.
+The demo runs entirely in your browser. There is no server behind it, and your requests are saved in your browser's `localStorage` only. Clearing site data removes them. Tabs of the demo in the same browser show each other's changes without a refresh.
 
 ## What is built
 
@@ -15,6 +15,14 @@ Part 1 is a tracker you can use on its own:
 - See each request's history: who changed what, and when.
 - Undo the last change to a request. Repeated undos step back through earlier changes.
 - Switch between "Viewing as: Alice" and "Viewing as: Bob". This sets who is recorded for your changes, and it resets on refresh.
+
+Part 2 adds live updates:
+
+- A change made in one window appears in another without a refresh. `history` sends each saved event to `realtime`, which pushes it to every open window over a WebSocket. A window applies an event only if it is the next one it expects. If it missed one, or has just reconnected, it fetches the current state from `history` instead.
+- If the connection to `realtime` drops, the window tries to reconnect, waiting longer after each failed attempt, and fetches the current state once it is back.
+- `realtime` accepts events only from `history`, which proves who it is with a shared token, and WebSocket connections only from the origin in `WEB_ORIGIN`. Browsers can listen but cannot send anything through it.
+- A screen reader announces an applied live change politely, for example "Bob updated a request." It names the person and never reads out the request title.
+- In demo mode, tabs of the demo in one browser sync through a `BroadcastChannel`, and a tab no longer overwrites changes that another tab saved.
 
 It has these packages:
 
@@ -76,7 +84,6 @@ Every build of `web` is a static export. A GitHub Actions workflow (`.github/wor
 
 These are not built yet. The full plan is in [`SPEC.md`](SPEC.md).
 
-- **Part 2, realtime:** a `realtime` service so that a change in one window appears in another without a refresh.
 - **Part 3, automation:** a `workflow` service (Python, FastAPI) that assigns new high priority requests to `on-call`.
 - **Part 4, hardening:** integration tests, end-to-end tests and a status bar showing each service up or down.
 - **Part 5, optional:** draft branches with conflict resolution.
@@ -88,7 +95,10 @@ These are not built yet. The full plan is in [`SPEC.md`](SPEC.md).
 - Both are required before any real deployment. Do not expose `history` to a network you do not control.
 - **Demo mode gives no security guarantees.** It runs in the browser, and its data can be read and changed by anyone using that browser.
 - Demo data belongs to one browser. It is not shared between browsers or devices. If the browser refuses to save, the demo keeps working in memory, shows a notice, and loses the changes on refresh.
-- Changes made in one window do not appear in another until you refresh.
+- Live updates are best effort. `realtime` stores nothing and does not replay events. A window that missed an event fetches the current state from `history`, which is the source of truth.
+- `realtime` has no rate limit. Its token check and body size limit are the only protection on `POST /publish`.
+- If two live updates in a row have the same text, such as two updates by Bob, some screen readers announce it only once.
+- Demo tabs share `localStorage`, and browsers do not lock it. Two tabs saving in the same few milliseconds can still lose one change.
 - There are no filters, search or sorting.
 - Accessibility was considered (keyboard use, labelled inputs, text as well as colour, a layout that fits 375 px), but it has not been audited. This project does not claim WCAG compliance.
 
