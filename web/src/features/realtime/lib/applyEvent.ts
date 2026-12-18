@@ -1,4 +1,4 @@
-import type { Event, ListRequestsResponse } from '../../requests/api/schemas'
+import type { Event, ListRequestsResponse } from '../../requests'
 
 // Applies one event to the cached request list, as the history reducer would.
 // It returns null when the event does not fit the list, and the caller refetches instead.

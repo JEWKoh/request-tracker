@@ -1,4 +1,4 @@
-import { eventSchema, type Event } from '../../requests/api/schemas'
+import { eventSchema, type Event } from '../../requests'
 
 export type LiveMessageResult =
   | { kind: 'invalid' }

@@ -1,4 +1,4 @@
-import type { Event } from '../../requests/api/schemas'
+import type { Event } from '../../requests'
 
 // The text a screen reader hears for an applied live event. It names the actor and never
 // includes a title or any other text a user typed.

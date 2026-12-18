@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ListRequestsResponse } from '../../requests/api/schemas'
+import type { ListRequestsResponse } from '../../requests'
 import { created, REQUEST_A, REQUEST_B, undone, updated } from '../../requests/testing'
 import { applyEvent } from './applyEvent'
 
