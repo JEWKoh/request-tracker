@@ -114,12 +114,12 @@ Middleware order, which gives the check order in R6.5:
 | 1 | `helmet()` | none, sets headers (R8.1) |
 | 2 | `cors({ origin: webOrigin })` | no CORS headers for other origins, never `*` (R8.2) |
 | 3 | `express-rate-limit` on `POST` and `PATCH` only, keyed by IP | 429 `rate_limited` (R6.4) |
-| 4 | `express.json({ limit: '10kb' })` | 413 `payload_too_large`, 400 `invalid_request` for malformed JSON (R6.2, R6.3) |
-| 5 | `PATCH` only: reject any `Authorization` header | 401 `unauthorized` (R5.10). See open question 2 |
+| 4 | `PATCH` only: reject any `Authorization` header. Runs before `express.json`, so the body is not read | 401 `unauthorized` (R5.10) |
+| 5 | `express.json({ limit: '10kb' })` | 413 `payload_too_large`, 400 `invalid_request` for malformed JSON (R6.2, R6.3) |
 | 6 | zod: path `:id` is a UUID, body matches a strict schema | 400 `invalid_request` (R7.1) |
 | 7 | `TrackerService` call | 404 `not_found`, 400 `invalid_request` for a no-op, 409 `nothing_to_undo` |
-| 8 | unmatched route | 404 `not_found`. See open question 3 |
-| 9 | error handler | maps errors to `ApiError`, see 2.6 |
+| 8 | unmatched route or unsupported method | 404 `not_found` (R6.8) |
+| 9 | error handler | maps errors to `ApiError`, and anything unexpected to 500 `internal_error` (R6.7), see 2.6 |
 
 Body schemas (strict, unknown keys rejected):
 
@@ -191,7 +191,7 @@ Why the engine backs the fake: the contract cases need state, for example "two u
 - `CreateRequestForm`: a labelled title `Input` and a priority `Select` defaulting to "Normal". It validates on submit with the shared schema. Field errors are linked through `aria-describedby` with `aria-invalid`. The form-level error is a `<p role="alert">`. It is cleared after a successful create (R12).
 - `EditRequestForm`: keyed by request id, with the draft in `useState` initialised from the request. It has title, priority, status and assignee fields; an empty assignee means `null`. It sends only fields whose trimmed value differs from the current request. Save is disabled while nothing differs (R13.1, R13.2).
 - `ViewingAsSelect`: a labelled `<select>` "Viewing as" with options `Alice` and `Bob`, bound to `useUiStore` (R16.2).
-- `DemoBanner`: shown when `NEXT_PUBLIC_DEMO === 'true'`. Its text is "Demo mode: services are simulated in your browser". When the `DemoClient` reset the stored data on load, it also shows "Saved demo data was invalid and has been reset" in a `role="status"` element (R18.2, R18.8).
+- `DemoBanner`: shown when `NEXT_PUBLIC_DEMO === 'true'`. Its text is "Demo mode: services are simulated in your browser". When the `DemoClient` reset the stored data on load, it also shows "Saved demo data was invalid and has been reset" in a `role="status"` element (R18.2, R18.8). After the first failed save, it shows "Changes can't be saved in this browser and will be lost on refresh." in a `role="status"` element (R18.11).
 
 **features/history/**
 - `useEvents(requestId)`: `useQuery(['events', requestId])`, enabled only when a request is selected.
@@ -210,7 +210,8 @@ Why the engine backs the fake: the contract cases need state, for example "two u
   - If storage is unavailable (`localStorage` access throws or is undefined), the client starts empty and keeps data in memory only, with no message (R18.9).
   - If the key is missing, the client starts empty.
   - Otherwise it parses the JSON, validates it as `Event[]` with the strict schema, and checks that `seq` runs 1, 2, 3 and so on with no gaps. Any failure removes every key with the demo prefix (and no other keys), starts empty and sets `resetOnLoad = true` (R18.6, R18.8).
-- **Operations.** Each call runs the engine, then saves the full event array. Errors are thrown as `TrackerError('api')` with the same status, code and message as `history` (R18.4). See open question 4 for a failed save.
+- **Operations.** Each call runs the engine, then saves the full event array. Errors are thrown as `TrackerError('api')` with the same status, code and message as `history` (R18.4).
+- **Failed save.** If saving throws after load, the operation still succeeds and the data stays in memory until the page is refreshed. `DemoClient` notifies listeners registered with `onSaveFailed(listener)` on the first failure only, so the notice appears once per session (R18.11). Like `resetOnLoad`, this is not part of `TrackerClient`.
 - **Reset notice.** `resetOnLoad` is a property of `DemoClient`, not of `TrackerClient`, so the interface stays as `SPEC.md` defines it. `createTrackerClient` returns it with the client, and `DemoBanner` reads it.
 - **Deploy (task 1.18).** `.github/workflows/pages.yml` runs on push to `main`. A build job checks out the repo, sets up Node 24, runs `npm ci`, builds `web` with `NEXT_PUBLIC_DEMO=true` and uploads `web/out` with `actions/upload-pages-artifact`. A deploy job then runs `actions/deploy-pages`. Permissions are `contents: read`, `pages: write` and `id-token: write` (R19.3, R19.4).
 
@@ -222,11 +223,12 @@ Why the engine backs the fake: the contract cases need state, for example "two u
 |---|---|---|---|
 | zod failure, malformed JSON, no-op edit | 400 | `invalid_request` | "The request is invalid." |
 | `Authorization` header on `PATCH` | 401 | `unauthorized` | "Unauthorized." |
-| `NotFoundError`, unmatched route | 404 | `not_found` | "Request not found." |
+| `NotFoundError` | 404 | `not_found` | "Request not found." |
+| unmatched route or unsupported method | 404 | `not_found` | "Not found." The requested path is never included |
 | `NothingToUndoError` | 409 | `nothing_to_undo` | "There is nothing to undo." |
 | body over 10 KB | 413 | `payload_too_large` | "The request body is too large." |
 | rate limit | 429 | `rate_limited` | "Too many changes. Try again in a minute." |
-| anything else | 500 | see open question 1 | "Something went wrong." |
+| anything else | 500 | `internal_error` | "Something went wrong." No stack trace, file path or error text |
 
 Unexpected errors are logged with their stack on the server only. Request bodies are never logged.
 
@@ -304,6 +306,7 @@ These describe what the user experiences. Rows with a task are covered by compon
 | F-1.17 | Demo banner | The app is built in demo mode | I open it | I see "Demo mode: services are simulated in your browser" | 1.17 |
 | F-1.18 | Demo data survives refresh | I created and edited requests in demo mode | I refresh | The same requests and history are shown | 1.17 |
 | F-1.19 | Invalid demo data | The saved demo data is invalid | I open the demo | I see "Saved demo data was invalid and has been reset" and an empty list | 1.17 |
+| F-1.24 | Demo can't save | The browser refuses to save demo data after the page has loaded | I create and edit requests | The changes appear, and I see "Changes can't be saved in this browser and will be lost on refresh." once | 1.17 |
 | F-1.20 | Keyboard only | I use only the keyboard | I create, edit and undo | Every step works, and focus is always visible | 1.15 |
 | F-1.21 | Live link works | The demo is deployed | I create, edit and undo on the live link | Each action works | User check |
 | F-1.22 | Live link on a phone | A phone, or a 375 px wide window | I use the live link | Everything can be read and used | User check |
@@ -359,14 +362,16 @@ Levels: Unit (one module), API (`history` over HTTP with `supertest`), Component
 | T-1.42 | API | history errors | Malformed JSON body | 400 `invalid_request` as `ApiError` JSON | 1.9 |
 | T-1.43 | API | history check order | Invalid body to an unknown id | 400, not 404 | 1.9 |
 | T-1.44 | API | history errors | Unmatched route | 404 `not_found` as `ApiError` | 1.9 |
+| T-1.95 | API | history errors | Unsupported method (`DELETE /requests/:id`, `PUT /requests`), and an unmatched route with a distinctive path | 404 `not_found` as `ApiError`, and the message does not contain the requested path | 1.9 |
 | T-1.45 | API | history validation | Unknown field in each write body and in `changes` | 400 `invalid_request` | 1.10 |
 | T-1.46 | API | history validation | Body over 10 KB | 413 `payload_too_large` | 1.10 |
 | T-1.47 | API | actor allowlist | `actor` is `workflow`, `Carol` or missing | 400 `invalid_request` on each write | 1.10 |
 | T-1.48 | API | CORS | `Origin` = `WEB_ORIGIN`, then another origin | Allow-origin header equals `WEB_ORIGIN`, then is absent. Never `*` | 1.10 |
 | T-1.49 | API | rate limit | Limit 2, then three writes | Third write 429 `rate_limited`. `GET` requests are not counted | 1.10 |
 | T-1.50 | API | check order | Over the limit with an invalid body | 429, not 400 | 1.10 |
+| T-1.96 | API | check order | `PATCH` with an `Authorization` header and a body over 10 KB; `PATCH` with an `Authorization` header over the rate limit; a body over 10 KB that is also invalid | 401, not 413; 429, not 401; 413, not 400 | 1.10 |
 | T-1.51 | API | helmet | Any response | Has `X-Content-Type-Options: nosniff` and `Content-Security-Policy` | 1.10 |
-| T-1.52 | API | history errors | Store throws an unexpected error | 500 `ApiError` with no stack trace or file path in the body | 1.10 |
+| T-1.52 | API | history errors | Store throws an unexpected error | 500 `internal_error` with the generic message and no stack trace, file path or error text in the body. The injected logger receives the real error | 1.10 |
 | T-1.53 | Unit | loadConfig | `WEB_ORIGIN` missing or empty | Throws | 1.10 |
 | T-1.54 | Contract | TrackerClient `listRequests` | Empty | `{ requests: [], lastSeq: 0 }` | 1.11 |
 | T-1.55 | Unit | HttpClient | 2xx body fails the schema | Throws `invalid_response` with the generic message | 1.11 |
@@ -408,13 +413,6 @@ Levels: Unit (one module), API (`history` over HTTP with `supertest`), Component
 | T-1.91 | Unit | DemoClient | Stored `seq` values 1, 2, 4 | Reset as in T-1.90 | 1.17 |
 | T-1.92 | Unit | DemoClient | Storage access throws | Starts empty, `resetOnLoad` false, and operations still work | 1.17 |
 | T-1.93 | Component | DemoBanner | Demo mode, with and without a reset | Banner text shown. The reset message is shown only after a reset | 1.17 |
+| T-1.97 | Unit | DemoClient | Storage loads, then every save throws | Operations succeed and later reads return the new data. `onSaveFailed` listeners are called once, after the first failure only | 1.17 |
+| T-1.98 | Component | DemoBanner | Two saves fail | "Changes can't be saved in this browser and will be lost on refresh." is shown once | 1.17 |
 | T-1.94 | Unit | createTrackerClient | `NEXT_PUBLIC_DEMO` is `true`, then unset | Returns `DemoClient`, then `HttpClient` | 1.17 |
-
-## 5. Open questions
-
-`SPEC.md` does not define these. Each may need a `SPEC.md` change before building, as section 1 requires.
-
-1. **500 error code.** Every non-2xx response must be an `ApiError`, but the code table has no row for an unexpected server error. Proposed: 500 `internal_error`, "Something went wrong."
-2. **Where the `Authorization` check sits in the check order.** `SPEC.md` gives the order as rate limit and body size, validation, lookup, state, but does not place the 401. Proposed: after rate limit and body size, before validation, as in 2.3.
-3. **Unmatched routes.** The code table defines `not_found` as "Unknown request id". Proposed: also use 404 `not_found` for any unmatched route.
-4. **Demo save fails.** `SPEC.md` covers storage being unavailable at load, but not a failed save later, for example when storage is full. Proposed: the operation still succeeds in memory, so the data is kept until the page is refreshed, and no message is shown.

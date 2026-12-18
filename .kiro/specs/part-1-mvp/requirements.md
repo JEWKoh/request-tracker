@@ -126,8 +126,10 @@ Source: tasks 1.9, 1.10; sections 5 (error table), 7.
 2. IF a body is malformed JSON, has unknown fields or wrong types, has empty or no-op `changes`, or the `:id` is not a UUID, THEN THE `history` service SHALL return 400 `invalid_request`.
 3. IF a body is larger than 10 KB, THEN THE `history` service SHALL return 413 `payload_too_large`.
 4. IF a client exceeds the write rate limit, THEN THE `history` service SHALL return 429 `rate_limited`.
-5. THE `history` service SHALL check in this order: rate limit and body size, then body and path validation (400), then lookup (404), then state (409).
+5. THE `history` service SHALL check in this order: rate limit (429), `Authorization` header on `PATCH` (401), body size (413), body validation (400), lookup (404), state check (409). The 401 SHALL be checked before the body is read. This order SHALL have a test.
 6. THE `history` service SHALL not include stack traces, file paths or secrets in any response, and SHALL not log secrets.
+7. IF an unexpected error occurs, THEN THE `history` service SHALL return 500 `internal_error` with a generic message and no stack trace, file path or error text in the body, and SHALL log the real error on the server only. This case SHALL have a test.
+8. IF a request matches no route, or uses a method a route does not support, THEN THE `history` service SHALL return 404 `not_found` as an `ApiError`, with a message that does not repeat the requested path. This case SHALL have a test.
 
 ### Requirement 7: Input validation and edit rules
 
@@ -308,6 +310,8 @@ Source: task 1.17; sections 3, 4, 5 (Invalid demo data), 9.
 8. IF data read from `localStorage` fails validation, including a `seq` sequence that is not contiguous, THEN THE `DemoClient` SHALL clear all of the demo's keys, start empty and show "Saved demo data was invalid and has been reset".
 9. IF `localStorage` is unavailable, THEN THE `DemoClient` SHALL start empty.
 10. THE reset in criterion 8 SHALL have a test.
+11. IF saving to `localStorage` fails after load, THEN THE `DemoClient` SHALL keep the change in memory, and THE `web` app SHALL show the notice "Changes can't be saved in this browser and will be lost on refresh." once per session.
+12. THE notice in criterion 11 SHALL have a test.
 
 ### Requirement 19: Static export and public demo
 
