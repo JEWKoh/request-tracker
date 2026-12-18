@@ -127,20 +127,20 @@ Branch: `b4-list-create-edit`
 
 Branch: `b5-history-undo-ui`
 
-- [ ] 1.14 History panel showing who changed what, and when
+- [x] 1.14 History panel showing who changed what, and when
   - Add `listEvents` to `TrackerClient` and `HttpClient`, the engine's event listing, the contract cases for `listEvents`, `useEvents`, `formatChanges` and `HistoryPanel`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.75-T-1.79, F-1.11
   - Req: R14.1-R14.4
 
-- [ ] 1.15 Undo button, disabled when there is nothing to undo
+- [x] 1.15 Undo button, disabled when there is nothing to undo
   - Add `undo` to `TrackerClient` and `HttpClient`, the engine's undo (the `web` copy of `buildUndo`), the contract cases for `undo`, `canUndo`, `useUndo` and `UndoButton`.
   - Add the keyboard-only test of create, edit and undo (T-1.74), now that all three exist.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.74, T-1.80-T-1.85, F-1.1, F-1.12, F-1.13, F-1.14, F-1.20
   - Req: R10.13, R15.1-R15.5, R21.3
 
-- [ ] 1.16 "Viewing as: Alice / Bob" dropdown that sets `actor`
+- [x] 1.16 "Viewing as: Alice / Bob" dropdown that sets `actor`
   - Add `ViewingAsSelect`, bound to `useUiStore`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.86, T-1.87, F-1.15, F-1.16

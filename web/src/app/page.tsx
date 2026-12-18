@@ -1,6 +1,8 @@
 'use client'
 
-import { CreateRequestForm, EditRequestForm, RequestList, useRequests } from '../features/requests'
+import { Fragment } from 'react'
+import { CreateRequestForm, EditRequestForm, RequestList, useRequests, ViewingAsSelect } from '../features/requests'
+import { HistoryPanel, UndoButton } from '../features/history'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
 export default function Page() {
@@ -11,7 +13,10 @@ export default function Page() {
 
   return (
     <main>
-      <h1>Request Tracker</h1>
+      <header>
+        <h1>Request Tracker</h1>
+        <ViewingAsSelect />
+      </header>
       <div className="layout">
         <div>
           <CreateRequestForm />
@@ -20,7 +25,15 @@ export default function Page() {
             <RequestList />
           </section>
         </div>
-        <div>{selected && <EditRequestForm key={selected.id} request={selected} />}</div>
+        <div>
+          {selected && (
+            <Fragment key={selected.id}>
+              <EditRequestForm request={selected} />
+              <UndoButton requestId={selected.id} />
+              <HistoryPanel requestId={selected.id} />
+            </Fragment>
+          )}
+        </div>
       </div>
     </main>
   )

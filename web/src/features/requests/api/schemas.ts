@@ -51,6 +51,8 @@ export const eventSchema = z.discriminatedUnion('type', [
   }),
 ])
 
+export const eventListSchema = z.array(eventSchema)
+
 export const listRequestsResponseSchema = z.strictObject({
   requests: z.array(requestSchema),
   lastSeq: z.int().nonnegative(),
@@ -81,8 +83,11 @@ export const updateRequestInputSchema = z.strictObject({
     .refine((changes) => Object.keys(changes).length > 0),
 })
 
+export const undoInputSchema = z.strictObject({ actor: userActorSchema })
+
 export type Request = z.infer<typeof requestSchema>
 export type Event = z.infer<typeof eventSchema>
 export type ListRequestsResponse = z.infer<typeof listRequestsResponseSchema>
 export type CreateRequestInput = z.infer<typeof createRequestInputSchema>
 export type UpdateRequestInput = z.infer<typeof updateRequestInputSchema>
+export type UndoInput = z.infer<typeof undoInputSchema>

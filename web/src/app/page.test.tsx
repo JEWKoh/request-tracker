@@ -1,7 +1,10 @@
-import { screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../features/requests/api/engine/engine'
+import { useUiStore } from '../shared/hooks/useUiStore'
 import { HttpClient } from '../features/requests/api/HttpClient'
 import { TrackerError } from '../features/requests/api/TrackerClient'
 import { created, REQUEST_A, REQUEST_B, updated } from '../features/requests/testing/events'
@@ -97,7 +100,8 @@ describe('Page', () => {
     renderWithProviders(<Page />, client)
     await user.click(await screen.findByRole('button', { name: /Fix login/ }))
     const form = await screen.findByRole('form', { name: 'Edit request' })
-    return { user, form, list: screen.getByRole('list') }
+    const list = within(screen.getByRole('region', { name: 'Requests' })).getByRole('list')
+    return { user, form, list }
   }
 
   function clientWithOneRequest() {
@@ -142,5 +146,168 @@ describe('Page', () => {
     const { form } = await renderWithSelectedRequest(clientWithOneRequest())
 
     expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  async function selectRequest(client: HttpClient, name: RegExp) {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, client)
+    await user.click(await screen.findByRole('button', { name }))
+    const undo = await screen.findByRole('button', { name: 'Undo last change' })
+    const panel = await screen.findByRole('region', { name: 'History' })
+    await within(panel).findAllByRole('listitem')
+    return { user, undo, list: within(screen.getByRole('region', { name: 'Requests' })).getByRole('list') }
+  }
+
+  it('F-1.1 puts the previous priority back when Undo is clicked after a change to high', async () => {
+    const engine = createEngine({
+      events: [created(1, REQUEST_A, 'Fix login'), updated(2, REQUEST_A, { priority: 'high' })],
+    })
+    const { user, undo, list } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
+    expect(within(list).getByText('High')).toBeInTheDocument()
+
+    await user.click(undo)
+
+    expect(await within(list).findByText('Normal')).toBeInTheDocument()
+    expect(within(list).queryByText('High')).not.toBeInTheDocument()
+  })
+
+  it('F-1.12 disables Undo for a request that has only been created', async () => {
+    const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+    const { undo } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
+
+    expect(undo).toBeDisabled()
+  })
+
+  it('F-1.13 reverses two edits, most recent first, when Undo is clicked twice', async () => {
+    const engine = createEngine({
+      events: [
+        created(1, REQUEST_A, 'Fix login'),
+        updated(2, REQUEST_A, { priority: 'high' }),
+        updated(3, REQUEST_A, { status: 'done' }),
+      ],
+    })
+    const { user, undo, list } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
+
+    await user.click(undo)
+    await waitFor(() => expect(within(list).getByText('Open')).toBeInTheDocument())
+    expect(within(list).getByText('High')).toBeInTheDocument()
+
+    await user.click(undo)
+    await waitFor(() => expect(within(list).getByText('Normal')).toBeInTheDocument())
+    expect(within(list).getByText('Open')).toBeInTheDocument()
+  })
+
+  it('F-1.14 shows "There is nothing to undo." when another user already undid the last change', async () => {
+    const engine = createEngine({
+      events: [created(1, REQUEST_A, 'Fix login'), updated(2, REQUEST_A, { priority: 'high' })],
+    })
+    const fetchFn = fakeHistoryFetch(engine)
+    const { user, undo } = await selectRequest(new HttpClient('http://history.test', fetchFn), /Fix login/)
+    // Another user's page undoes the change. This page has not refreshed.
+    await new HttpClient('http://history.test', fetchFn).undo(REQUEST_A, { actor: 'Bob' })
+    expect(undo).toBeEnabled()
+
+    await user.click(undo)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is nothing to undo.')
+  })
+
+  it('T-1.74 creates, selects, edits and undoes using only Tab, Enter and Space', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
+    await screen.findByText('No requests yet.')
+
+    // Tabs forward until the element is focused, so each control must be reachable by keyboard.
+    async function tabTo(find: () => HTMLElement) {
+      const target = find()
+      for (let presses = 0; presses < 30 && document.activeElement !== target; presses++) await user.tab()
+      expect(target).toHaveFocus()
+    }
+
+    await tabTo(() => screen.getByLabelText('Title'))
+    await user.keyboard('Fix login')
+    await tabTo(() => screen.getByRole('button', { name: 'Create request' }))
+    await user.keyboard('{Enter}')
+
+    const row = await screen.findByRole('button', { name: /Fix login/ })
+    await tabTo(() => row)
+    await user.keyboard(' ')
+    expect(row).toHaveAttribute('aria-pressed', 'true')
+
+    const form = await screen.findByRole('form', { name: 'Edit request' })
+    await tabTo(() => within(form).getByLabelText('Title'))
+    await user.keyboard('{Control>}a{/Control}Fix login again')
+    await tabTo(() => within(form).getByRole('button', { name: 'Save' }))
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('button', { name: /Fix login again/ })).toBeInTheDocument()
+
+    const undo = screen.getByRole('button', { name: 'Undo last change' })
+    await waitFor(() => expect(undo).toBeEnabled())
+    await tabTo(() => undo)
+    await user.keyboard(' ')
+
+    expect(await screen.findByRole('button', { name: /^Fix login(?! again)/ })).toBeInTheDocument()
+  })
+
+  it('F-1.15 shows an edit made after choosing Bob in the history panel as made by Bob', async () => {
+    const client = clientWithOneRequest()
+    const { user, form } = await renderWithSelectedRequest(client)
+
+    await user.selectOptions(screen.getByLabelText('Viewing as'), 'Bob')
+    await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    const panel = screen.getByRole('region', { name: 'History' })
+    await waitFor(() => expect(within(panel).getAllByRole('listitem')).toHaveLength(2))
+    const items = within(panel).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Alice')
+    expect(items[1]).toHaveTextContent('Bob')
+    expect(items[1]).toHaveTextContent('priority: High')
+  })
+
+  it('F-1.16 shows Alice in "Viewing as" again after a refresh, because nothing was saved', async () => {
+    const user = userEvent.setup()
+    const client = clientWithOneRequest()
+    const first = renderWithProviders(<Page />, client)
+    await user.selectOptions(await screen.findByLabelText('Viewing as'), 'Bob')
+    expect(screen.getByLabelText('Viewing as')).toHaveValue('Bob')
+    first.unmount()
+
+    // A refresh starts the page again with a new store, and with nothing restored from storage.
+    expect(localStorage).toHaveLength(0)
+    expect(sessionStorage).toHaveLength(0)
+    useUiStore.setState(useUiStore.getInitialState(), true)
+    renderWithProviders(<Page />, client)
+
+    expect(await screen.findByLabelText('Viewing as')).toHaveValue('Alice')
+  })
+
+  it('F-1.20 has a visible focus style that no rule removes', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
+
+    expect(css).toMatch(/:focus-visible\s*{[^}]*outline:\s*3px solid/)
+    expect(css).not.toMatch(/outline:\s*(none|0)\b/)
+  })
+
+  it('F-1.11 lists the events of a request created by Alice and edited by Bob, in order, when it is selected', async () => {
+    const engine = createEngine({
+      events: [
+        created(1, REQUEST_A, 'Fix login', 'Alice'),
+        updated(2, REQUEST_A, { priority: 'high' }, 'Bob'),
+      ],
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(engine)))
+
+    await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+    const panel = await screen.findByRole('region', { name: 'History' })
+    const items = await within(panel).findAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Alice')
+    expect(items[0]).toHaveTextContent('created')
+    expect(items[1]).toHaveTextContent('Bob')
+    expect(items[1]).toHaveTextContent('priority: High')
+    expect(items[1].querySelector('time')).toHaveAttribute('dateTime', '2026-01-01T00:00:02.000Z')
   })
 })

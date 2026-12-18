@@ -1,4 +1,4 @@
-import type { CreateRequestInput, Event, ListRequestsResponse, UpdateRequestInput } from './schemas'
+import type { CreateRequestInput, Event, ListRequestsResponse, UndoInput, UpdateRequestInput } from './schemas'
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 
@@ -26,4 +26,6 @@ export interface TrackerClient {
   listRequests(): Promise<ListRequestsResponse>
   createRequest(input: CreateRequestInput): Promise<Event>
   updateRequest(id: string, input: UpdateRequestInput): Promise<Event>
+  listEvents(id: string): Promise<Event[]>
+  undo(id: string, input: UndoInput): Promise<Event>
 }
