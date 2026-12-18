@@ -8,3 +8,8 @@ web/.next
 web/out
 web/next-env.d.ts
 *.tsbuildinfo
+services/workflow/.venv/
+services/workflow/data/
+__pycache__/
+.pytest_cache/
+.coverage
