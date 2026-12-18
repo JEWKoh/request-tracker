@@ -24,8 +24,8 @@ function draftChanges(request: Request, draft: Draft): UpdateRequestInput['chang
   return changes
 }
 
-// The parent keys this form by the request's latest event seq, so the draft starts again when the
-// request changes from outside the form. The panel around it is keyed by request id.
+// The parent keys this form by the request's values, so the draft starts again whenever they change,
+// such as after an undo. The panel around it is keyed by request id.
 export function EditRequestForm({ request }: { request: Request }) {
   const [draft, setDraft] = useState<Draft>({
     title: request.title,
