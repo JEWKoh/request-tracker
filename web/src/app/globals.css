@@ -167,3 +167,16 @@ main {
 .history-list p {
   margin: 0;
 }
+
+.demo-banner {
+  margin: 0.5rem 0 1rem;
+  padding: 0.5rem 0.75rem;
+  color: #78350f;
+  background: #fef3c7;
+  border: 1px solid #b45309;
+  border-radius: 0.375rem;
+}
+
+.demo-banner p {
+  margin: 0;
+}

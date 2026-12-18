@@ -1,7 +1,7 @@
 'use client'
 
 import { Fragment } from 'react'
-import { CreateRequestForm, EditRequestForm, RequestList, useRequests, ViewingAsSelect } from '../features/requests'
+import { CreateRequestForm, DemoBanner, EditRequestForm, RequestList, useRequests, ViewingAsSelect } from '../features/requests'
 import { HistoryPanel, UndoButton } from '../features/history'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
@@ -16,6 +16,7 @@ export default function Page() {
       <header>
         <h1>Request Tracker</h1>
         <ViewingAsSelect />
+        <DemoBanner />
       </header>
       <div className="layout">
         <div>

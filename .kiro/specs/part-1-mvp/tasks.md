@@ -150,7 +150,7 @@ Branch: `b5-history-undo-ui`
 
 Branch: `b6-demo-link`
 
-- [ ] 1.17 Demo mode behind `NEXT_PUBLIC_DEMO=true`, with `DemoClient`, the banner and the demo data rules
+- [x] 1.17 Demo mode behind `NEXT_PUBLIC_DEMO=true`, with `DemoClient`, the banner and the demo data rules
   - Add `DemoClient` over the engine, with load validation, reset, `resetOnLoad`, `onSaveFailed`, and the rule that storage unavailable at load counts as a failed save.
   - Run the full contract suite against `DemoClient`. Add `createTrackerClient` and `DemoBanner` with the banner, reset and save-failure messages.
   - Commits: `test(web)`, `feat(web)`

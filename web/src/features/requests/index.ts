@@ -1,4 +1,5 @@
 // The public interface of the requests feature.
+export { createTrackerClient } from './api/createTrackerClient'
 export { HttpClient } from './api/HttpClient'
 export { TrackerClientProvider, useTrackerClient } from './api/TrackerClientProvider'
 export { errorMessage, TrackerError } from './api/TrackerClient'
@@ -7,6 +8,7 @@ export type { Event, Request } from './api/schemas'
 export { RequestList } from './components/RequestList'
 export { CreateRequestForm } from './components/CreateRequestForm'
 export { EditRequestForm } from './components/EditRequestForm'
+export { DemoBanner } from './components/DemoBanner'
 export { ViewingAsSelect } from './components/ViewingAsSelect'
 export { priorityOptions, statusOptions } from './components/options'
 export { requestsQueryKey, useRequests } from './hooks/useRequests'
