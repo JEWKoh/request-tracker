@@ -140,7 +140,7 @@ Branch: `b5-history-undo-ui`
   - Tests: T-1.74, T-1.80-T-1.85, F-1.1, F-1.12, F-1.13, F-1.14, F-1.20
   - Req: R10.13, R15.1-R15.5, R21.3
 
-- [ ] 1.16 "Viewing as: Alice / Bob" dropdown that sets `actor`
+- [x] 1.16 "Viewing as: Alice / Bob" dropdown that sets `actor`
   - Add `ViewingAsSelect`, bound to `useUiStore`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.86, T-1.87, F-1.15, F-1.16
