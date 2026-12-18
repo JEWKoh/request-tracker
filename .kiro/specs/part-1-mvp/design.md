@@ -308,6 +308,8 @@ These describe what the user experiences. Rows with a task are covered by compon
 | F-1.19 | Invalid demo data | The saved demo data is invalid | I open the demo | I see "Saved demo data was invalid and has been reset" and an empty list | 1.17 |
 | F-1.24 | Demo can't save | The browser refuses to save demo data after the page has loaded | I create and edit requests | The changes appear, and I see "Changes can't be saved in this browser and will be lost on refresh." once | 1.17 |
 | F-1.25 | Demo with no storage | The browser blocks `localStorage` from the start | I open the demo and make two changes | The demo starts empty, both changes appear, and I see "Changes can't be saved in this browser and will be lost on refresh." once, after the first change | 1.17 |
+| F-1.26 | Edit form after Undo | I saved the title "Fix login now" and then clicked Undo | I look at the edit form | The Title shows "Fix login" and Save is disabled | 1.15 |
+| F-1.27 | Edit form when the history reply comes before the list reply | I saved the title "Fix login now", and clicked Undo | The history reply arrives before the list reply, and then the list reply arrives | The Title shows "Fix login" and Save is disabled | 1.15 |
 | F-1.20 | Keyboard only | I use only the keyboard | I create, edit and undo | Every step works, and focus is always visible | 1.15 |
 | F-1.21 | Live link works | The demo is deployed | I create, edit and undo on the live link | Each action works | User check |
 | F-1.22 | Live link on a phone | A phone, or a 375 px wide window | I use the live link | Everything can be read and used | User check |
@@ -426,3 +428,7 @@ Levels: Unit (one module), API (`history` over HTTP with `supertest`), Component
 | T-1.98 | Component | DemoBanner | Two saves fail | "Changes can't be saved in this browser and will be lost on refresh." is shown once | 1.17 |
 | T-1.99 | Unit | DemoClient | Storage unavailable from the start, then two changes | Starts empty. Both changes succeed and later reads return them. `onSaveFailed` listeners are called once, on the first change only | 1.17 |
 | T-1.94 | Unit | createTrackerClient | `NEXT_PUBLIC_DEMO` is `true`, then unset | Returns `DemoClient`, then `HttpClient` | 1.17 |
+| T-1.108 | API | history errors | `GET /requests/%E0%A4%A/events`, a path that cannot be decoded | 400 `invalid_request` as `ApiError`, and nothing is logged as an unexpected error | 1.9 |
+| T-1.109 | API | history errors | `POST /requests` with `Content-Type: application/json; charset=latin1` | 400 `invalid_request` as `ApiError`, and nothing is logged as an unexpected error | 1.9 |
+| T-1.110 | API | history errors | `POST /requests` with an unknown `Content-Encoding` | 400 `invalid_request` as `ApiError`, and nothing is logged as an unexpected error | 1.9 |
+| T-1.111 | Component | UndoButton | Double-click while the undo is pending | One undo call and one `request.undone` event. The button is disabled until the call resolves | 1.15 |

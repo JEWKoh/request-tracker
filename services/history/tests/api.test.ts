@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import type { Express } from 'express'
 import request from 'supertest'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { buildApp, FIXED_NOW, makeTempDir, removeTempDirs, UUID_PATTERN } from './support.js'
+import { buildApp, FIXED_NOW, makeTempDir, recordingLogger, removeTempDirs, UUID_PATTERN } from './support.js'
 
 let app: Express
 let file: string
@@ -241,6 +241,48 @@ describe('history errors', () => {
     expect(response.status).toBe(400)
     expect(response.type).toBe('application/json')
     expect(response.body).toEqual({ error: { code: 'invalid_request', message: 'The request is invalid.' } })
+  })
+
+  const INVALID_REQUEST = { error: { code: 'invalid_request', message: 'The request is invalid.' } }
+
+  it('T-1.108 returns 400 invalid_request, and logs no unexpected error, for an id that cannot be decoded', async () => {
+    const logger = recordingLogger()
+    const app = await buildApp(file, { logger })
+
+    const response = await request(app).get('/requests/%E0%A4%A/events')
+
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual(INVALID_REQUEST)
+    expect(logger.errors).toEqual([])
+  })
+
+  it('T-1.109 returns 400 invalid_request, and logs no unexpected error, for an unsupported charset', async () => {
+    const logger = recordingLogger()
+    const app = await buildApp(file, { logger })
+
+    const response = await request(app)
+      .post('/requests')
+      .set('Content-Type', 'application/json; charset=latin1')
+      .send('{"title":"Fix printer","actor":"Alice"}')
+
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual(INVALID_REQUEST)
+    expect(logger.errors).toEqual([])
+  })
+
+  it('T-1.110 returns 400 invalid_request, and logs no unexpected error, for an unknown Content-Encoding', async () => {
+    const logger = recordingLogger()
+    const app = await buildApp(file, { logger })
+
+    const response = await request(app)
+      .post('/requests')
+      .set('Content-Type', 'application/json')
+      .set('Content-Encoding', 'rot13')
+      .send('{"title":"Fix printer","actor":"Alice"}')
+
+    expect(response.status).toBe(400)
+    expect(response.body).toEqual(INVALID_REQUEST)
+    expect(logger.errors).toEqual([])
   })
 
   it('T-1.43 returns 400, not 404, for an invalid body sent to an unknown id', async () => {

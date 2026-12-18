@@ -68,6 +68,31 @@ describe('UndoButton', () => {
     expect(within(panel).getAllByRole('listitem')).toHaveLength(3)
   })
 
+  it('T-1.111 sends one undo for a double-click, and keeps the button disabled until the call resolves', async () => {
+    const user = userEvent.setup()
+    const client = clientWith({
+      events: [created(1, REQUEST_A, 'Fix login'), updated(2, REQUEST_A, { priority: 'high' }), updated(3, REQUEST_A, { status: 'done' })],
+    })
+    const gate = deferred()
+    const realUndo = client.undo.bind(client)
+    const undoSpy = vi.spyOn(client, 'undo').mockImplementation(async (...args) => {
+      await gate.promise
+      return realUndo(...args)
+    })
+    renderAll(client)
+    const undo = await screen.findByRole('button', { name: 'Undo last change' })
+    await waitFor(() => expect(undo).toBeEnabled())
+
+    await user.dblClick(undo)
+
+    expect(undoSpy).toHaveBeenCalledTimes(1)
+    expect(undo).toBeDisabled()
+    gate.release()
+    await waitFor(() => expect(undo).toBeEnabled())
+    const events = await client.listEvents(REQUEST_A)
+    expect(events.filter((event) => event.type === 'request.undone')).toHaveLength(1)
+  })
+
   it('T-1.84 shows "There is nothing to undo." in an alert when the client throws api 409', async () => {
     const user = userEvent.setup()
     const client = clientWith(withOneUpdate)

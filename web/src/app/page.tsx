@@ -10,6 +10,8 @@ export default function Page() {
   const { data } = useRequests()
   // Computed on each render from the query data, never stored.
   const selected = data?.requests.find((request) => request.id === selectedRequestId)
+  // The edit form starts a new draft whenever the values it shows change, such as after an undo.
+  const formKey = selected && JSON.stringify([selected.title, selected.priority, selected.status, selected.assignee])
 
   return (
     <main>
@@ -29,7 +31,7 @@ export default function Page() {
         <div>
           {selected && (
             <Fragment key={selected.id}>
-              <EditRequestForm request={selected} />
+              <EditRequestForm key={formKey} request={selected} />
               <UndoButton requestId={selected.id} />
               <HistoryPanel requestId={selected.id} />
             </Fragment>
