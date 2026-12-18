@@ -7,3 +7,4 @@
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.
+- `.github/workflows/pages.yml` pins actions by version tag, not commit SHA.
