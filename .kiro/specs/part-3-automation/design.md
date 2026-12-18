@@ -156,7 +156,7 @@ def transition(run: Run, to: Status) -> Run   # returns a new Run, or raises Inv
 ### 2.5 Config and tokens (tasks 3.4 and 3.7, all three services)
 
 **workflow `load_config(env)`** returns `Config(web_origin, history_url, history_to_workflow_token, workflow_to_history_token)`:
-- Each variable must be non-empty after trimming. `HISTORY_URL` must be an `http:` or `https:` URL (R5.7).
+- Each variable must be non-empty after trimming. `HISTORY_URL` must be an `http:` or `https:` URL (R5.7). `WEB_ORIGIN` must be an origin: `http://` or `https://`, a host, an optional port, and nothing else. `*` and a value with a path are refused.
 - Each token must not equal `replace-with-a-long-random-value` and must be at least 32 characters (R13.2-R13.4).
 - The two tokens must differ (R13.9).
 - Errors name the variable or variables and never include a value (R13.5). The messages match the Node ones: "X is required.", "X must not be the placeholder value.", "X must be at least 32 characters.", "X and Y must have different values."
@@ -188,7 +188,7 @@ The route takes the raw `Request`, so FastAPI never parses the body before the t
 
 **`CreatedEvent`** is `workflow`'s own copy of the `Event` contract, narrowed to `request.created` (R6.1, R14.1). It uses `ConfigDict(extra="forbid", strict=True)`:
 - `id` and `requestId` are UUID strings, `seq` an integer of at least 1, `at` an ISO 8601 datetime, `actor` one of `Alice`, `Bob` and `workflow`, and `type` the literal `request.created`.
-- `changes` is a strict model with all four fields required: `title` 1-200 characters and equal to its trimmed form, `priority`, `status`, and `assignee` `null` or 1-50 characters, trimmed.
+- `changes` is a strict model with all four fields required: `title` 1-200 characters, `priority`, `status`, and `assignee` `null` or 1-50 characters. `workflow` does not check trimming, because `history` trims and JavaScript and Python disagree on which characters are whitespace.
 - `undoes` is not allowed (R6.2).
 
 **Repeated event.** `runs.event_id` is `UNIQUE`. `insert_if_new` uses `INSERT ... ON CONFLICT(event_id) DO NOTHING`. If nothing is inserted, the route returns 202 and does not schedule anything. The first run and its stored event stay unchanged (R6.5).
@@ -247,6 +247,7 @@ The `Retry-After` maximum is 30 seconds (R3.4).
 | 409 | `nothing_to_do` |
 | 200 with a body that passes `AssignedEvent` | `ok` |
 | 200 with any other body | `fail`, logged as "Run <id>: history returned an invalid response." (R8.7, R8.8) |
+| Any other `httpx.HTTPError`, such as a `DecodingError` from a broken content encoding | `fail`, not retried. The reason is the error class name |
 | 3xx | `fail` (R8.9) |
 | Any other status | `fail` |
 
@@ -256,7 +257,7 @@ The `Retry-After` maximum is 30 seconds (R3.4).
 
 **`HttpHistoryClient`** uses one `httpx.AsyncClient(base_url=HISTORY_URL, timeout=5.0, follow_redirects=False)`. `assign_on_call(request_id)` sends `PATCH /requests/{request_id}` with `Authorization: Bearer <WORKFLOW_TO_HISTORY_TOKEN>` and the JSON body `{"changes": {"assignee": "on-call"}}` (R8.3-R8.5, R3.12). `request_id` is already a validated UUID, so it cannot change the path. It returns the status, the `Retry-After` header and the body bytes, and lets `httpx.TransportError` reach `classify`. Tests use `httpx.MockTransport`.
 
-**Logging.** A failed run logs "Run <id> failed after <n> attempts: <reason>", where the reason is a status or an error class name. Tokens, headers and bodies are never logged.
+**Logging.** A failed run logs "Run <id> failed after <n> attempts: <reason>", where the reason is a status or an error class name. If an attempt raises an unexpected exception, the runner marks the run `failed` and logs it the same way, with the error class name only. Tokens, headers and bodies are never logged.
 
 ### 2.8 Run storage and resume (task 3.3)
 
@@ -564,6 +565,7 @@ Levels: Unit (one module), API (a service over HTTP: `TestClient` for `workflow`
 | T-3.124 | Unit | `TaskScheduler` | `schedule(run_id)` | The runner runs that run | 3.3 |
 | T-3.125 | Unit | `TaskScheduler` | A task is still running, then `cancel_all()` | The task is cancelled | 3.3 |
 | T-3.126 | Unit | `TaskScheduler` | The runner raises | The error is logged and not raised | 3.3 |
+| T-3.134 | Unit | Runner | A handler raises an unexpected exception | Run `failed`, `attempts` 1, no wait. The log has the error name and no detail | 3.2 |
 
 ### workflow: `POST /events` and config
 
@@ -579,7 +581,7 @@ Levels: Unit (one module), API (a service over HTTP: `TestClient` for `workflow`
 | T-3.32 | API | `POST /events` | Valid token and an 11 KB body, with and without `Content-Length` | 413 `payload_too_large` | 3.4 |
 | T-3.33 | API | check order | Valid token, 11 KB of malformed JSON | 413, not 400 | 3.4 |
 | T-3.34 | API | `POST /events` | Valid token and malformed JSON, or a non-JSON content type | 400 `invalid_request` | 3.4 |
-| T-3.35 | API | `POST /events` | Unknown field, wrong type, `request.updated`, `undoes` present, missing `changes` field, untrimmed title, `seq` 0, non-UUID id | 400 `invalid_request` for each, never 422. No run | 3.4 |
+| T-3.35 | API | `POST /events` | Unknown field, wrong type, `request.updated`, `undoes` present, missing `changes` field, empty title, title over 200 characters, `seq` 0, non-UUID id | 400 `invalid_request` for each, never 422. No run | 3.4 |
 | T-3.36 | API | routes | Unknown path, `GET /events`, `DELETE /runs`, `/docs` | 404 `not_found` `ApiError`, with no path in the message | 3.4 |
 | T-3.37 | API | errors | The store raises | 500 `internal_error`, generic message. Error logged | 3.4 |
 | T-3.38 | API | logs | Run T-3.25 to T-3.37 with a recording log handler | No token appears in any log line or response | 3.4 |
@@ -589,6 +591,11 @@ Levels: Unit (one module), API (a service over HTTP: `TestClient` for `workflow`
 | T-3.42 | Unit | `load_config` | Each token is exactly 32 characters | Accepted | 3.4 |
 | T-3.43 | Unit | `load_config` | The two tokens are equal | Raises, naming both variables, no value | 3.4 |
 | T-3.44 | Unit | `env_file` | A file with comments, blank lines, `KEY=VALUE`, and a key also set in the environment | Comments and blanks skipped. The environment value wins | 3.4 |
+| T-3.128 | Unit | `CreatedEvent` | The same list of characters at both ends of `title` and `assignee` | Accepted. `workflow` does not check trimming, because `history` owns it | 3.4 |
+| T-3.129 | API | `POST /events` | The event `history` sends for the title `\u001cCrafted` | 202 and one run | 3.4 |
+| T-3.130 | Unit | `load_config` | `WEB_ORIGIN` is `*`, `null`, a URL with a path, a trailing slash, a query, user info or a space, or has no http or https scheme | Raises, naming only `WEB_ORIGIN` | 3.4 |
+| T-3.131 | Unit | `load_config` | `WEB_ORIGIN` is an http or https origin, with or without a port, or an IPv6 host | Accepted | 3.4 |
+| T-3.135 | API | `POST /events` | The right token with `Digest`, `Basic` with two spaces, or `bearer` | 401 for each. These schemes are as long as `Bearer`, so a check that skips the scheme test would let them through | 3.4 |
 
 ### workflow: high priority rule and `GET /runs`
 
@@ -613,6 +620,8 @@ Levels: Unit (one module), API (a service over HTTP: `TestClient` for `workflow`
 | T-3.61 | API | CORS | `GET /runs` with another origin | No `Access-Control-Allow-Origin` header. Never `*` | 3.8 |
 | T-3.62 | API | CORS | Preflight from another origin | 400 `invalid_request` `ApiError` | 3.8 |
 | T-3.63 | API | `GET /runs` | A request with a valid token | Same 200 response. The token grants nothing extra | 3.8 |
+| T-3.132 | Unit | `HighPriorityHandler` | The client raises `httpx.DecodingError` | `fail` named `DecodingError`. No retry | 3.6 |
+| T-3.133 | Unit | Runner with `HighPriorityHandler` | A 200 with `Content-Encoding: gzip` and a body that is not gzip | Run `failed`, `attempts` 1, no wait. The log names `DecodingError` | 3.6 |
 
 ### history
 
@@ -643,6 +652,7 @@ Levels: Unit (one module), API (a service over HTTP: `TestClient` for `workflow`
 | T-3.86 | API | outbox wiring | Create, update and undo | The delivery receives the created event only, once | 3.7 |
 | T-3.87 | API | write with workflow down | Delivery never resolves, or returns `false` | `POST /requests` returns 201 with the same body as when delivery succeeds | 3.7 |
 | T-3.88 | API | restart | Create while delivery returns `false`, then reopen the app on the same files | The event is delivered after the restart | 3.7 |
+| T-3.127 | Unit | history title and assignee schemas | `U+001C` to `U+001F`, `U+0085`, NBSP and `U+FEFF` at both ends | Accepted. Only the characters that JavaScript's `trim()` removes are trimmed. The same list is used in T-3.128 | 3.5 |
 | T-3.89 | API | crash | Event log holds a `request.created` event, the delivered log does not | `start()` delivers it | 3.7 |
 | T-3.90 | Unit | `JsonlDeliveredLog` | A file with a partial last line and a corrupt middle line | Opens. Valid ids are kept. The skipped count is logged | 3.7 |
 | T-3.91 | API | first Part 3 start | Event log from Part 2 with two `request.created` events, no delivered log | Both are delivered | 3.7 |
