@@ -75,5 +75,26 @@ export function runTrackerClientContract(name: string, makeClient: () => Tracker
       expect(unknown).toBeInstanceOf(TrackerError)
       expect(unknown).toMatchObject({ kind: 'api', status: 404, code: 'not_found' })
     })
+
+    it('T-1.81 undo reverses two updates in order, then throws api 409 nothing_to_undo', async () => {
+      const client = makeClient()
+      const { requestId } = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+      const first = await client.updateRequest(requestId, { actor: 'Alice', changes: { priority: 'high' } })
+      const second = await client.updateRequest(requestId, { actor: 'Bob', changes: { status: 'done' } })
+
+      const firstUndo = await client.undo(requestId, { actor: 'Alice' })
+
+      expect(firstUndo).toMatchObject({ type: 'request.undone', undoes: second.id, changes: { status: 'open' } })
+      expect((await client.listRequests()).requests[0]).toMatchObject({ priority: 'high', status: 'open' })
+
+      const secondUndo = await client.undo(requestId, { actor: 'Bob' })
+
+      expect(secondUndo).toMatchObject({ type: 'request.undone', undoes: first.id, changes: { priority: 'normal' } })
+      expect((await client.listRequests()).requests[0]).toMatchObject({ priority: 'normal', status: 'open' })
+
+      const nothing = await client.undo(requestId, { actor: 'Alice' }).catch((e: unknown) => e)
+      expect(nothing).toBeInstanceOf(TrackerError)
+      expect(nothing).toMatchObject({ kind: 'api', status: 409, code: 'nothing_to_undo' })
+    })
   })
 }

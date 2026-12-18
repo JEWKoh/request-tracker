@@ -1,4 +1,6 @@
-import { screen, within } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../features/requests/api/engine/engine'
@@ -143,6 +145,114 @@ describe('Page', () => {
     const { form } = await renderWithSelectedRequest(clientWithOneRequest())
 
     expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled()
+  })
+
+  async function selectRequest(client: HttpClient, name: RegExp) {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, client)
+    await user.click(await screen.findByRole('button', { name }))
+    const undo = await screen.findByRole('button', { name: 'Undo last change' })
+    const panel = await screen.findByRole('region', { name: 'History' })
+    await within(panel).findAllByRole('listitem')
+    return { user, undo, list: within(screen.getByRole('region', { name: 'Requests' })).getByRole('list') }
+  }
+
+  it('F-1.1 puts the previous priority back when Undo is clicked after a change to high', async () => {
+    const engine = createEngine({
+      events: [created(1, REQUEST_A, 'Fix login'), updated(2, REQUEST_A, { priority: 'high' })],
+    })
+    const { user, undo, list } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
+    expect(within(list).getByText('High')).toBeInTheDocument()
+
+    await user.click(undo)
+
+    expect(await within(list).findByText('Normal')).toBeInTheDocument()
+    expect(within(list).queryByText('High')).not.toBeInTheDocument()
+  })
+
+  it('F-1.12 disables Undo for a request that has only been created', async () => {
+    const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+    const { undo } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
+
+    expect(undo).toBeDisabled()
+  })
+
+  it('F-1.13 reverses two edits, most recent first, when Undo is clicked twice', async () => {
+    const engine = createEngine({
+      events: [
+        created(1, REQUEST_A, 'Fix login'),
+        updated(2, REQUEST_A, { priority: 'high' }),
+        updated(3, REQUEST_A, { status: 'done' }),
+      ],
+    })
+    const { user, undo, list } = await selectRequest(new HttpClient('http://history.test', fakeHistoryFetch(engine)), /Fix login/)
+
+    await user.click(undo)
+    await waitFor(() => expect(within(list).getByText('Open')).toBeInTheDocument())
+    expect(within(list).getByText('High')).toBeInTheDocument()
+
+    await user.click(undo)
+    await waitFor(() => expect(within(list).getByText('Normal')).toBeInTheDocument())
+    expect(within(list).getByText('Open')).toBeInTheDocument()
+  })
+
+  it('F-1.14 shows "There is nothing to undo." when another user already undid the last change', async () => {
+    const engine = createEngine({
+      events: [created(1, REQUEST_A, 'Fix login'), updated(2, REQUEST_A, { priority: 'high' })],
+    })
+    const fetchFn = fakeHistoryFetch(engine)
+    const { user, undo } = await selectRequest(new HttpClient('http://history.test', fetchFn), /Fix login/)
+    // Another user's page undoes the change. This page has not refreshed.
+    await new HttpClient('http://history.test', fetchFn).undo(REQUEST_A, { actor: 'Bob' })
+    expect(undo).toBeEnabled()
+
+    await user.click(undo)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is nothing to undo.')
+  })
+
+  it('T-1.74 creates, selects, edits and undoes using only Tab, Enter and Space', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
+    await screen.findByText('No requests yet.')
+
+    // Tabs forward until the element is focused, so each control must be reachable by keyboard.
+    async function tabTo(find: () => HTMLElement) {
+      const target = find()
+      for (let presses = 0; presses < 30 && document.activeElement !== target; presses++) await user.tab()
+      expect(target).toHaveFocus()
+    }
+
+    await tabTo(() => screen.getByLabelText('Title'))
+    await user.keyboard('Fix login')
+    await tabTo(() => screen.getByRole('button', { name: 'Create request' }))
+    await user.keyboard('{Enter}')
+
+    const row = await screen.findByRole('button', { name: /Fix login/ })
+    await tabTo(() => row)
+    await user.keyboard(' ')
+    expect(row).toHaveAttribute('aria-pressed', 'true')
+
+    const form = await screen.findByRole('form', { name: 'Edit request' })
+    await tabTo(() => within(form).getByLabelText('Title'))
+    await user.keyboard('{Control>}a{/Control}Fix login again')
+    await tabTo(() => within(form).getByRole('button', { name: 'Save' }))
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('button', { name: /Fix login again/ })).toBeInTheDocument()
+
+    const undo = screen.getByRole('button', { name: 'Undo last change' })
+    await waitFor(() => expect(undo).toBeEnabled())
+    await tabTo(() => undo)
+    await user.keyboard(' ')
+
+    expect(await screen.findByRole('button', { name: /^Fix login(?! again)/ })).toBeInTheDocument()
+  })
+
+  it('F-1.20 has a visible focus style that no rule removes', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
+
+    expect(css).toMatch(/:focus-visible\s*{[^}]*outline:\s*3px solid/)
+    expect(css).not.toMatch(/outline:\s*(none|0)\b/)
   })
 
   it('F-1.11 lists the events of a request created by Alice and edited by Bob, in order, when it is selected', async () => {
