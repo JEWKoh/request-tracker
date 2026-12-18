@@ -10,7 +10,10 @@ export function reduce(events: readonly Event[]): Request[] {
     } else {
       // request.updated and request.undone both merge their changes.
       const current = requests.get(event.requestId)
-      if (current) requests.set(event.requestId, { ...current, ...event.changes })
+      if (!current) {
+        throw new Error(`Event seq ${event.seq} refers to a request with no earlier request.created event`)
+      }
+      requests.set(event.requestId, { ...current, ...event.changes })
     }
   }
   return [...requests.values()]

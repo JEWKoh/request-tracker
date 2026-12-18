@@ -12,7 +12,11 @@ export function buildUndo(events: readonly Event[], requestId: string): UndoPlan
   if (!target) return null
 
   const before = reduce(events.filter((e) => e.seq < target.seq)).find((r) => r.id === requestId)
-  if (!before) return null
+  // reduce has already thrown for any earlier orphaned event. This catches a target
+  // that is the first event for its request.
+  if (!before) {
+    throw new Error(`Event seq ${target.seq} refers to a request with no earlier request.created event`)
+  }
 
   const fields = Object.keys(target.changes) as (keyof Changes)[]
   const changes = Object.fromEntries(fields.map((field) => [field, before[field]])) as Changes
