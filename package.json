@@ -3,6 +3,7 @@
   "private": true,
   "workspaces": [
     "services/history",
+    "services/realtime",
     "web"
   ]
 }

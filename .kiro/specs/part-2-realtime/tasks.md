@@ -24,7 +24,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
 
 `server.ts` is added in task 2.4, after the token check (2.3) and the origin check (2.4) exist. Until then the service runs only inside tests, so no runnable `realtime` ever accepts an unchecked publish or connection.
 
-- [ ] 2.1 A published event reaches one client
+- [x] 2.1 A published event reaches one client
   - Add `services/realtime` to the root workspaces. Add `package.json` with scripts `dev` (`tsx --env-file=.env src/server.ts`), `test` and `typecheck` (`tsc --noEmit`), `tsconfig.json` with `strict: true`, `vitest.config.ts` with `@vitest/coverage-v8`, and `.env.example` with `WEB_ORIGIN` and `HISTORY_TO_REALTIME_TOKEN` as placeholders. Install `ws`, `zod` and the dev dependencies in design 2.10. Check the installed versions before using their APIs.
   - Add `domain/eventSchema.ts`, `routes/apiError.ts`, `routes/readBody.ts`, `routes/createRealtimeServer.ts` and a first `services/Broadcaster.ts`, as in design 2.3. `createRealtimeServer` takes `{ webOrigin, token, logger, broadcaster? }` from the start.
   - Test publishes already send `Authorization: Bearer <token>` with the test's token, so they keep passing after task 2.3.
@@ -33,13 +33,13 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
   - Tests: T-2.1, T-2.2, T-2.3
   - Req: R1.1-R1.4, R1.6, R1.8, R1.9, R2.1, R2.4, R4.4, R7.1, R7.2
 
-- [ ] 2.2 The event reaches all connected clients, and one disconnected client does not break the others
+- [x] 2.2 The event reaches all connected clients, and one disconnected client does not break the others
   - `Broadcaster` holds a `Set` of open clients. Each send is wrapped in `try`/`catch` with an error callback. A client that fails, closes or errors is removed and terminated, and the loop continues. No storage and no replay.
   - Commits: `test(realtime)`, `feat(realtime)`
   - Tests: T-2.4, T-2.5, T-2.6, T-2.7, T-2.8
   - Req: R1.7, R2.2, R2.3, R2.5
 
-- [ ] 2.3 `/publish` rejects a missing or wrong service token with 401 and an invalid event with 400
+- [x] 2.3 `/publish` rejects a missing or wrong service token with 401 and an invalid event with 400
   - Add `config/loadConfig.ts` requiring `HISTORY_TO_REALTIME_TOKEN`, and `config/logger.ts`. Add `routes/auth.ts`: exact `Bearer <token>` parsing, SHA-256 of both tokens, `crypto.timingSafeEqual`.
   - Check order: token (401) before the body is read, then body size (413), then content type, JSON and strict `Event` schema (400). No rate limit on `realtime` (design 2.3).
   - Unmatched routes and unsupported methods return 404 `not_found`. Unexpected errors return 500 `internal_error` with a generic message and are logged on the server only. Headers and bodies are never logged.
@@ -47,7 +47,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
   - Tests: T-2.9 to T-2.22
   - Req: R3.1-R3.5, R3.6 (token), R3.7-R3.12, R4.1-R4.3, R4.5, R4.6
 
-- [ ] 2.4 WebSocket connections from a disallowed origin are rejected
+- [x] 2.4 WebSocket connections from a disallowed origin are rejected
   - `loadConfig` also requires `WEB_ORIGIN`. On `upgrade`: a path other than `/ws` gets 404, an `Origin` that is missing or not exactly `WEB_ORIGIN` gets 403, and the socket is destroyed. `WebSocketServer` uses `noServer: true` and `maxPayload: 1024`. Client messages are ignored.
   - Add `server.ts`: `loadConfig(process.env)`, listen on `127.0.0.1:3002`, and on a config or `listen` error log the reason and exit with code 1.
   - Verify: `npm run dev -w realtime` listens on `127.0.0.1:3002`. Without `WEB_ORIGIN`, and without the token, it exits with code 1 and the message names the variable only. `curl -i -X POST http://127.0.0.1:3002/publish` returns 401.

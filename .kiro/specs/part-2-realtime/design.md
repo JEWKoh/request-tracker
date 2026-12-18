@@ -331,7 +331,7 @@ Levels: Unit (one module), API (a service over HTTP or WebSocket on port 0), Hoo
 | T-2.11 | API | `POST /publish` | Wrong token of the same length | 401 `unauthorized` | 2.3 |
 | T-2.12 | API | `POST /publish` | Token of a different length | 401 `unauthorized`, with no 500 | 2.3 |
 | T-2.13 | API | `POST /publish` | Another link's token, generated in the test | 401 `unauthorized` | 2.3 |
-| T-2.14 | API | `POST /publish` | `Basic <token>`, `Bearer` with no token, the token with no scheme | 401 `unauthorized` for each | 2.3 |
+| T-2.14 | API | `POST /publish` | `Basic <token>`, `Bearer` with no token, `Bearer` with nothing after it, the token with no scheme, the token after two spaces, and a server configured with an empty token. A token with a trailing space is not tested: the HTTP layer strips the space before the server sees it | 401 `unauthorized` for each | 2.3 |
 | T-2.15 | API | check order | No token and malformed JSON | 401, not 400 | 2.3 |
 | T-2.16 | API | check order | No token and an 11 KB body | 401, not 413 | 2.3 |
 | T-2.17 | API | `POST /publish` | Valid token and an 11 KB body | 413 `payload_too_large` | 2.3 |
