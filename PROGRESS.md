@@ -1,6 +1,6 @@
 # Progress
 
-- Last completed task: 1.8 (JSONL persistence, TrackerService, createApp with the routes T-1.16 to T-1.22 need)
+- Last completed task: 1.9 (all Part 1 endpoints, ApiError handler, 404 for unmatched routes, server.ts)
 - Current batch: B3 (History API), branch `b3-history-api`
-- Next: task 1.9 (all Part 1 endpoints), then 1.10 (validation and security controls)
+- Next: task 1.10 (unknown fields, size limit, actor allowlist, CORS, rate limit, helmet, check order, 500, loadConfig)
 - Open problems: none

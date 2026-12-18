@@ -14,10 +14,16 @@ export const createRequestBody = z.strictObject({
 
 export const updateRequestBody = z.strictObject({
   actor,
-  changes: z.strictObject({
-    title: title.optional(),
-    priority: priority.optional(),
-    status: status.optional(),
-    assignee: assignee.optional(),
-  }),
+  changes: z
+    .strictObject({
+      title: title.optional(),
+      priority: priority.optional(),
+      status: status.optional(),
+      assignee: assignee.optional(),
+    })
+    .refine((changes) => Object.keys(changes).length > 0),
 })
+
+export const undoBody = z.strictObject({ actor })
+
+export const requestId = z.uuid()

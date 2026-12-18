@@ -82,7 +82,7 @@ Branch: `b3-history-api`
   - Tests: T-1.16, T-1.17, T-1.18, T-1.19, T-1.20, T-1.21, T-1.22
   - Req: R2.6, R2.7, R4.1-R4.8
 
-- [ ] 1.9 Build all Part 1 endpoints in `SPEC.md` section 5
+- [x] 1.9 Build all Part 1 endpoints in `SPEC.md` section 5
   - Covers the routes, strict schemas (400), 404 and 409, `GET /requests` on an empty log, and the `PATCH` `Authorization` rejection.
   - Covers the `ApiError` error handler, and 404 `not_found` for unmatched routes and unsupported methods.
   - Adds `server.ts`, which listens on `127.0.0.1:3001`.

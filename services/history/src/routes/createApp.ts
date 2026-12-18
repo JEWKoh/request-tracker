@@ -5,8 +5,8 @@ import type { z } from 'zod'
 import { consoleLogger, type Logger } from '../config/logger.js'
 import { JsonlEventStore } from '../repositories/JsonlEventStore.js'
 import { type Clock, TrackerService } from '../services/TrackerService.js'
-import { errorHandler, invalidRequest } from './apiError.js'
-import { createRequestBody, updateRequestBody } from './schemas.js'
+import { ApiError, errorHandler, invalidRequest, notFound } from './apiError.js'
+import { createRequestBody, requestId, undoBody, updateRequestBody } from './schemas.js'
 
 export type AppOptions = {
   dataFile?: string
@@ -29,7 +29,18 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
   const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID)
 
   const app = express()
+  // Before the body is read: a browser edit never carries credentials (SPEC.md section 5).
+  app.use((req, _res, next) => {
+    if (req.method === 'PATCH' && req.headers.authorization !== undefined) {
+      return next(new ApiError(401, 'unauthorized', 'Unauthorized.'))
+    }
+    next()
+  })
   app.use(express.json())
+
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok' })
+  })
 
   app.get('/requests', (_req, res) => {
     res.json(service.listRequests())
@@ -41,14 +52,23 @@ export async function createApp(options: AppOptions = {}): Promise<Express> {
   })
 
   app.patch('/requests/:id', async (req, res) => {
+    const id = parse(requestId, req.params.id)
     const body = parse(updateRequestBody, req.body)
-    res.json(await service.updateRequest(req.params.id, body))
+    res.json(await service.updateRequest(id, body))
   })
 
   app.get('/requests/:id/events', (req, res) => {
-    res.json(service.listEvents(req.params.id))
+    res.json(service.listEvents(parse(requestId, req.params.id)))
   })
 
+  app.post('/requests/:id/undo', async (req, res) => {
+    const id = parse(requestId, req.params.id)
+    const body = parse(undoBody, req.body)
+    res.json(await service.undo(id, body.actor))
+  })
+
+  // Anything above that did not match: an unknown route or an unsupported method.
+  app.use((_req, _res, next) => next(notFound()))
   app.use(errorHandler)
   return app
 }
