@@ -73,7 +73,7 @@ Branch: `b2-event-model`. All code is in `services/history/src/domain/` and is p
 
 Branch: `b3-history-api`
 
-- [ ] 1.8 Persist events to JSONL so that state is identical after a restart
+- [x] 1.8 Persist events to JSONL so that state is identical after a restart
   - `EventReader` and `EventWriter` interfaces, and `JsonlEventStore` in `repositories/`, with the truncated-line and corrupt-line rules from design 2.3.
   - The loader rejects a log where an event refers to a request that has no `request.created` event.
   - `TrackerService` in `services/`, with writes serialised through `runExclusive` and an injected clock and id generator.

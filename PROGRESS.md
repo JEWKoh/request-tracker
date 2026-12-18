@@ -1,6 +1,6 @@
 # Progress
 
-- Last completed task: 1.7 (two undos in a row reverse the last two updates that have not been undone). B2 is complete.
-- Current batch: B2 (Event model and undo), branch `b2-event-model`, pull request open
-- Next: B3 (History API), only after the B2 pull request is merged and the user asks
+- Last completed task: 1.8 (JSONL persistence, TrackerService, createApp with the routes T-1.16 to T-1.22 need)
+- Current batch: B3 (History API), branch `b3-history-api`
+- Next: task 1.9 (all Part 1 endpoints), then 1.10 (validation and security controls)
 - Open problems: none
