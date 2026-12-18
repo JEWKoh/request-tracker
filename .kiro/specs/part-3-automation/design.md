@@ -379,7 +379,7 @@ interface RunsClient { listRuns(): Promise<Run[]> }
 | A request has no run, and `now - firstSeen[id]` is under 30 000 ms | After 2 000 ms (R11.10) |
 | Otherwise | `false`: polling stops (R11.12) |
 
-- `backoff` is the Part 2 function from `features/realtime/lib/backoff.ts`: `min(30 000, 1 000 * 2^attempt) * (0.5 + random() * 0.5)` ms, so 0.5-1 s, then 1-2 s, and so on, never above 30 s. The realtime feature's `index.ts` exports it, so the workflow feature imports it through the public interface. `failureCount` is TanStack Query's `fetchFailureCount`, which resets to 0 on a successful fetch.
+- `backoff` is the Part 2 function from `features/realtime/lib/backoff.ts`: `min(30 000, 1 000 * 2^attempt) * (0.5 + random() * 0.5)` ms, so 0.5-1 s, then 1-2 s, and so on, never above 30 s. The realtime feature's `index.ts` exports it, so the workflow feature imports it through the public interface. `failureCount` is the number of fetches that failed in a row, and it is 0 after a successful fetch. `useRuns` counts it itself, as the query's `errorUpdateCount` minus its value at the last success. TanStack Query's `fetchFailureCount` cannot be used, because with `retry: false` it resets to 0 at the start of every fetch, so it is never above 1.
 - `firstSeen` is a `Map<string, number>` in a `useRef`. Each time the interval is computed, a request without a run that is not in the map is added with `now`, and a request that now has a run is removed. This is polling bookkeeping, not server data. After 30 seconds, a request with no run stops being polled for and keeps showing no run status (R11.8, R11.10).
 - `now` is `Date.now()`, so Vitest fake timers control it. `random` is injected for tests (R11.13).
 - `requestIds` comes from `useRequests()`, imported through the requests feature's `index.ts`. A change to the request list re-renders the hook, and TanStack Query computes the interval again, so a new request restarts a stopped poll (R11.12).
@@ -410,20 +410,25 @@ Neither method is on `TrackerClient`. The requests feature's `index.ts` exports 
 new DemoRunsClient({
   source,        // { onCreated, assignOnCall }, which the DemoClient satisfies
   onAssigned,    // (requestId) => void. Providers invalidates the requests and events queries
+  onChange,      // () => void. Providers invalidates the runs query
   setTimer,      // injected, so tests use fake timers
   newId,
   stepMs = 1000,
 })
 ```
 
+- `start()` subscribes to `source.onCreated` and returns the function that unsubscribes. The constructor does not subscribe. React Strict Mode creates state twice in development and keeps one copy, and a constructor that subscribed would leave the discarded copy making a second run for each request. `Providers` calls `start()` in an effect.
 - On each `onCreated`, it adds a run `{ status: 'pending', attempts: 0 }`, for every priority (R12.2).
 - After `stepMs`, the run becomes `running` with `attempts: 1`.
 - After another `stepMs`: for a high priority request it awaits `source.assignOnCall(requestId)`, and calls `onAssigned` if that resolves to `'assigned'`. For other priorities it changes nothing (R12.4, R12.5). Then the run becomes `succeeded`.
 - The delay is the same for every priority: 1 second to `running` and 2 seconds to `succeeded` (R12.3).
+- `onChange` is called after a run is created, after it becomes `running`, and after it becomes `succeeded` (after `onAssigned`, if there was one).
 - A failure inside `assignOnCall` is caught, and the run still succeeds, because the mock never fails a run (R12.6).
 - Runs live in a `Map` in memory only, and are never written to `localStorage` (R12.7). `listRuns()` returns copies, in creation order.
 
 `onAssigned` exists because a tab does not receive its own `BroadcastChannel` messages. Without it, the tab that created the request would show the assignment only on its next refetch.
+
+`onChange` exists because `web` fetches the runs only every 2 seconds, and the mock steps are 1 second apart. Without it, the page would skip the `pending` and `running` steps that F-3.10 and F-3.11 expect to see. `Providers` invalidates the runs query, which fetches them at once.
 
 Only the tab that created the request creates a run. Other tabs see the `on-call` assignment through the Part 2 tab sync, but no run status (R12.11). After a refresh, earlier requests have no run and show no run status. They are polled for 30 seconds against the in-memory mock, which makes no network call, and then polling stops.
 
