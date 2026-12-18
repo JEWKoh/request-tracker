@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { createRequestInputSchema, updateRequestInputSchema, type Event, type ListRequestsResponse } from '../schemas'
+import {
+  createRequestInputSchema,
+  undoInputSchema,
+  updateRequestInputSchema,
+  type Event,
+  type ListRequestsResponse,
+} from '../schemas'
+import { buildUndo } from './buildUndo'
 import { reduce } from './reducer'
 
 // An in-memory copy of the Part 1 history behavior. The test fake and DemoClient use it.
@@ -13,6 +20,7 @@ export type Engine = {
   create(input: unknown): Outcome<Event>
   update(id: string, input: unknown): Outcome<Event>
   listEvents(id: string): Outcome<Event[]>
+  undo(id: string, input: unknown): Outcome<Event>
 }
 
 export type EngineOptions = {
@@ -29,6 +37,11 @@ const invalidRequest: Outcome<never> = {
 const notFound: Outcome<never> = {
   ok: false,
   error: { status: 404, code: 'not_found', message: 'Request not found.' },
+}
+
+const nothingToUndo: Outcome<never> = {
+  ok: false,
+  error: { status: 409, code: 'nothing_to_undo', message: 'There is nothing to undo.' },
 }
 
 export function createEngine(options: EngineOptions = {}): Engine {
@@ -82,6 +95,27 @@ export function createEngine(options: EngineOptions = {}): Engine {
       if (!z.uuid().safeParse(id).success) return invalidRequest
       if (!events.some((event) => event.requestId === id)) return notFound
       return { ok: true, value: events.filter((event) => event.requestId === id) }
+    },
+
+    // Checks run in history's order: validation (400), lookup (404), then nothing to undo (409).
+    undo(id, input) {
+      const parsed = undoInputSchema.safeParse(input)
+      if (!z.uuid().safeParse(id).success || !parsed.success) return invalidRequest
+      if (!events.some((event) => event.requestId === id)) return notFound
+      const plan = buildUndo(events, id)
+      if (!plan) return nothingToUndo
+      const event: Event = {
+        id: newId(),
+        seq: (events.at(-1)?.seq ?? 0) + 1,
+        requestId: id,
+        type: 'request.undone',
+        actor: parsed.data.actor,
+        at: now().toISOString(),
+        changes: plan.changes,
+        undoes: plan.target.id,
+      }
+      events.push(event)
+      return { ok: true, value: event }
     },
   }
 }

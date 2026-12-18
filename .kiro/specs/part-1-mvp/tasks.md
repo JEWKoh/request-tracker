@@ -133,7 +133,7 @@ Branch: `b5-history-undo-ui`
   - Tests: T-1.75-T-1.79, F-1.11
   - Req: R14.1-R14.4
 
-- [ ] 1.15 Undo button, disabled when there is nothing to undo
+- [x] 1.15 Undo button, disabled when there is nothing to undo
   - Add `undo` to `TrackerClient` and `HttpClient`, the engine's undo (the `web` copy of `buildUndo`), the contract cases for `undo`, `canUndo`, `useUndo` and `UndoButton`.
   - Add the keyboard-only test of create, edit and undo (T-1.74), now that all three exist.
   - Commits: `test(web)`, `feat(web)`

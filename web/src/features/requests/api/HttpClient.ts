@@ -7,6 +7,7 @@ import {
   type CreateRequestInput,
   type Event,
   type ListRequestsResponse,
+  type UndoInput,
   type UpdateRequestInput,
 } from './schemas'
 import { GENERIC_ERROR_MESSAGE, TrackerError, type TrackerClient } from './TrackerClient'
@@ -53,6 +54,14 @@ export class HttpClient implements TrackerClient {
 
   listEvents(id: string): Promise<Event[]> {
     return this.send(`/requests/${encodeURIComponent(id)}/events`, eventListSchema)
+  }
+
+  undo(id: string, input: UndoInput): Promise<Event> {
+    return this.send(`/requests/${encodeURIComponent(id)}/undo`, eventSchema, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
   }
 
   private async send<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {

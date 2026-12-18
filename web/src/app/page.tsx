@@ -1,7 +1,7 @@
 'use client'
 
 import { CreateRequestForm, EditRequestForm, RequestList, useRequests } from '../features/requests'
-import { HistoryPanel } from '../features/history'
+import { HistoryPanel, UndoButton } from '../features/history'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
 export default function Page() {
@@ -25,6 +25,7 @@ export default function Page() {
           {selected && (
             <>
               <EditRequestForm key={selected.id} request={selected} />
+              <UndoButton key={selected.id} requestId={selected.id} />
               <HistoryPanel key={selected.id} requestId={selected.id} />
             </>
           )}
