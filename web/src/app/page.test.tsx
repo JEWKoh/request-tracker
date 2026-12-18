@@ -6,6 +6,7 @@ import { HttpClient } from '../features/requests/api/HttpClient'
 import { TrackerError } from '../features/requests/api/TrackerClient'
 import { created, REQUEST_A, REQUEST_B, updated } from '../features/requests/testing/events'
 import { fakeHistoryFetch } from '../features/requests/testing/fakeHistoryFetch'
+import { deferred, hangRefetches } from '../features/requests/testing/gates'
 import { renderWithProviders } from '../features/requests/testing/renderWithProviders'
 import Page from './page'
 
@@ -89,5 +90,57 @@ describe('Page', () => {
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The request is invalid.')
+  })
+
+  async function renderWithSelectedRequest(client: HttpClient) {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, client)
+    await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+    const form = await screen.findByRole('form', { name: 'Edit request' })
+    return { user, form, list: screen.getByRole('list') }
+  }
+
+  function clientWithOneRequest() {
+    const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+    return new HttpClient('http://history.test', fakeHistoryFetch(engine))
+  }
+
+  it('F-1.8 shows the new priority in the list before the server replies', async () => {
+    const client = clientWithOneRequest()
+    const gate = deferred()
+    const realUpdate = client.updateRequest.bind(client)
+    vi.spyOn(client, 'updateRequest').mockImplementation(async (...args) => {
+      await gate.promise
+      return realUpdate(...args)
+    })
+    const { user, form, list } = await renderWithSelectedRequest(client)
+
+    await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(await within(list).findByText('High')).toBeInTheDocument()
+    gate.release()
+  })
+
+  it('F-1.9 puts the previous priority back in the list and shows an error when history rejects the edit', async () => {
+    const client = clientWithOneRequest()
+    hangRefetches(client)
+    vi.spyOn(client, 'updateRequest').mockRejectedValue(
+      new TrackerError({ kind: 'api', status: 400, code: 'invalid_request', message: 'The request is invalid.' }),
+    )
+    const { user, form, list } = await renderWithSelectedRequest(client)
+
+    await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The request is invalid.')
+    expect(within(list).getByText('Normal')).toBeInTheDocument()
+    expect(within(list).queryByText('High')).not.toBeInTheDocument()
+  })
+
+  it('F-1.10 disables Save when nothing in the edit form has changed', async () => {
+    const { form } = await renderWithSelectedRequest(clientWithOneRequest())
+
+    expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })

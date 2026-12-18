@@ -33,6 +33,11 @@ export function fakeHistoryFetch(engine: Engine): typeof fetch {
     if (method === 'GET' && pathname === '/requests') return json(200, engine.list())
     if (method === 'POST' && pathname === '/requests') return fromOutcome(engine.create(parseBody(init)), 201)
 
+    const requestPath = /^\/requests\/([^/]+)$/.exec(pathname)
+    if (method === 'PATCH' && requestPath) {
+      return fromOutcome(engine.update(decodeURIComponent(requestPath[1]), parseBody(init)), 200)
+    }
+
     return errorResponse(404, 'not_found', 'Not found.')
   }
 }
