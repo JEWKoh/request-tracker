@@ -1,8 +1,11 @@
 import { mkdtemp, rm } from 'node:fs/promises'
+import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Logger } from '../src/config/logger.js'
+import type { Event } from '../src/domain/types.js'
 import { createApp } from '../src/routes/createApp.js'
+import type { EventPublisher } from '../src/services/EventPublisher.js'
 
 // Helpers shared by the store and API tests.
 
@@ -31,6 +34,22 @@ export function counterIds(): () => string {
   return () => `10000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
 }
 
+export type RecordingPublisher = EventPublisher & { published: Event[]; logAtPublish: string[] }
+
+// Records each published event, and the text of the event log file at the moment of the call.
+export function recordingPublisher(dataFile?: string): RecordingPublisher {
+  const published: Event[] = []
+  const logAtPublish: string[] = []
+  return {
+    published,
+    logAtPublish,
+    publish: (event) => {
+      published.push(event)
+      if (dataFile) logAtPublish.push(readFileSync(dataFile, 'utf8'))
+    },
+  }
+}
+
 const tempDirs: string[] = []
 
 export async function makeTempDir(): Promise<string> {
@@ -52,6 +71,7 @@ export async function buildApp(dataFile: string, overrides: Partial<Parameters<t
     clock: { now: () => FIXED_NOW },
     newId: counterIds(),
     logger: recordingLogger(),
+    publisher: recordingPublisher(),
     ...overrides,
   })
 }

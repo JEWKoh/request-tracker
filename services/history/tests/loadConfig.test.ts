@@ -11,6 +11,8 @@ describe('loadConfig', () => {
   })
 
   it('T-1.53 returns the web origin when WEB_ORIGIN is set', () => {
-    expect(loadConfig({ WEB_ORIGIN: 'http://localhost:3000' })).toEqual({ webOrigin: 'http://localhost:3000' })
+    // Part 2 also requires REALTIME_URL and HISTORY_TO_REALTIME_TOKEN, so the env sets them.
+    const env = { WEB_ORIGIN: 'http://localhost:3000', REALTIME_URL: 'http://127.0.0.1:3002', HISTORY_TO_REALTIME_TOKEN: 'a-token' }
+    expect(loadConfig(env).webOrigin).toBe('http://localhost:3000')
   })
 })
