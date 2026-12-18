@@ -324,8 +324,10 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 |---|---|---|
 | 400 | `invalid_request` | Malformed JSON, unknown fields, wrong types, empty or no-op `changes`, a non-UUID `:id`, or `actor: "workflow"` from a browser |
 | 401 | `unauthorized` | Missing or wrong token, or an `Authorization` header where none is accepted |
+| 403 | `forbidden` | The `workflow` token is used to change a field or value it is not permitted to, or on an endpoint it may not use |
 | 404 | `not_found` | Unknown request id, unmatched route or unsupported method. The message does not repeat the requested path |
 | 409 | `nothing_to_undo` | Undo when the request has no update left to undo |
+| 409 | `precondition_failed` | A `workflow` write when the request is no longer `high` priority or no longer unassigned |
 | 413 | `payload_too_large` | Body over 10 KB |
 | 429 | `rate_limited` | Write rate limit exceeded |
 | 500 | `internal_error` | Unexpected server error. The message is generic, and the body has no stack trace, file path or error text. The real error is logged on the server only |
