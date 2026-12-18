@@ -33,7 +33,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
   - Tests: T-2.1, T-2.2, T-2.3
   - Req: R1.1-R1.4, R1.6, R1.8, R1.9, R2.1, R2.4, R4.4, R7.1, R7.2
 
-- [ ] 2.2 The event reaches all connected clients, and one disconnected client does not break the others
+- [x] 2.2 The event reaches all connected clients, and one disconnected client does not break the others
   - `Broadcaster` holds a `Set` of open clients. Each send is wrapped in `try`/`catch` with an error callback. A client that fails, closes or errors is removed and terminated, and the loop continues. No storage and no replay.
   - Commits: `test(realtime)`, `feat(realtime)`
   - Tests: T-2.4, T-2.5, T-2.6, T-2.7, T-2.8

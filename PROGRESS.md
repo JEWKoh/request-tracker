@@ -1,8 +1,8 @@
 # Progress
 
-- Last completed task: 2.1 (a published event reaches one client)
+- Last completed task: 2.2 (all clients receive the event, a failing client is dropped)
 - Current batch: B7 realtime service, branch `b7-realtime-service`
-- Next: task 2.2 (all clients, and a failing client does not break the others)
+- Next: task 2.3 (service token check, validation, error responses)
 - Open problems: none
 - Part 1 is merged. B8 starts only after the B7 pull request is merged and the user asks.
 

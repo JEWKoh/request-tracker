@@ -45,7 +45,14 @@ export function createRealtimeServer(options: RealtimeServerOptions): Server {
   })
 
   server.on('upgrade', (req, socket, head) => {
-    wss.handleUpgrade(req, socket, head, (ws) => broadcaster.add(ws))
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      broadcaster.add(ws)
+      ws.on('close', () => broadcaster.remove(ws))
+      ws.on('error', () => {
+        broadcaster.remove(ws)
+        ws.terminate()
+      })
+    })
   })
 
   return server
