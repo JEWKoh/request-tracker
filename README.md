@@ -45,7 +45,7 @@ cp services/realtime/.env.example services/realtime/.env
 cp web/.env.example web/.env
 ```
 
-`history` will not start without `REALTIME_URL` and `HISTORY_TO_REALTIME_TOKEN`, and `realtime` will not start without `HISTORY_TO_REALTIME_TOKEN` and `WEB_ORIGIN`. The token must be the same long random value in `services/history/.env` and `services/realtime/.env`. The example files hold a placeholder, so replace it in both, for example with the output of `openssl rand -hex 32`. Never commit a `.env` file.
+`history` will not start without `REALTIME_URL` and `HISTORY_TO_REALTIME_TOKEN`, and `realtime` will not start without `HISTORY_TO_REALTIME_TOKEN` and `WEB_ORIGIN`. The token must be the same long random value in `services/history/.env` and `services/realtime/.env`. The example files hold a placeholder, so replace it in both, for example with the output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
 
 Start the packages in separate terminals:
 
