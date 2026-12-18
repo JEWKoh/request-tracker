@@ -39,7 +39,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
   - Tests: T-2.4, T-2.5, T-2.6, T-2.7, T-2.8
   - Req: R1.7, R2.2, R2.3, R2.5
 
-- [ ] 2.3 `/publish` rejects a missing or wrong service token with 401 and an invalid event with 400
+- [x] 2.3 `/publish` rejects a missing or wrong service token with 401 and an invalid event with 400
   - Add `config/loadConfig.ts` requiring `HISTORY_TO_REALTIME_TOKEN`, and `config/logger.ts`. Add `routes/auth.ts`: exact `Bearer <token>` parsing, SHA-256 of both tokens, `crypto.timingSafeEqual`.
   - Check order: token (401) before the body is read, then body size (413), then content type, JSON and strict `Event` schema (400). No rate limit on `realtime` (design 2.3).
   - Unmatched routes and unsupported methods return 404 `not_found`. Unexpected errors return 500 `internal_error` with a generic message and are logged on the server only. Headers and bodies are never logged.

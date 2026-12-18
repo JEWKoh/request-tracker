@@ -11,6 +11,9 @@ export class ApiError extends Error {
   }
 }
 
+export const unauthorized = () => new ApiError(401, 'unauthorized', 'Unauthorized.')
+export const invalidRequest = () => new ApiError(400, 'invalid_request', 'The request is invalid.')
+export const payloadTooLarge = () => new ApiError(413, 'payload_too_large', 'The request body is too large.')
 export const notFound = () => new ApiError(404, 'not_found', 'Not found.')
 export const internalError = () => new ApiError(500, 'internal_error', 'Something went wrong.')
 

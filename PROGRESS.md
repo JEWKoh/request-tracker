@@ -1,8 +1,8 @@
 # Progress
 
-- Last completed task: 2.2 (all clients receive the event, a failing client is dropped)
+- Last completed task: 2.3 (token check, body limit, validation, error responses)
 - Current batch: B7 realtime service, branch `b7-realtime-service`
-- Next: task 2.3 (service token check, validation, error responses)
+- Next: task 2.4 (WebSocket origin check and server.ts)
 - Open problems: none
 - Part 1 is merged. B8 starts only after the B7 pull request is merged and the user asks.
 

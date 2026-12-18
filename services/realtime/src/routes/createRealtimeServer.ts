@@ -1,9 +1,10 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { WebSocketServer } from 'ws'
 import type { Logger } from '../config/logger.js'
-import { eventSchema } from '../domain/eventSchema.js'
+import { eventSchema, type Event } from '../domain/eventSchema.js'
 import { SetBroadcaster, type Broadcaster } from '../services/Broadcaster.js'
-import { ApiError, internalError, notFound, sendApiError } from './apiError.js'
+import { ApiError, internalError, invalidRequest, notFound, sendApiError, unauthorized } from './apiError.js'
+import { isAuthorized } from './auth.js'
 import { readBody } from './readBody.js'
 
 export type RealtimeServerOptions = {
@@ -11,6 +12,20 @@ export type RealtimeServerOptions = {
   token: string
   logger: Logger
   broadcaster?: Broadcaster
+}
+
+function parseEvent(req: IncomingMessage, body: string): Event {
+  const contentType = req.headers['content-type']?.split(';')[0]?.trim().toLowerCase()
+  if (contentType !== 'application/json') throw invalidRequest()
+  let json: unknown
+  try {
+    json = JSON.parse(body)
+  } catch {
+    throw invalidRequest()
+  }
+  const parsed = eventSchema.safeParse(json)
+  if (!parsed.success) throw invalidRequest()
+  return parsed.data
 }
 
 export function createRealtimeServer(options: RealtimeServerOptions): Server {
@@ -28,7 +43,9 @@ export function createRealtimeServer(options: RealtimeServerOptions): Server {
     }
 
     if (req.method === 'POST' && pathname === '/publish') {
-      const event = eventSchema.parse(JSON.parse(await readBody(req)))
+      // The order is fixed: token (401), body size (413), then the body itself (400).
+      if (!isAuthorized(req.headers.authorization, options.token)) throw unauthorized()
+      const event = parseEvent(req, await readBody(req))
       broadcaster.broadcast(JSON.stringify(event))
       res.writeHead(202).end()
       return

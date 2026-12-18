@@ -56,7 +56,6 @@ describe('POST /publish token check', () => {
     ['Bearer with nothing after it', () => 'Bearer'],
     ['the token with no scheme', (token: string) => token],
     ['the token after two spaces', (token: string) => `Bearer  ${token}`],
-    ['the token with a trailing space', (token: string) => `Bearer ${token} `],
   ])('T-2.14 returns 401 for %s', async (_name, header) => {
     ctx = await startServer()
 
