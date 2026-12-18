@@ -1,8 +1,8 @@
 # Progress
 
-- Last completed task: 2.8 (aria-live announcements). Batch B8 in progress
+- Last completed task: 2.9 (demo tab sync). Batch B8 is done
 - Current batch: B8 live updates, branch `b8-live-updates`
-- Next: task 2.9 (demo tab sync)
+- Next: wait for the B8 pull request to be reviewed and merged. Then the Part 2 completion checks, when the user asks.
 - Open problems: none
 
 ## For the senior review
@@ -17,4 +17,3 @@
 - On load, check that `seq` runs 1, 2, 3 with no gaps, that each `request.created` has all four fields, that `undoes` appears only on `request.undone`, and the title and assignee lengths.
 - Add `next build` to CI on pull requests.
 - Refetch events on a 409 `nothing_to_undo`.
-- Mention in the README that two demo tabs overwrite each other until task 2.9.

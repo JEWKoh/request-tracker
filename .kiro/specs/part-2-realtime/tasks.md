@@ -92,7 +92,7 @@ Branch: `b8-live-updates`
   - Tests: T-2.61, T-2.62, T-2.63, F-2.9, F-2.10
   - Req: R10.1-R10.5
 
-- [ ] 2.9 Tab sync in demo mode with `BroadcastChannel`, without tabs overwriting each other's saved data
+- [x] 2.9 Tab sync in demo mode with `BroadcastChannel`, without tabs overwriting each other's saved data
   - Add `createDemoChannel`, created once in `Providers` and passed to both `createTrackerClient(channel)` and `createLiveEventSource(channel)`. Add `BroadcastChannelSource`, which feeds the same `handleLiveMessage` path as the WebSocket.
   - `DemoClient` syncs from `localStorage` at the start of every method, as in design 2.7, and posts `JSON.stringify(event)` on the channel only after a successful save.
   - README, as in design 2.9: move Part 2 from "Planned" to "What is built", describing only what exists and works.
