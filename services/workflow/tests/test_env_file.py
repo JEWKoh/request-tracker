@@ -12,6 +12,7 @@ def test_T_3_44_comments_and_blank_lines_are_skipped_and_the_environment_wins(tm
         "SHARED=from-the-file\n"
         "not a setting\n"
         "   # an indented comment\n"
+        "# COMMENTED_OUT=value\n"
         "URL_WITH_EQUALS=http://x/?a=b\n"
     )
 

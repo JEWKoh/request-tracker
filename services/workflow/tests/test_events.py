@@ -221,6 +221,8 @@ INVALID_EVENTS = {
     "non-uuid id": created_event(id="not-a-uuid"),
     "non-uuid request id": created_event(requestId="../../etc"),
     "unknown actor": created_event(actor="Mallory"),
+    "time without a zone": created_event(at="2025-01-01T10:00:00"),
+    "not a time": created_event(at="yesterday"),
     "json array": [],
     "json null": None,
 }
