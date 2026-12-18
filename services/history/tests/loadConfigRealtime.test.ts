@@ -4,7 +4,14 @@ import { loadConfig } from '../src/config/loadConfig.js'
 
 const TOKEN = randomBytes(16).toString('hex')
 const PLACEHOLDER = 'replace-with-a-long-random-value'
-const VALID = { WEB_ORIGIN: 'http://localhost:3000', REALTIME_URL: 'http://127.0.0.1:3002', HISTORY_TO_REALTIME_TOKEN: TOKEN }
+// Part 3 also requires WORKFLOW_TO_HISTORY_TOKEN, so the env sets it.
+const WORKFLOW_TOKEN = randomBytes(16).toString('hex')
+const VALID = {
+  WEB_ORIGIN: 'http://localhost:3000',
+  REALTIME_URL: 'http://127.0.0.1:3002',
+  HISTORY_TO_REALTIME_TOKEN: TOKEN,
+  WORKFLOW_TO_HISTORY_TOKEN: WORKFLOW_TOKEN,
+}
 
 describe('loadConfig for realtime', () => {
   it('returns the realtime URL and token', () => {

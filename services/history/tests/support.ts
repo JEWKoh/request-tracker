@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -10,6 +11,9 @@ import type { EventPublisher } from '../src/services/EventPublisher.js'
 // Helpers shared by the store and API tests.
 
 export const WEB_ORIGIN = 'http://localhost:3000'
+
+// Generated for each test run, so no test depends on a fixed secret.
+export const WORKFLOW_TOKEN = randomBytes(32).toString('hex')
 
 export const FIXED_NOW = new Date('2026-01-01T00:00:00.000Z')
 
@@ -67,6 +71,7 @@ export async function removeTempDirs(): Promise<void> {
 export async function buildApp(dataFile: string, overrides: Partial<Parameters<typeof createApp>[0]> = {}) {
   return createApp({
     webOrigin: WEB_ORIGIN,
+    workflowToHistoryToken: WORKFLOW_TOKEN,
     dataFile,
     clock: { now: () => FIXED_NOW },
     newId: counterIds(),
