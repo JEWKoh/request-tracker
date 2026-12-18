@@ -176,8 +176,10 @@ Branch: `b6-demo-link`
 The agent ticks these only after they pass. The user checks are ticked only by the user (R23.6).
 
 - [x] All tests pass, none skipped (R22.6)
-- [ ] Coverage reported per area against the targets: `history` domain 90%, `history` API 80%, `web` 70%. If an area is below target, list the important untested behavior and ask before writing more tests (R22.7)
-- [ ] `npm audit` run in each package and the results reported, with no automatic upgrades (R22.8)
+- [x] Coverage reported per area against the targets: `history` domain 90%, `history` API 80%, `web` 70%. If an area is below target, list the important untested behavior and ask before writing more tests (R22.7)
+  - Evidence: Part 1 senior review report, given by the user (the report is not in the repo). Statements: `history` reducer and undo 100%, `history` API 97-100%, `web` 93.5%.
+- [x] `npm audit` run in each package and the results reported, with no automatic upgrades (R22.8)
+  - Evidence: Part 1 senior review report, given by the user (the report is not in the repo). `npm audit` reported 0 vulnerabilities.
 - [x] One senior review of all Part 1 code complete, as in `SPEC.md` section 13 (R23.1)
 - [x] User check: create, edit and undo work on the live link (F-1.21, R23.2)
 - [x] User check: data is still there after a refresh (R23.3)
