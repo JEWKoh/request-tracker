@@ -93,7 +93,7 @@ request-tracker/
 - `EventReader { readAll(): readonly Event[] }` and `EventWriter { append(event: Event): Promise<void> }`, so read-only code does not depend on writing (`SPEC.md` section 9).
 - `JsonlEventStore.open(path, logger)` creates the parent folder if missing, reads the file once and keeps the events in memory. `append` writes one JSON line with `fs.promises.appendFile` and adds the event to memory only after the write resolves (R4.1, R4.3).
 - Loading rules (R4.5, R4.6). Each line is parsed with `JSON.parse` and checked with the `Event` zod schema.
-  - A **truncated last line** is the final line of a file that does not end with a newline and that fails to parse. It is removed from the file and a warning is logged with the number of bytes removed, not the content.
+  - A **truncated last line** is the final line of a file that does not end with a newline and that fails to parse. It is removed, and a warning logs the number of bytes removed, never the content.
   - Any other line that fails to parse or fails the schema is **corrupt**. `open` throws and the server does not start.
   - An empty file or a missing file gives an empty log.
 
@@ -339,7 +339,7 @@ Levels: Unit (one module), API (`history` over HTTP with `supertest`), Component
 | T-1.102 | Unit | buildUndo | Target update for a request with no earlier `request.created` | Throws an `Error` naming the event's `seq` | 1.6 |
 | T-1.16 | Unit | JsonlEventStore | Append, then open the file again | Same events in the same order | 1.8 |
 | T-1.17 | Unit | JsonlEventStore | Missing file and folder | Opens empty, and the first append creates both | 1.8 |
-| T-1.18 | Unit | JsonlEventStore | Last line truncated, with no trailing newline | Removed from the file, a warning is logged with the number of bytes removed and without the line content, other events load | 1.8 |
+| T-1.18 | Unit | JsonlEventStore | Last line truncated, with no trailing newline | The line is removed, the byte count is logged without the line content, and other events load | 1.8 |
 | T-1.19 | Unit | JsonlEventStore | Corrupt line before the last | `open` throws | 1.8 |
 | T-1.20 | API | history restart | Create and update, then a new app on the same file | `GET /requests` and `GET /requests/:id/events` are identical | 1.8 |
 | T-1.21 | API | history writes | 10 parallel `POST /requests` | `seq` values are 1-10 with no duplicates, and the file has 10 lines | 1.8 |
