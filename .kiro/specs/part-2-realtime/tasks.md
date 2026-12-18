@@ -71,7 +71,7 @@ Branch: `b8-live-updates`
   - Tests: T-2.30 to T-2.40, F-2.7
   - Req: R6.1-R6.13, R7.3, R12.5
 
-- [ ] 2.6 `web` validates and applies incoming events, handling duplicates, gaps and out-of-order events
+- [x] 2.6 `web` validates and applies incoming events, handling duplicates, gaps and out-of-order events
   - `web/.env.example` adds `NEXT_PUBLIC_REALTIME_URL` as a placeholder.
   - Add the `realtime` feature as in design 2.5: `LiveEventSource`, `WebSocketSource` (connect, messages and `onOpen` only; reconnect comes in 2.7), `createLiveEventSource`, `LiveEventSourceProvider`, `handleLiveMessage`, `applyEvent` and `useLiveEvents`.
   - Export `eventsQueryKey` from the history feature's `index.ts`. Wire the provider in `app/providers.tsx` and mount the hook once on the page.

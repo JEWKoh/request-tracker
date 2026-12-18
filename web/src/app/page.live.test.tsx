@@ -44,7 +44,8 @@ describe('Page with live updates', () => {
 
     await deliver(windowA.create('Add export'))
 
-    expect(await within(list()).findByText('Add export')).toBeInTheDocument()
+    // The list element exists only once there is a request, so wait for it.
+    expect(await within(await screen.findByRole('list')).findByText('Add export')).toBeInTheDocument()
     expect(screen.queryByText('No requests yet.')).not.toBeInTheDocument()
   })
 
@@ -98,7 +99,7 @@ describe('Page with live updates', () => {
     await deliver(event)
     await deliver(event)
 
-    expect(await within(list()).findAllByText('Add export')).toHaveLength(1)
+    expect(await within(await screen.findByRole('list')).findAllByText('Add export')).toHaveLength(1)
     expect(listRequests).not.toHaveBeenCalled()
   })
 
