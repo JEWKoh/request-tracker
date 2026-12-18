@@ -56,7 +56,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
   - Tests: T-3.17 to T-3.24
   - Req: R2.6, R4.1-R4.8, R4.10, R4.11
 
-- [ ] 3.4 `POST /events` requires the service token, checked before the body is read, validates the event, and creates one run even if the same event id arrives twice
+- [x] 3.4 `POST /events` requires the service token, checked before the body is read, validates the event, and creates one run even if the same event id arrives twice
   - `load_config()` as in design 2.5: four required variables, `HISTORY_URL` http or https, the placeholder and 32-character checks, and distinct tokens. Errors name variables only. `config/env_file.py` as in design 2.3.
   - `routes/auth.py`: exact `Bearer <token>` parsing, SHA-256 of both tokens, `hmac.compare_digest`. `routes/read_body.py`: the 10 KB limit on `Content-Length` and on the streamed body.
   - `domain/event.py`: `CreatedEvent`, strict, with `extra="forbid"`, as in design 2.6.
