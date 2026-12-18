@@ -48,7 +48,7 @@ Branch: `b2-event-model`. All code is in `services/history/src/domain/` and is p
   - Tests: T-1.2
   - Req: R2.1, R2.5
 
-- [ ] 1.4 The reducer applies `request.created`
+- [x] 1.4 The reducer applies `request.created`
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-1.3, T-1.4
   - Req: R2.2

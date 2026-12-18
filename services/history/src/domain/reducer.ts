@@ -1,5 +1,13 @@
 import type { Event, Request } from './types.js'
 
+// Events are in seq order, so Map insertion order is creation seq order.
 export function reduce(events: readonly Event[]): Request[] {
-  return []
+  const requests = new Map<string, Request>()
+  for (const event of events) {
+    if (event.type === 'request.created') {
+      // A request.created event has all four fields in changes (SPEC.md section 5).
+      requests.set(event.requestId, { id: event.requestId, ...event.changes } as Request)
+    }
+  }
+  return [...requests.values()]
 }
