@@ -22,7 +22,7 @@ These rules apply throughout: R1.7 (no `any`), R9 (service boundaries), R17 (sta
 
 Branch: `b1-setup`
 
-- [ ] 1.1 Set up npm workspaces, `.gitignore` and a `.env.example` in each package *(no test)*
+- [x] 1.1 Set up npm workspaces, `.gitignore` and a `.env.example` in each package *(no test)*
   - Root `package.json` with workspaces `services/history` and `web`. `web` is added to the list inside the same `chore(web)` commit as the `web` setup in task 1.11.
   - `.gitignore`: `node_modules`, `.env` files, `services/history/data/`, `coverage`, `web/.next`, `web/out`.
   - `services/history/.env.example` with `WEB_ORIGIN` only, as a placeholder. `web/.env.example` is added in task 1.11.
