@@ -30,22 +30,32 @@ It has these packages:
 |---|---|---|
 | `services/history` | Node, Express and TypeScript. Stores every change as an event in an append-only file, and works out current state from those events. Owns undo. After saving an event it sends it to `realtime`. | 3001 |
 | `services/realtime` | Node, TypeScript and `ws`. Receives each saved event from `history` and pushes it to open browsers over a WebSocket. Stores nothing. | 3002 |
+| `services/workflow` | Python, FastAPI and Uvicorn. Receives each new request's event, and asks `history` to assign a high priority request to `on-call`. Stores its runs in SQLite. | 8000 |
 | `web` | Next.js (App Router), React and TypeScript. A single page that talks to `history`, or to a simulated `history` in demo mode. | 3000 |
 
 ## Run it locally
 
-You need Node.js 24.
+You need Node.js 24 and Python 3.11 or later.
 
 ```bash
 npm install
 
+# workflow has its own Python virtual environment.
+cd services/workflow
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cd ../..
+
 # Each package has its own .env.example. Copy each one to .env.
 cp services/history/.env.example services/history/.env
 cp services/realtime/.env.example services/realtime/.env
+cp services/workflow/.env.example services/workflow/.env
 cp web/.env.example web/.env
 ```
 
 `history` will not start without `REALTIME_URL` and `HISTORY_TO_REALTIME_TOKEN`, and `realtime` will not start without `HISTORY_TO_REALTIME_TOKEN` and `WEB_ORIGIN`. The token must be the same long random value in `services/history/.env` and `services/realtime/.env`. The example files hold a placeholder, so replace it in both, for example with the output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
+
+`workflow` will not start without `WEB_ORIGIN`, `HISTORY_URL`, `HISTORY_TO_WORKFLOW_TOKEN` and `WORKFLOW_TO_HISTORY_TOKEN`. Each token must be a long random value, at least 32 characters and not the placeholder, and the two must differ. `WORKFLOW_TO_HISTORY_TOKEN` must be the same value in `services/workflow/.env` and `services/history/.env`.
 
 Start the packages in separate terminals:
 
@@ -53,7 +63,12 @@ Start the packages in separate terminals:
 npm run dev -w history    # http://127.0.0.1:3001
 npm run dev -w realtime   # http://127.0.0.1:3002
 npm run dev -w web        # http://localhost:3000
+
+cd services/workflow
+PYTHONPATH=src .venv/bin/python -m workflow   # http://127.0.0.1:8000
 ```
+
+`workflow` reads `services/workflow/.env`. A variable that is already set in the environment wins over the file. It stores its runs in `services/workflow/data/runs.sqlite3`, which Git ignores.
 
 Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
 
@@ -66,6 +81,7 @@ To run the checks:
 ```bash
 npm run typecheck --workspaces
 npm test --workspaces
+cd services/workflow && .venv/bin/pytest
 ```
 
 ### Demo mode locally
