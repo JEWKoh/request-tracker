@@ -28,7 +28,6 @@ export class JsonlEventStore implements EventReader, EventWriter {
       if (event) {
         events.push(event)
       } else if (index === lines.length - 1 && !endsWithNewline) {
-        logger.warn(`Ignored a truncated last line (line ${index + 1}) of the event log.`)
         truncatedLastLine = true
       } else {
         throw new Error(`Event log line ${index + 1} is corrupt.`)
@@ -41,8 +40,9 @@ export class JsonlEventStore implements EventReader, EventWriter {
     // to a client, so it is removed. Left in place, it would be a corrupt line once
     // another event is written after it.
     if (truncatedLastLine) {
-      const kept = lines.slice(0, -1).map((l) => `${l}\n`).join('')
-      await truncate(path, Buffer.byteLength(kept))
+      const kept = Buffer.byteLength(lines.slice(0, -1).map((l) => `${l}\n`).join(''))
+      await truncate(path, kept)
+      logger.warn(`Removed a truncated last line (line ${lines.length}, ${Buffer.byteLength(text) - kept} bytes) from the event log.`)
     } else if (text !== '' && !endsWithNewline) {
       await appendFile(path, '\n')
     }
