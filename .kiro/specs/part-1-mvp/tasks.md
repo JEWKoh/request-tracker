@@ -31,7 +31,7 @@ Branch: `b1-setup`
   - Commits: `chore(repo)`
   - Req: R1.1, R1.2, R1.3, R1.4
 
-- [ ] 1.2 Set up TypeScript strict mode and Vitest for `history`, with one trivial test
+- [x] 1.2 Set up TypeScript strict mode and Vitest for `history`, with one trivial test
   - `services/history/package.json` with scripts `dev` (`tsx --env-file=.env src/server.ts`), `test` and `typecheck` (`tsc --noEmit`). `tsconfig.json` with `strict: true`. `vitest.config.ts` with `@vitest/coverage-v8`.
   - Check the installed versions before using their APIs.
   - Commits: `chore(history)`
