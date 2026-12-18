@@ -40,7 +40,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
   - Tests: T-3.1, T-3.2, T-3.3, T-3.4, T-3.5, T-3.6
   - Req: R1.1-R1.3, R1.5-R1.7, R1.9-R1.12, R2.1-R2.5, R2.7, R2.8, R15.8
 
-- [ ] 3.2 Retry with exponential backoff, stopping after 3 attempts (fake clock)
+- [x] 3.2 Retry with exponential backoff, stopping after 3 attempts (fake clock)
   - `domain/retry.py`: the outcome types and the pure `decide()` in design 2.7, with waits of 1 and 2 seconds and the 30-second `Retry-After` maximum. `classify()` comes in 3.6.
   - `services/handlers.py`: the `Handler` protocol. `services/runner.py`: `Runner(store, handlers, sleep, logger)` with the loop in design 2.7. `attempts` is saved before each handler call. No handler that applies means `no_rule` and `attempts` 1.
   - `repositories/run_store.py`: the `RunStore` protocol. Tests use an in-memory fake and a fake `sleep` that records each wait.
