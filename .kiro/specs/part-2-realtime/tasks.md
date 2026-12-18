@@ -24,7 +24,7 @@ Branch: `b7-realtime-service`. All code is in `services/realtime/`, except the r
 
 `server.ts` is added in task 2.4, after the token check (2.3) and the origin check (2.4) exist. Until then the service runs only inside tests, so no runnable `realtime` ever accepts an unchecked publish or connection.
 
-- [ ] 2.1 A published event reaches one client
+- [x] 2.1 A published event reaches one client
   - Add `services/realtime` to the root workspaces. Add `package.json` with scripts `dev` (`tsx --env-file=.env src/server.ts`), `test` and `typecheck` (`tsc --noEmit`), `tsconfig.json` with `strict: true`, `vitest.config.ts` with `@vitest/coverage-v8`, and `.env.example` with `WEB_ORIGIN` and `HISTORY_TO_REALTIME_TOKEN` as placeholders. Install `ws`, `zod` and the dev dependencies in design 2.10. Check the installed versions before using their APIs.
   - Add `domain/eventSchema.ts`, `routes/apiError.ts`, `routes/readBody.ts`, `routes/createRealtimeServer.ts` and a first `services/Broadcaster.ts`, as in design 2.3. `createRealtimeServer` takes `{ webOrigin, token, logger, broadcaster? }` from the start.
   - Test publishes already send `Authorization: Bearer <token>` with the test's token, so they keep passing after task 2.3.
