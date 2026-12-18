@@ -1,0 +1,69 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { createEngine } from '../api/engine/engine'
+import { HttpClient } from '../api/HttpClient'
+import { TrackerError } from '../api/TrackerClient'
+import { useUiStore } from '../../../shared/hooks/useUiStore'
+import { created, REQUEST_A, REQUEST_B, updated } from '../testing/events'
+import { fakeHistoryFetch } from '../testing/fakeHistoryFetch'
+import { renderWithProviders } from '../testing/renderWithProviders'
+import { RequestList } from './RequestList'
+
+function clientWith(events: Parameters<typeof createEngine>[0] = {}) {
+  return new HttpClient('http://history.test', fakeHistoryFetch(createEngine(events)))
+}
+
+describe('RequestList', () => {
+  it('T-1.58 shows title, priority, status and assignee or "Unassigned" for each request', async () => {
+    const client = clientWith({
+      events: [
+        created(1, REQUEST_A, 'Fix login'),
+        updated(2, REQUEST_A, { priority: 'high', status: 'in_progress', assignee: 'on-call' }),
+        created(3, REQUEST_B, 'Add export'),
+      ],
+    })
+    renderWithProviders(<RequestList />, client)
+
+    const fixLogin = await screen.findByRole('button', { name: /Fix login/ })
+    expect(within(fixLogin).getByText('Fix login')).toBeInTheDocument()
+    expect(within(fixLogin).getByText('High')).toBeInTheDocument()
+    expect(within(fixLogin).getByText('In progress')).toBeInTheDocument()
+    expect(within(fixLogin).getByText('on-call')).toBeInTheDocument()
+
+    const addExport = screen.getByRole('button', { name: /Add export/ })
+    expect(within(addExport).getByText('Normal')).toBeInTheDocument()
+    expect(within(addExport).getByText('Open')).toBeInTheDocument()
+    expect(within(addExport).getByText('Unassigned')).toBeInTheDocument()
+  })
+
+  it('T-1.59 shows "No requests yet." when there are no requests', async () => {
+    renderWithProviders(<RequestList />, clientWith())
+
+    expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+  })
+
+  it('T-1.60 shows the generic error message when the client throws invalid_response', async () => {
+    const client = clientWith()
+    vi.spyOn(client, 'listRequests').mockRejectedValue(
+      new TrackerError({ kind: 'invalid_response', message: 'Something went wrong. Please try again.' }),
+    )
+    renderWithProviders(<RequestList />, client)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
+  })
+
+  it('T-1.61 selects a request on click and stores its id in useUiStore', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<RequestList />, clientWith({ events: [created(1, REQUEST_A, 'Fix login'), created(2, REQUEST_B, 'Add export')] }))
+
+    const fixLogin = await screen.findByRole('button', { name: /Fix login/ })
+    expect(fixLogin).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(fixLogin)
+
+    expect(fixLogin).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /Add export/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(useUiStore.getState().selectedRequestId).toBe(REQUEST_A)
+  })
+})
