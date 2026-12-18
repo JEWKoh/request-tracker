@@ -207,11 +207,11 @@ Why the engine backs the fake: the contract cases need state, for example "two u
 
 - **Storage.** One key, `request-tracker:demo:events`, holds the event array as JSON. All demo keys share the prefix `request-tracker:demo:`.
 - **Load.** This happens once, in the constructor.
-  - If storage is unavailable (`localStorage` access throws or is undefined), the client starts empty and keeps data in memory only, with no message (R18.9).
+  - If storage is unavailable (`localStorage` access throws or is undefined), the client starts empty and keeps data in memory only (R18.9). Every change then counts as a failed save, as described under **Failed save** below (R18.11).
   - If the key is missing, the client starts empty.
   - Otherwise it parses the JSON, validates it as `Event[]` with the strict schema, and checks that `seq` runs 1, 2, 3 and so on with no gaps. Any failure removes every key with the demo prefix (and no other keys), starts empty and sets `resetOnLoad = true` (R18.6, R18.8).
 - **Operations.** Each call runs the engine, then saves the full event array. Errors are thrown as `TrackerError('api')` with the same status, code and message as `history` (R18.4).
-- **Failed save.** If saving throws after load, the operation still succeeds and the data stays in memory until the page is refreshed. `DemoClient` notifies listeners registered with `onSaveFailed(listener)` on the first failure only, so the notice appears once per session (R18.11). Like `resetOnLoad`, this is not part of `TrackerClient`.
+- **Failed save.** If saving throws, or storage was unavailable at load, the operation still succeeds and the data stays in memory until the page is refreshed. `DemoClient` notifies listeners registered with `onSaveFailed(listener)` on the first failure only, so the notice appears once per session (R18.11). Like `resetOnLoad`, this is not part of `TrackerClient`.
 - **Reset notice.** `resetOnLoad` is a property of `DemoClient`, not of `TrackerClient`, so the interface stays as `SPEC.md` defines it. `createTrackerClient` returns it with the client, and `DemoBanner` reads it.
 - **Deploy (task 1.18).** `.github/workflows/pages.yml` runs on push to `main`. A build job checks out the repo, sets up Node 24, runs `npm ci`, builds `web` with `NEXT_PUBLIC_DEMO=true` and uploads `web/out` with `actions/upload-pages-artifact`. A deploy job then runs `actions/deploy-pages`. Permissions are `contents: read`, `pages: write` and `id-token: write` (R19.3, R19.4).
 
@@ -307,6 +307,7 @@ These describe what the user experiences. Rows with a task are covered by compon
 | F-1.18 | Demo data survives refresh | I created and edited requests in demo mode | I refresh | The same requests and history are shown | 1.17 |
 | F-1.19 | Invalid demo data | The saved demo data is invalid | I open the demo | I see "Saved demo data was invalid and has been reset" and an empty list | 1.17 |
 | F-1.24 | Demo can't save | The browser refuses to save demo data after the page has loaded | I create and edit requests | The changes appear, and I see "Changes can't be saved in this browser and will be lost on refresh." once | 1.17 |
+| F-1.25 | Demo with no storage | The browser blocks `localStorage` from the start | I open the demo and make two changes | The demo starts empty, both changes appear, and I see "Changes can't be saved in this browser and will be lost on refresh." once, after the first change | 1.17 |
 | F-1.20 | Keyboard only | I use only the keyboard | I create, edit and undo | Every step works, and focus is always visible | 1.15 |
 | F-1.21 | Live link works | The demo is deployed | I create, edit and undo on the live link | Each action works | User check |
 | F-1.22 | Live link on a phone | A phone, or a 375 px wide window | I use the live link | Everything can be read and used | User check |
@@ -415,4 +416,5 @@ Levels: Unit (one module), API (`history` over HTTP with `supertest`), Component
 | T-1.93 | Component | DemoBanner | Demo mode, with and without a reset | Banner text shown. The reset message is shown only after a reset | 1.17 |
 | T-1.97 | Unit | DemoClient | Storage loads, then every save throws | Operations succeed and later reads return the new data. `onSaveFailed` listeners are called once, after the first failure only | 1.17 |
 | T-1.98 | Component | DemoBanner | Two saves fail | "Changes can't be saved in this browser and will be lost on refresh." is shown once | 1.17 |
+| T-1.99 | Unit | DemoClient | Storage unavailable from the start, then two changes | Starts empty. Both changes succeed and later reads return them. `onSaveFailed` listeners are called once, on the first change only | 1.17 |
 | T-1.94 | Unit | createTrackerClient | `NEXT_PUBLIC_DEMO` is `true`, then unset | Returns `DemoClient`, then `HttpClient` | 1.17 |

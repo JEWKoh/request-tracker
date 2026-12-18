@@ -308,10 +308,10 @@ Source: task 1.17; sections 3, 4, 5 (Invalid demo data), 9.
 6. THE `DemoClient` SHALL validate data read from `localStorage` with zod and SHALL discard data that fails validation.
 7. Demo mode SHALL be the only place where `web` simulates service logic.
 8. IF data read from `localStorage` fails validation, including a `seq` sequence that is not contiguous, THEN THE `DemoClient` SHALL clear all of the demo's keys, start empty and show "Saved demo data was invalid and has been reset".
-9. IF `localStorage` is unavailable, THEN THE `DemoClient` SHALL start empty.
+9. IF `localStorage` is unavailable when the page loads, THEN THE `DemoClient` SHALL start empty.
 10. THE reset in criterion 8 SHALL have a test.
-11. IF saving to `localStorage` fails after load, THEN THE `DemoClient` SHALL keep the change in memory, and THE `web` app SHALL show the notice "Changes can't be saved in this browser and will be lost on refresh." once per session.
-12. THE notice in criterion 11 SHALL have a test.
+11. IF saving to `localStorage` fails, including every change made while storage is unavailable from the start, THEN THE `DemoClient` SHALL keep the change in memory, and THE `web` app SHALL show the notice "Changes can't be saved in this browser and will be lost on refresh." once per session, on the first failed save and not on each action.
+12. THE notice in criterion 11 SHALL have a test, including a test that, with storage unavailable from the start, the first change shows the notice once and works in memory.
 
 ### Requirement 19: Static export and public demo
 
