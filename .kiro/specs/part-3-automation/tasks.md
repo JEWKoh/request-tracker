@@ -123,7 +123,7 @@ Branch: `b11-run-status-ui`
   - Tests: F-3.7, F-3.8, F-3.15, T-3.97 to T-3.106, T-3.118 to T-3.121
   - Req: R10.7-R10.9, R11.1-R11.13, R14.6
 
-- [ ] 3.10 Mock workflow in demo mode
+- [x] 3.10 Mock workflow in demo mode
   - `engine.assignOnCall`, and `DemoClient.onCreated` and `DemoClient.assignOnCall`, as in design 2.13. Export `DemoClient` from the requests feature's `index.ts`.
   - `DemoRunsClient` with injected `setTimer` and `newId`, `stepMs` 1000, runs in memory only. `createRunsClient` returns it in demo mode. `Providers` passes the `DemoClient` and an `onAssigned` that invalidates the requests and events queries.
   - README, as in design 2.15: Part 3 described as built, demo runs kept in memory only, and other demo tabs not showing run status listed under known limitations.

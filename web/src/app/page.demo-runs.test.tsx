@@ -71,6 +71,24 @@ describe('Page in demo mode with the mock workflow', () => {
     expect(history.getAllByRole('listitem').map((item) => item.querySelector('strong')?.textContent)).toEqual(['Alice', 'workflow'])
   })
 
+  it('F-3.10 adds the assignment by workflow to the history panel that is already open for the request', async () => {
+    setup()
+    await settle()
+    await createRequest('Fix login', 'high')
+    fireEvent.click(requestList().getByRole('button', { name: /Fix login/ }))
+    await settle()
+    const actors = () =>
+      within(screen.getByRole('region', { name: 'History' }))
+        .getAllByRole('listitem')
+        .map((item) => item.querySelector('strong')?.textContent)
+    expect(actors()).toEqual(['Alice'])
+
+    await advance(2000)
+    await settle()
+
+    expect(actors()).toEqual(['Alice', 'workflow'])
+  })
+
   it('F-3.11 shows pending, running, then succeeded for a low priority request, and leaves it unassigned', async () => {
     setup()
     await settle()

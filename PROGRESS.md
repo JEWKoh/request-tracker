@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1 and 2, B9 (#23) and B10 (#24) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
-- Current: B11 on branch `b11-run-status-ui`. Tasks 3.8 and 3.9 are done: `workflow` serves `GET /runs` (CORS for `WEB_ORIGIN` only), and `web` shows "Automation: <status>" on each request, polling every 2 s.
-- Next: task 3.10 (the demo mock and the README).
+- Current: B11 on branch `b11-run-status-ui`. Tasks 3.8 to 3.10 are done: `workflow` serves `GET /runs`, `web` shows "Automation: <status>" on each request, and demo mode mocks `workflow` in the browser. The pull request is open for the senior review.
+- Next: the Part 3 completion list in `tasks.md` (coverage, `npm audit`, `pip-audit`, the reviews and the two user checks). No batch is open.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.
