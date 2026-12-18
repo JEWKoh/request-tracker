@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto'
 import type { Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { expect } from 'vitest'
 import { WebSocket } from 'ws'
 import type { Logger } from '../src/config/logger.js'
 import type { Broadcaster } from '../src/services/Broadcaster.js'
 import { createRealtimeServer } from '../src/routes/createRealtimeServer.js'
+import { createdEvent } from './events.js'
 
 export const WEB_ORIGIN = 'http://localhost:3000'
 
@@ -51,13 +53,20 @@ export type TestServer = {
   url: string
   token: string
   logger: RecordingLogger
+  // Sends the event as JSON. By default it sends this server's token.
   publish(body: unknown, headers?: Record<string, string>): Promise<Response>
+  // Sends the text as it is, with exactly the given headers.
+  postRaw(body: string, headers: Record<string, string>): Promise<Response>
   connect(origin?: string): Promise<TestClient>
   close(): Promise<void>
 }
 
-export async function startServer(options: { broadcaster?: Broadcaster } = {}): Promise<TestServer> {
-  const token = randomBytes(32).toString('hex')
+export function randomToken(): string {
+  return randomBytes(32).toString('hex')
+}
+
+export async function startServer(options: { broadcaster?: Broadcaster; token?: string } = {}): Promise<TestServer> {
+  const token = options.token ?? randomToken()
   const logger = recordingLogger()
   const server = createRealtimeServer({ webOrigin: WEB_ORIGIN, token, logger, broadcaster: options.broadcaster })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -76,6 +85,7 @@ export async function startServer(options: { broadcaster?: Broadcaster } = {}): 
         headers: { 'content-type': 'application/json', ...headers },
         body: JSON.stringify(body),
       }),
+    postRaw: (body, headers) => fetch(`${url}/publish`, { method: 'POST', headers, body }),
     connect: async (origin = WEB_ORIGIN) => {
       const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { origin } })
       clients.push(socket)
@@ -92,4 +102,11 @@ export async function startServer(options: { broadcaster?: Broadcaster } = {}): 
       await new Promise<void>((resolve) => server.close(() => resolve()))
     },
   }
+}
+
+// Proves nothing was delivered earlier: a valid event published now is the first message the client gets.
+export async function expectNothingDeliveredBefore(ctx: TestServer, client: TestClient): Promise<void> {
+  const marker = createdEvent(1000)
+  expect((await ctx.publish(marker)).status).toBe(202)
+  expect(JSON.parse(await client.next())).toEqual(marker)
 }
