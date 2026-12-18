@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1 and 2 are merged to `main`. The Part 3 spec (#21) and the error codes (#22) are merged. The two Part 2 user checks are still open. Open problems: none
-- Current: B9 on branch `b9-workflow-engine`. Last completed: task 3.2.
-- Next: task 3.3 (SQLite runs and resume). B10 starts only when the user asks.
+- Current: B9 on branch `b9-workflow-engine`. Last completed: task 3.3.
+- Next: task 3.4 (POST /events and config). B10 starts only when the user asks.
 
 ## For the senior review
 - `useUpdateRequest` uses the literal `['events', id]` instead of `eventsQueryKey`.

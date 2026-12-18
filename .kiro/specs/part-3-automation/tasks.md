@@ -48,7 +48,7 @@ Branch: `b9-workflow-engine`. All code is in `services/workflow/`, except `.giti
   - Tests: T-3.7 to T-3.16
   - Req: R3.1, R3.2, R3.4 (maximum), R3.6-R3.11, R3.14 (backoff waits), R4.9, R8.10, R8.11 (clock)
 
-- [ ] 3.3 Runs are stored in SQLite, and unfinished runs resume after a restart
+- [x] 3.3 Runs are stored in SQLite, and unfinished runs resume after a restart
   - `SqliteRunStore` with the table, queries and methods in design 2.8. Parameterised queries only. `event_json` stores the validated event.
   - `create_app` gets `db_path`, defaulting to `services/workflow/data/runs.sqlite3`, and creates the folder if missing. Tests use `tmp_path`.
   - `TaskScheduler` in `services/runner.py`. The FastAPI lifespan schedules every unfinished run at startup and cancels the tasks on shutdown. The runner loop handles a resumed `pending` run, a run under 3 attempts and a run at 3 attempts.
