@@ -379,7 +379,7 @@ describe('DemoClient assignOnCall', () => {
     const stored = await new DemoClient(localStorage).listEvents(requestId)
     expect(stored.map((event) => event.seq)).toEqual([1, 2])
     expect(stored[1]).toMatchObject({ type: 'request.updated', actor: 'workflow', changes: { assignee: 'on-call' } })
-    expect(channel.posted).toEqual([JSON.stringify(stored[1])])
+    expect(channel.posted.map((message) => JSON.parse(String(message)))).toEqual([stored[1]])
     expect((await client.listRequests()).requests[0].assignee).toBe('on-call')
   })
 
