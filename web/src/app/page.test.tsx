@@ -143,4 +143,26 @@ describe('Page', () => {
 
     expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
+
+  it('F-1.11 lists the events of a request created by Alice and edited by Bob, in order, when it is selected', async () => {
+    const engine = createEngine({
+      events: [
+        created(1, REQUEST_A, 'Fix login', 'Alice'),
+        updated(2, REQUEST_A, { priority: 'high' }, 'Bob'),
+      ],
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(engine)))
+
+    await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+    const panel = await screen.findByRole('region', { name: 'History' })
+    const items = await within(panel).findAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Alice')
+    expect(items[0]).toHaveTextContent('created')
+    expect(items[1]).toHaveTextContent('Bob')
+    expect(items[1]).toHaveTextContent('priority: High')
+    expect(items[1].querySelector('time')).toHaveAttribute('dateTime', '2026-01-01T00:00:02.000Z')
+  })
 })

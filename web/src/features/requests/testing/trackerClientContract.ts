@@ -58,5 +58,22 @@ export function runTrackerClientContract(name: string, makeClient: () => Tracker
       expect(noOp).toBeInstanceOf(TrackerError)
       expect(noOp).toMatchObject({ kind: 'api', status: 400, code: 'invalid_request' })
     })
+
+    it('T-1.75 listEvents returns the events in seq order after a create and an update, and throws api 404 for an unknown id', async () => {
+      const client = makeClient()
+      const { requestId } = await client.createRequest({ title: 'Fix login', actor: 'Alice' })
+      await client.updateRequest(requestId, { actor: 'Bob', changes: { priority: 'high' } })
+
+      const events = await client.listEvents(requestId)
+
+      expect(events.map((event) => [event.seq, event.type, event.actor])).toEqual([
+        [1, 'request.created', 'Alice'],
+        [2, 'request.updated', 'Bob'],
+      ])
+
+      const unknown = await client.listEvents(UNKNOWN_ID).catch((e: unknown) => e)
+      expect(unknown).toBeInstanceOf(TrackerError)
+      expect(unknown).toMatchObject({ kind: 'api', status: 404, code: 'not_found' })
+    })
   })
 }
