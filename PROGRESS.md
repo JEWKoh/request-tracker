@@ -1,8 +1,8 @@
 # Progress
 
-- Last completed task: 1.18 (static export config and Pages workflow).
+- Last completed task: 1.19 (README). B6 is complete.
 - Current batch: B6 (Demo link), branch `b6-demo-link`
-- Next: task 1.19 (README).
+- Next: Part 1 completion checks, only after the B6 pull request is merged and the user asks.
 - Open problems: none
 
 ## For the senior review

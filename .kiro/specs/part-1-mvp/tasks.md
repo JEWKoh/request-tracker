@@ -164,7 +164,7 @@ Branch: `b6-demo-link`
   - Commits: `chore(web)` for the config, `chore(repo)` for the workflow
   - Req: R19.1-R19.4, R21.6
 
-- [ ] 1.19 README with the demo link, how to run locally, what is built, what is planned and known limitations *(no test)*
+- [x] 1.19 README with the demo link, how to run locally, what is built, what is planned and known limitations *(no test)*
   - Covers copying each `.env.example` to `.env`, no login and no TLS, demo mode giving no security guarantees, and no claim of WCAG compliance.
   - Describes only what exists and works.
   - Verify: follow the README from a fresh clone and start `history` and `web`.
