@@ -2,3 +2,4 @@
 export { createLiveEventSource } from './api/createLiveEventSource'
 export { LiveEventSourceProvider } from './api/LiveEventSourceProvider'
 export { useLiveEvents } from './hooks/useLiveEvents'
+export { LiveUpdates } from './components/LiveUpdates'

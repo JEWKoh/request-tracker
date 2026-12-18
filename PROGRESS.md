@@ -1,8 +1,8 @@
 # Progress
 
-- Last completed task: 2.7 (web reconnects and refetches). Batch B8 in progress
+- Last completed task: 2.8 (aria-live announcements). Batch B8 in progress
 - Current batch: B8 live updates, branch `b8-live-updates`
-- Next: task 2.8 (aria-live announcements)
+- Next: task 2.9 (demo tab sync)
 - Open problems: none
 
 ## For the senior review

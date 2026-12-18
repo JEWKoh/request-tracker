@@ -412,7 +412,10 @@ describe('Page', () => {
       renderWithProviders(<Page />, new DemoClient(localStorage))
 
       expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
-      expect(screen.getByRole('status')).toHaveTextContent('Saved demo data was invalid and has been reset')
+      // The page also has the live updates status region, so there is more than one status.
+      expect(screen.getAllByRole('status').map((region) => region.textContent)).toContainEqual(
+        expect.stringContaining('Saved demo data was invalid and has been reset'),
+      )
     })
 
     it('F-1.24 shows the changes and the "can\'t be saved" notice once when the browser refuses to save after loading', async () => {

@@ -86,7 +86,7 @@ Branch: `b8-live-updates`
   - Tests: T-2.55 to T-2.60, F-2.8
   - Req: R9.1-R9.6
 
-- [ ] 2.8 `web` announces live updates to screen readers with `aria-live`
+- [x] 2.8 `web` announces live updates to screen readers with `aria-live`
   - Add `components/LiveUpdates.tsx` with `<p role="status" aria-live="polite" className="visually-hidden">`, mounted once in the page header, and `lib/announcement.ts` with the messages in design 2.6. Only the `apply` outcome sets the text. Add `.visually-hidden` to `globals.css`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-2.61, T-2.62, T-2.63, F-2.9, F-2.10
