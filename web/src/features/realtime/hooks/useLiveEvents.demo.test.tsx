@@ -62,12 +62,10 @@ describe('useLiveEvents in demo mode', () => {
   })
 
   it('T-2.69 refetches from the demo storage when an event on the channel leaves a gap, as T-2.50 does', async () => {
-    const { otherTab, otherChannel, cached, listRequests, delivered } = await setup()
-    await otherTab.updateRequest(REQUEST_A, { actor: 'Bob', changes: { priority: 'high' } })
-    const second = await otherTab.updateRequest(REQUEST_B, { actor: 'Bob', changes: { status: 'done' } })
-    // Only the second event is posted again, as if the first message was missed.
-    otherChannel.posted.length = 0
-    otherChannel.postMessage(JSON.stringify(second))
+    const { otherTab, cached, listRequests, delivered } = await setup()
+    // This change is saved by a client with no channel, so this tab never hears about it.
+    await new DemoClient(localStorage).updateRequest(REQUEST_A, { actor: 'Bob', changes: { priority: 'high' } })
+    await otherTab.updateRequest(REQUEST_B, { actor: 'Bob', changes: { status: 'done' } })
     await delivered()
 
     await waitFor(() => expect(cached()?.lastSeq).toBe(4))

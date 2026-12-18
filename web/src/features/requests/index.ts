@@ -1,4 +1,5 @@
 // The public interface of the requests feature.
+export { createDemoChannel } from './api/createDemoChannel'
 export { createTrackerClient } from './api/createTrackerClient'
 export { HttpClient } from './api/HttpClient'
 export { TrackerClientProvider, useTrackerClient } from './api/TrackerClientProvider'
