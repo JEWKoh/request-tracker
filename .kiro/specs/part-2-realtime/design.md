@@ -399,3 +399,9 @@ Levels: Unit (one module), API (a service over HTTP or WebSocket on port 0), Hoo
 | T-2.69 | Hook | `useLiveEvents` | Demo mode: valid next event, duplicate, gap and invalid data on the channel | The same outcomes as T-2.49 to T-2.52, through the same `handleLiveMessage` | 2.9 |
 | T-2.70 | Unit | `createDemoChannel`, `createLiveEventSource` | `BroadcastChannel` undefined, and not in demo mode | Returns `undefined` and a source that does nothing. No WebSocket is created in demo mode | 2.9 |
 | T-2.71 | Contract | `DemoClient` | The Part 1 contract suite, with a channel | Passes | 2.9 |
+| T-2.72 | Hook | `useLiveEvents` | Event 2 is applied while an older list fetch is running, and the old response lands | The cache ends at `lastSeq` 2 | 2.6 |
+| T-2.73 | Unit | `realtime` feature | Every source and test file in the feature | None imports `requests/api/schemas`. The requests index exports `eventSchema` and `ListRequestsResponse` | 2.6 |
+| T-2.74 | Unit | realtime `loadConfig` | `HISTORY_TO_REALTIME_TOKEN` is `replace-with-a-long-random-value`, or under 32 characters | Throws. The message names the variable and has no value. 32 characters or more is accepted | 2.3 |
+| T-2.75 | Unit | history `loadConfig` | `HISTORY_TO_REALTIME_TOKEN` is `replace-with-a-long-random-value`, or under 32 characters | Throws. The message names the variable and has no value. 32 characters or more is accepted | 2.5 |
+| T-2.76 | Unit | realtime `readBody` | `Content-Length` over 10 KB | Rejects with 413 before any of the body is read. A body of exactly 10 KB is read | 2.3 |
+| T-2.77 | Unit | `DemoClient` | The saved log has the same number of events as the in-memory log, with different content | The in-memory log is kept | 2.9 |
