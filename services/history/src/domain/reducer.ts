@@ -7,7 +7,8 @@ export function reduce(events: readonly Event[]): Request[] {
     if (event.type === 'request.created') {
       // A request.created event has all four fields in changes (SPEC.md section 5).
       requests.set(event.requestId, { id: event.requestId, ...event.changes } as Request)
-    } else if (event.type === 'request.updated') {
+    } else {
+      // request.updated and request.undone both merge their changes.
       const current = requests.get(event.requestId)
       if (current) requests.set(event.requestId, { ...current, ...event.changes })
     }

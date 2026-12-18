@@ -58,7 +58,7 @@ Branch: `b2-event-model`. All code is in `services/history/src/domain/` and is p
   - Tests: T-1.5, T-1.6
   - Req: R2.3, R2.5
 
-- [ ] 1.6 `buildUndo` returns the values from before the target event, and the reducer applies the resulting `request.undone`
+- [x] 1.6 `buildUndo` returns the values from before the target event, and the reducer applies the resulting `request.undone`
   - `buildUndo(events, requestId)` returns `{ target, changes }` or `null`, as in design 2.3.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-1.7, T-1.8, T-1.9, T-1.10, T-1.11
