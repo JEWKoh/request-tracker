@@ -72,7 +72,7 @@ If required behavior is missing from this spec, or the spec contradicts itself, 
 - Red commits are expected to fail. Push only when the latest commit is green.
 
 ### Pausing and resuming
-- `PROGRESS.md` in the repo root is the handover between sessions. Maximum 15 lines: last completed task, current batch and branch, what is next, open problems. Overwrite it each time.
+- `PROGRESS.md` in the repo root is the handover between sessions. Maximum 15 lines, or 25 while it holds the Part 4 hardening list: last completed task, current batch and branch, what is next, open problems. Overwrite it each time.
 - Unfinished work stays on the batch branch. `main` is always working and demoable.
 - At the end of each part, stop. The next part starts only when the user asks.
 
@@ -380,7 +380,7 @@ Its contract tests are one shared test function in `web` that takes a client fac
 | `GET /runs` | | 200 `Run[]` | |
 
 - Rule: if the new request is `high` priority, call `PATCH /requests/:id` on `history` with `{ changes: { assignee: "on-call" } }`. Other priorities succeed with no call.
-- Retries: 3 attempts in total, waiting 1s and then 2s. Retry on network errors and 5xx only. 409 is success with no action. Other 4xx fail the run immediately.
+- Retries: 3 attempts in total, waiting 1s and then 2s. Retry on network errors, 5xx and 429 only. A 429 waits for `Retry-After` instead, if present. 409 is success with no action. Other 4xx fail the run immediately.
 
 ### Configuration
 
