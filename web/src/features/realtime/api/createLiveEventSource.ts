@@ -12,5 +12,10 @@ export function createLiveEventSource(): LiveEventSource {
   const realtimeUrl = process.env.NEXT_PUBLIC_REALTIME_URL
   if (!realtimeUrl) throw new Error('NEXT_PUBLIC_REALTIME_URL is not set. Copy web/.env.example to web/.env.')
   const url = new URL('/ws', realtimeUrl).href
-  return new WebSocketSource(url, { createSocket: (socketUrl) => new WebSocket(socketUrl) })
+  return new WebSocketSource(url, {
+    createSocket: (socketUrl) => new WebSocket(socketUrl),
+    setTimer: (callback, ms) => setTimeout(callback, ms),
+    clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    random: () => Math.random(),
+  })
 }

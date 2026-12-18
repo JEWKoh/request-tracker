@@ -79,7 +79,7 @@ Branch: `b8-live-updates`
   - Tests: T-2.41 to T-2.54, F-2.1 to F-2.6
   - Req: R7.4-R7.6, R8.1-R8.7, R8.8 (WebSocket side), R8.9
 
-- [ ] 2.7 `web` refetches on reconnect
+- [x] 2.7 `web` refetches on reconnect
   - Add `lib/backoff.ts`: `cap = min(30 000, 1 000 * 2^attempt)` ms, delay `cap * (0.5 + random() * 0.5)`.
   - `WebSocketSource` reconnects after each close or failed attempt, resets the attempt count on `open`, and cancels its timer on unsubscribe. `useLiveEvents` refetches on every `onOpen`. The timer functions and `random` are injected.
   - Commits: `test(web)`, `feat(web)`

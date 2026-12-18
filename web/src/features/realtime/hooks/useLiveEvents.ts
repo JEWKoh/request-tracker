@@ -32,7 +32,8 @@ export function useLiveEvents(): void {
         queryClient.setQueryData(requestsQueryKey, applied)
         void queryClient.invalidateQueries({ queryKey: eventsQueryKey(result.event.requestId) })
       },
-      onOpen: () => {},
+      // On every connection, including the first. It catches up on what was missed while disconnected.
+      onOpen: refetch,
     })
   }, [source, queryClient])
 }
