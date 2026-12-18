@@ -16,11 +16,12 @@ Part 1 is a tracker you can use on its own:
 - Undo the last change to a request. Repeated undos step back through earlier changes.
 - Switch between "Viewing as: Alice" and "Viewing as: Bob". This sets who is recorded for your changes, and it resets on refresh.
 
-It has two parts:
+It has these packages:
 
 | Package | What it is | Port |
 |---|---|---|
-| `services/history` | Node, Express and TypeScript. Stores every change as an event in an append-only file, and works out current state from those events. Owns undo. | 3001 |
+| `services/history` | Node, Express and TypeScript. Stores every change as an event in an append-only file, and works out current state from those events. Owns undo. After saving an event it sends it to `realtime`. | 3001 |
+| `services/realtime` | Node, TypeScript and `ws`. Receives each saved event from `history` and pushes it to open browsers over a WebSocket. Stores nothing. | 3002 |
 | `web` | Next.js (App Router), React and TypeScript. A single page that talks to `history`, or to a simulated `history` in demo mode. | 3000 |
 
 ## Run it locally
@@ -32,15 +33,21 @@ npm install
 
 # Each package has its own .env.example. Copy each one to .env.
 cp services/history/.env.example services/history/.env
+cp services/realtime/.env.example services/realtime/.env
 cp web/.env.example web/.env
 ```
 
-Start the two packages in separate terminals:
+`history` will not start without `REALTIME_URL` and `HISTORY_TO_REALTIME_TOKEN`, and `realtime` will not start without `HISTORY_TO_REALTIME_TOKEN` and `WEB_ORIGIN`. The token must be the same long random value in `services/history/.env` and `services/realtime/.env`. The example files hold a placeholder, so replace it in both, for example with the output of `openssl rand -hex 32`. Never commit a `.env` file.
+
+Start the packages in separate terminals:
 
 ```bash
-npm run dev -w history   # http://127.0.0.1:3001
-npm run dev -w web       # http://localhost:3000
+npm run dev -w history    # http://127.0.0.1:3001
+npm run dev -w realtime   # http://127.0.0.1:3002
+npm run dev -w web        # http://localhost:3000
 ```
+
+Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
 
 Open http://localhost:3000. Use `localhost`, not `127.0.0.1`: `history` only accepts requests from the origin in `WEB_ORIGIN`, which the example file sets to `http://localhost:3000`.
 
