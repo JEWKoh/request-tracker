@@ -2,6 +2,7 @@ import asyncio
 import dataclasses
 import json
 
+import anyio
 import pytest
 from fastapi.testclient import TestClient
 
@@ -87,7 +88,8 @@ async def test_T_3_21_the_task_scheduler_runs_a_scheduled_run():
     scheduler = TaskScheduler(runner, SignallingLogger())
 
     scheduler.schedule("run-1")
-    await runner.ran_signal.wait()
+    with anyio.fail_after(5):
+        await runner.ran_signal.wait()
 
     assert runner.ran == ["run-1"]
     await scheduler.cancel_all()
@@ -100,8 +102,9 @@ async def test_T_3_21_the_task_scheduler_cancels_running_tasks():
     scheduler = TaskScheduler(runner, SignallingLogger())
 
     scheduler.schedule("run-1")
-    await runner.started.wait()
-    await scheduler.cancel_all()
+    with anyio.fail_after(5):
+        await runner.started.wait()
+        await scheduler.cancel_all()
 
     assert runner.cancelled is True
 
@@ -116,7 +119,8 @@ async def test_T_3_21_the_task_scheduler_logs_an_unexpected_error_without_raisin
     scheduler = TaskScheduler(FailingRunner(), logger)
 
     scheduler.schedule("run-1")
-    await logger.logged.wait()
+    with anyio.fail_after(5):
+        await logger.logged.wait()
 
     assert logger.messages == ["Run run-1 stopped with an unexpected error."]
     await scheduler.cancel_all()
