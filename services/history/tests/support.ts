@@ -6,6 +6,8 @@ import { createApp } from '../src/routes/createApp.js'
 
 // Helpers shared by the store and API tests.
 
+export const WEB_ORIGIN = 'http://localhost:3000'
+
 export const FIXED_NOW = new Date('2026-01-01T00:00:00.000Z')
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -45,6 +47,7 @@ export async function removeTempDirs(): Promise<void> {
 // write after a restart must pass their own `newId` to avoid repeating earlier ids.
 export async function buildApp(dataFile: string, overrides: Partial<Parameters<typeof createApp>[0]> = {}) {
   return createApp({
+    webOrigin: WEB_ORIGIN,
     dataFile,
     clock: { now: () => FIXED_NOW },
     newId: counterIds(),
