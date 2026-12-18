@@ -1,3 +1,4 @@
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from urllib.parse import urlparse
@@ -37,6 +38,17 @@ def _http_url(env: Mapping[str, str], name: str) -> str:
     return value
 
 
+# scheme, host and optional port. No path, no trailing slash, no wildcard.
+ORIGIN = re.compile(r"https?://(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?")
+
+
+def _origin(env: Mapping[str, str], name: str) -> str:
+    value = _required(env, name)
+    if not ORIGIN.fullmatch(value):
+        raise ConfigError(f"{name} must be an http or https origin, such as http://localhost:3000.")
+    return value
+
+
 def _token(env: Mapping[str, str], name: str) -> str:
     value = _required(env, name)
     if value == PLACEHOLDER:
@@ -48,7 +60,7 @@ def _token(env: Mapping[str, str], name: str) -> str:
 
 def load_config(env: Mapping[str, str]) -> Config:
     """The service refuses to start unless all four settings are present and valid."""
-    web_origin = _required(env, "WEB_ORIGIN")
+    web_origin = _origin(env, "WEB_ORIGIN")
     history_url = _http_url(env, "HISTORY_URL")
     history_to_workflow = _token(env, "HISTORY_TO_WORKFLOW_TOKEN")
     workflow_to_history = _token(env, "WORKFLOW_TO_HISTORY_TOKEN")
