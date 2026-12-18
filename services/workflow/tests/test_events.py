@@ -84,7 +84,7 @@ def test_T_3_25_a_valid_event_with_the_token_creates_one_pending_run_and_schedul
     assert run.event_id == event["id"]
     assert run.request_id == event["requestId"]
     assert harness.scheduler.scheduled == [run.id]
-    assert harness.stored_event(run.id)["id"] == event["id"]
+    assert str(harness.stored_event(run.id).id) == event["id"]
 
 
 def test_T_3_26_a_repeated_event_gets_202_and_keeps_the_first_run_and_event(harness):
@@ -96,7 +96,7 @@ def test_T_3_26_a_repeated_event_gets_202_and_keeps_the_first_run_and_event(harn
     assert [r.status_code for r in responses] == [202, 202, 202]
     [run] = harness.runs()
     assert harness.scheduler.scheduled == [run.id]
-    assert harness.stored_event(run.id)["changes"]["title"] == "Printer is down"
+    assert harness.stored_event(run.id).changes.title == "Printer is down"
 
 
 def test_T_3_27_no_authorization_header_gets_401_and_creates_no_run(harness):
