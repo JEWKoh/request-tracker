@@ -42,7 +42,7 @@ export class JsonlEventStore implements EventReader, EventWriter {
     if (truncatedLastLine) {
       const kept = Buffer.byteLength(lines.slice(0, -1).map((l) => `${l}\n`).join(''))
       await truncate(path, kept)
-      logger.warn(`Removed a truncated last line (line ${lines.length}, ${Buffer.byteLength(text) - kept} bytes) from the event log.`)
+      logger.warn(`Removed a truncated last line (${Buffer.byteLength(text) - kept} bytes) from the event log.`)
     } else if (text !== '' && !endsWithNewline) {
       await appendFile(path, '\n')
     }
