@@ -23,7 +23,7 @@ These rules apply throughout: R1.7 (no `any`), R9 (service boundaries), R17 (sta
 Branch: `b1-setup`
 
 - [ ] 1.1 Set up npm workspaces, `.gitignore` and a `.env.example` in each package *(no test)*
-  - Root `package.json` with workspaces `services/history` and `web`. Add `web` to the list in task 1.11, when the folder is created.
+  - Root `package.json` with workspaces `services/history` and `web`. `web` is added to the list inside the same `chore(web)` commit as the `web` setup in task 1.11.
   - `.gitignore`: `node_modules`, `.env` files, `services/history/data/`, `coverage`, `web/.next`, `web/out`.
   - `services/history/.env.example` with `WEB_ORIGIN` only, as a placeholder. `web/.env.example` is added in task 1.11.
   - Create `PROGRESS.md` in the repo root.
@@ -101,8 +101,9 @@ Branch: `b3-history-api`
 Branch: `b4-list-create-edit`
 
 - [ ] 1.11 List requests through `TrackerClient`, with responses validated by zod
-  - First commit `chore(web)`: set up Next.js (App Router), TypeScript strict, Vitest with jsdom and React Testing Library, TanStack Query and Zustand. Add `web` to the root workspaces and add `web/.env.example` with `NEXT_PUBLIC_HISTORY_URL` and `NEXT_PUBLIC_DEMO`. List any companion packages added (`@testing-library/user-event`, `@testing-library/jest-dom`) in the PR.
-  - Add the `TrackerClient` interface, `TrackerError`, the zod schemas, `HttpClient`, the engine (list only), `fakeHistoryFetch` and the contract suite with its `listRequests` case.
+  - First commit `chore(web)`: set up Next.js (App Router), TypeScript strict, Vitest with jsdom and React Testing Library, TanStack Query and Zustand. In this same commit, add `web` to the root workspaces and add `web/.env.example` with `NEXT_PUBLIC_HISTORY_URL` and `NEXT_PUBLIC_DEMO`. List any companion packages added (`@testing-library/user-event`, `@testing-library/jest-dom`) in the PR.
+  - Add the `TrackerClient` interface with `listRequests` only, `TrackerError`, the zod schemas, `HttpClient`, the engine (list only), `fakeHistoryFetch` and the contract suite with its `listRequests` case.
+  - `TrackerClient` grows one method per task, in step with the engine, the contract suite and the fake, so the type check passes at every commit: `createRequest` in 1.12, `updateRequest` in 1.13, `listEvents` in 1.14 and `undo` in 1.15.
   - Add `useUiStore` with `selectedRequestId`, `useRequests`, `RequestList`, `PriorityBadge`, `StatusBadge`, `shared/ui/Badge`, and a single-page `app/` that composes the features.
   - Commits: `chore(web)`, `test(web)`, `feat(web)`
   - Tests: T-1.54-T-1.61, F-1.2, F-1.3, F-1.4
@@ -110,13 +111,13 @@ Branch: `b4-list-create-edit`
 
 - [ ] 1.12 Create form with validation and error states
   - Add `viewingAs` to `useUiStore`, defaulting to `Alice`, with no persistence. Task 1.16 adds the dropdown.
-  - Add the engine's create operation, the contract cases for `createRequest`, `useCreateRequest`, `CreateRequestForm`, and `shared/ui/Input`, `Select` and `Button`.
+  - Add `createRequest` to `TrackerClient` and `HttpClient`, the engine's create operation, the contract cases for `createRequest`, `useCreateRequest`, `CreateRequestForm`, and `shared/ui/Input`, `Select` and `Button`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.62-T-1.67, F-1.5, F-1.6, F-1.7
   - Req: R10.13, R12.1-R12.4, R16.1, R16.4
 
 - [ ] 1.13 Edit a request, with an optimistic update and rollback on failure, and Save disabled when nothing has changed
-  - Add the engine's update operation, the contract cases for `updateRequest`, `useUpdateRequest` (optimistic) and `EditRequestForm`.
+  - Add `updateRequest` to `TrackerClient` and `HttpClient`, the engine's update operation, the contract cases for `updateRequest`, `useUpdateRequest` (optimistic) and `EditRequestForm`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.68-T-1.73, F-1.8, F-1.9, F-1.10
   - Req: R10.9, R13.1-R13.4
@@ -126,13 +127,13 @@ Branch: `b4-list-create-edit`
 Branch: `b5-history-undo-ui`
 
 - [ ] 1.14 History panel showing who changed what, and when
-  - Add the engine's event listing, the contract cases for `listEvents`, `useEvents`, `formatChanges` and `HistoryPanel`.
+  - Add `listEvents` to `TrackerClient` and `HttpClient`, the engine's event listing, the contract cases for `listEvents`, `useEvents`, `formatChanges` and `HistoryPanel`.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.75-T-1.79, F-1.11
   - Req: R14.1-R14.4
 
 - [ ] 1.15 Undo button, disabled when there is nothing to undo
-  - Add the engine's undo (the `web` copy of `buildUndo`), the contract cases for `undo`, `canUndo`, `useUndo` and `UndoButton`.
+  - Add `undo` to `TrackerClient` and `HttpClient`, the engine's undo (the `web` copy of `buildUndo`), the contract cases for `undo`, `canUndo`, `useUndo` and `UndoButton`.
   - Add the keyboard-only test of create, edit and undo (T-1.74), now that all three exist.
   - Commits: `test(web)`, `feat(web)`
   - Tests: T-1.74, T-1.80-T-1.85, F-1.1, F-1.12, F-1.13, F-1.14, F-1.20
