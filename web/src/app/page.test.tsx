@@ -4,6 +4,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../features/requests/api/engine/engine'
+import { useUiStore } from '../shared/hooks/useUiStore'
 import { HttpClient } from '../features/requests/api/HttpClient'
 import { TrackerError } from '../features/requests/api/TrackerClient'
 import { created, REQUEST_A, REQUEST_B, updated } from '../features/requests/testing/events'
@@ -246,6 +247,39 @@ describe('Page', () => {
     await user.keyboard(' ')
 
     expect(await screen.findByRole('button', { name: /^Fix login(?! again)/ })).toBeInTheDocument()
+  })
+
+  it('F-1.15 shows an edit made after choosing Bob in the history panel as made by Bob', async () => {
+    const client = clientWithOneRequest()
+    const { user, form } = await renderWithSelectedRequest(client)
+
+    await user.selectOptions(screen.getByLabelText('Viewing as'), 'Bob')
+    await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    const panel = screen.getByRole('region', { name: 'History' })
+    await waitFor(() => expect(within(panel).getAllByRole('listitem')).toHaveLength(2))
+    const items = within(panel).getAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('Alice')
+    expect(items[1]).toHaveTextContent('Bob')
+    expect(items[1]).toHaveTextContent('priority: High')
+  })
+
+  it('F-1.16 shows Alice in "Viewing as" again after a refresh, because nothing was saved', async () => {
+    const user = userEvent.setup()
+    const client = clientWithOneRequest()
+    const first = renderWithProviders(<Page />, client)
+    await user.selectOptions(await screen.findByLabelText('Viewing as'), 'Bob')
+    expect(screen.getByLabelText('Viewing as')).toHaveValue('Bob')
+    first.unmount()
+
+    // A refresh starts the page again with a new store, and with nothing restored from storage.
+    expect(localStorage).toHaveLength(0)
+    expect(sessionStorage).toHaveLength(0)
+    useUiStore.setState(useUiStore.getInitialState(), true)
+    renderWithProviders(<Page />, client)
+
+    expect(await screen.findByLabelText('Viewing as')).toHaveValue('Alice')
   })
 
   it('F-1.20 has a visible focus style that no rule removes', () => {
