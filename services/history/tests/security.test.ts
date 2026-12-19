@@ -175,7 +175,9 @@ describe('history errors', () => {
     expect(response.text).not.toContain(dir)
     expect(response.text).not.toContain('EISDIR')
     expect(response.text).not.toContain('at ')
-    expect(logger.errors).toHaveLength(1)
-    expect(String(logger.errors[0] && (logger.errors[0] as { error: unknown }).error)).toContain('EISDIR')
+    // The folder also makes the rollback fail, so the store logs that first, and the handler logs the real error.
+    expect(logger.errors).toHaveLength(2)
+    expect((logger.errors[0] as { message: string }).message).toBe('Restoring the event log failed. Writes are refused until history restarts.')
+    expect(String(logger.errors[1] && (logger.errors[1] as { error: unknown }).error)).toContain('EISDIR')
   })
 })

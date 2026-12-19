@@ -27,7 +27,7 @@ These rules apply throughout: R2.2-R2.6 (tests use real processes, generated tok
 
 Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
 
-- [ ] 4.1 `npm run dev` starts all four processes *(no test)*
+- [x] 4.1 `npm run dev` starts all four processes *(no test)*
   - Root `package.json`: add `concurrently` as a dev dependency (check the version on npm first) and the `dev` and `dev:workflow` scripts in design 2.3. `dev:workflow` prints the one setup line and exits 1 when `services/workflow/.venv` is missing.
   - No flag for stopping the others when one exits.
   - Verify: the 4.1 row of design 2.20, including the missing `.venv` line (F-4.1).
@@ -35,7 +35,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: F-4.1
   - Req: R1.1-R1.5
 
-- [ ] 4.2 An event created in `history` arrives on the WebSocket
+- [x] 4.2 An event created in `history` arrives on the WebSocket
   - `chore(integration)`: the `tests` workspace in design 2.2: `package.json` (name `tests`, scripts `test:integration`, `build:e2e`, `test:e2e`, `typecheck`, no `test`), `tsconfig.json` (strict), `vitest.config.ts` (design 2.6), and dev dependencies `vitest`, `ws`, `@types/ws`, `typescript`, `@types/node`. Root `workspaces` adds `tests`. Check that `npm test --workspaces --if-present` still skips it.
   - `history`: `config/parseArgs.ts` and `server.ts` passing `dataFile` and `deliveredFile` to `createApp`, as in design 2.4. Command-line argument only, defaults unchanged.
   - `workflow`: `config/args.py` and `__main__.py` passing `db_path` to `create_app`, as in design 2.4.
@@ -45,32 +45,33 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: T-4.1, T-4.2, T-4.3, T-4.4, T-4.5, T-4.6
   - Req: R2.1-R2.7, R3.1, R3.2
 
-- [ ] H1 Services fail visibly when the port is taken
-  - `tests/integration/startup.test.ts` as in design 2.7. T-4.15 fails first. T-4.16 and T-4.17 protect existing behavior and are expected to pass at once.
+- [x] H1 Services fail visibly when the port is taken
+  - `tests/integration/startup.test.ts` as in design 2.7. T-4.15 and T-4.17 fail first. T-4.16 protects existing behavior and is expected to pass at once.
   - `history` `server.ts`: the `app.listen` callback calls `fail(error)` when it gets an error, and logs "listening" only when it does not.
-  - Commits: `test(integration)`, `feat(history)`
-  - Tests: F-4.13, T-4.15, T-4.16, T-4.17
+  - `workflow` `__main__.py`: Uvicorn exits with code 3 when it cannot start, not 1, so T-4.17 fails first too. `main` catches the `SystemExit` from `uvicorn.run` only when its code is 3 and exits 1, with no second log line. Any other exit code or exception passes through unchanged, and a clean shutdown still exits 0. T-4.53 fails first. T-4.54 and T-4.55 protect existing behavior and are expected to pass at once (design 2.7).
+  - Commits: `test(integration)`, `test(workflow)`, `feat(workflow)`, `docs(repo)`, `feat(history)`
+  - Tests: F-4.13, T-4.15, T-4.16, T-4.17, T-4.53, T-4.54, T-4.55
   - Req: R15.1-R15.3
 
-- [ ] 4.3 A high priority request ends up assigned to `on-call`
+- [x] 4.3 A high priority request ends up assigned to `on-call`
   - `tests/integration/automation.test.ts`, first part, as in design 2.6. Behavior from Part 3, so expected to pass at once.
   - Commits: `test(integration)`
   - Tests: T-4.7, T-4.8
   - Req: R4.1-R4.3
 
-- [ ] 4.4 A request created while `workflow` is stopped is processed after it restarts
+- [x] 4.4 A request created while `workflow` is stopped is processed after it restarts
   - `tests/integration/automation.test.ts`, second part, using `stopWorkflow()` and `startWorkflow()` with the same data dir. Expected to pass at once.
   - Commits: `test(integration)`
   - Tests: T-4.9, T-4.10
   - Req: R5.1, R5.2
 
-- [ ] 4.5 Every internal endpoint rejects no token, a wrong token and another service's token
+- [x] 4.5 Every internal endpoint rejects no token, a wrong token and another service's token
   - `tests/integration/tokens.test.ts`, the table in design 2.6, one test per endpoint and case. Each rejection body is checked as an `ApiError` with the expected `code`. Expected to pass at once.
   - Commits: `test(integration)`
   - Tests: T-4.11, T-4.12, T-4.13, T-4.14
   - Req: R6.1-R6.5
 
-- [ ] 4.6 `web`: status bar showing each service up or down
+- [x] 4.6 `web`: status bar showing each service up or down
   - Feature `web/src/features/health/` as in design 2.8: `healthSchema`, `HealthClient`, `HttpHealthClient`, `createHealthClients`, `HealthClientsProvider`, `useServiceHealth`, `ServiceState`, `StatusBar` and `index.ts`. Three states, each shown as text.
   - Realtime feature: `LiveConnection` and `ConnectionState`, implemented by `WebSocketSource`, and `useLiveConnection`, exported from `index.ts`. `useLiveEvents`, `LiveEventHandlers` and their existing tests do not change.
   - `Providers` creates the health clients once. `page.tsx` renders `<StatusBar realtime={useLiveConnection()} />` in the header.
@@ -79,20 +80,21 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: F-4.2, F-4.3, F-4.4, F-4.5, F-4.15, T-4.18, T-4.19, T-4.20, T-4.21, T-4.22, T-4.23, T-4.24, T-4.25, T-4.26, T-4.27, T-4.48
   - Req: R7.1-R7.10
 
-- [ ] H2 Event log integrity
+- [x] H2 Event log integrity
+  - `createApp` takes an optional `files` and passes it to `JsonlEventStore.open` (test seam for T-4.32 and T-4.49, default unchanged, design 2.9). T-1.52 now expects two log entries, the restore failure and the real error, because its folder setup also makes the rollback fail.
   - `JsonlEventStore`: injected `files`, the tracked `size`, the rollback on a failed append, and the refused-writes state with `eventLogUnavailable()` as a known `ApiError`, as in design 2.9. The rollback failure is logged once. Reads keep working.
   - `eventSchema`: the union on `type` with the title and assignee rules. `open` checks the `seq` order. The last-line rules and the existing tests do not change.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-4.28, T-4.29, T-4.30, T-4.31, T-4.32, T-4.33, T-4.34, T-4.35, T-4.36, T-4.37, T-4.38, T-4.49
   - Req: R16.1-R16.5
 
-- [ ] H3 Publishing to `realtime` follows no redirect
+- [x] H3 Publishing to `realtime` follows no redirect
   - `HttpEventPublisher.send` adds `redirect: 'error'`, as in design 2.10. Tests use two local `node:http` servers on free ports.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-4.39, T-4.40
   - Req: R17.1-R17.3
 
-- [ ] H4 Health check open to any caller
+- [x] H4 Health check open to any caller
   - `createApp.ts`: `GET /health` moves above the caller middleware, right after `cors`, and the hand-written `/health` exemption is removed, as in design 2.11.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-4.41, T-4.42
