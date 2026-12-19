@@ -105,7 +105,7 @@ Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 
   - Tests: T-4a.40, T-4a.41, T-4a.42, T-4a.43, T-4a.44, T-4a.45, T-4a.46, T-4a.47, T-4a.49
   - Req: R3.6, R11.1-R11.12
 
-- [ ] 4a.8 `docs(repo)`: one line in the README features list *(no test)*
+- [x] 4a.8 `docs(repo)`: one line in the README features list *(no test)*
   - Add one bullet at the end of the last features list ("Part 3 adds automation"). The line is: "Responsive layout and form validation". It names no part. No heading and no other change. No claim of WCAG compliance.
   - Verify: open `README.md` and check that the diff is one added line.
   - Commits: `docs(repo)`

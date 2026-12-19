@@ -32,6 +32,7 @@ Part 3 adds automation:
 - If `workflow` cannot be reached, or its answer is not valid, `web` shows "Run status unavailable" and no run status, and keeps reading and writing through `history`. It tries again with a growing wait, never more than 30 seconds, and the message goes away after the first answer that works.
 - `workflow` accepts new requests only from `history`, which proves who it is with a shared token. `history` accepts a write from `workflow` only if it carries the other shared token, and only to set `on-call` on a high priority request that is unassigned. `GET /runs` is read only and needs no token. Its CORS setting allows only `WEB_ORIGIN`, and `web` never holds a token.
 - In demo mode the browser simulates `workflow`. Each new request gets a run in memory that becomes running after 1 second and succeeded after 2 seconds. A high priority, unassigned request is assigned to `on-call` by `workflow` just before its run succeeds. The simulation never fails a run.
+- Responsive layout and form validation
 
 It has these packages:
 
