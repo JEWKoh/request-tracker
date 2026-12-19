@@ -156,11 +156,15 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
 
 - [ ] 4.12 Automated accessibility checks on the main screens with `@axe-core/playwright`
   - `tests/e2e/accessibility.spec.ts` for the four screens in design 2.14, with the WCAG 2.0-2.2 A and AA tags, failing on any violation.
-  - First run it on the `e2e-break-check` draft pull request, before the 4.9 break commit, so that the batch branch only receives green pushes.
-  - If it finds violations, list each one (rule id, impact, screen) in the B13 pull request, and fix only those, each with the smallest change to `web`. Push the `test(e2e)` commit and the fixes together.
-  - Commits: `test(e2e)`, then `feat(web)` only if there are violations to fix
-  - Tests: F-4.12, T-4.44, T-4.45, T-4.46, T-4.47
-  - Req: R13.1-R13.3
+  - `tests/e2e/layout.spec.ts`, one test per width (320, 768 and 1280 px) on the same four screens, as in the layout check in design 2.14: `scrollWidth` no larger than `clientWidth` with `expect.soft`, and one full-page screenshot per width saved to `tests/layout-screenshots/`. No new package.
+  - `chore(repo)`: in the `e2e` job, after the existing upload step, an `actions/upload-artifact` step named `layout-screenshots` with `if: ${{ !cancelled() }}` and `retention-days: 3`, as in design 2.15. The same commit adds `tests/layout-screenshots/` to `.gitignore`. Use the major tag already checked in 4.7.
+  - The screenshots and the passing run are evidence for the Part 4a user check F-4a.9. The agent does not tick F-4a.9. It gives the user the run link and the artifact name, and says that the artifact expires 3 days after the run.
+  - First run both specs on the `e2e-break-check` draft pull request, before the 4.9 break commit, so that the batch branch only receives green pushes.
+  - If the accessibility checks find violations, list each one (rule id, impact, screen) in the B13 pull request, and fix only those, each with the smallest change to `web`. If the layout check finds overflow, list each screen and width the same way and fix only those with the smallest CSS change. Push the `test(e2e)` commit, the CI commit and the fixes together.
+  - Verify: the passing `e2e` run lists the `layout-screenshots` artifact with three images and an expiry 3 days after the run.
+  - Commits: `test(e2e)`, `chore(repo)`, then `feat(web)` only if there are violations or overflow to fix
+  - Tests: F-4.12, T-4.44, T-4.45, T-4.46, T-4.47, F-4.16, T-4.50, T-4.51, T-4.52
+  - Req: R13.1-R13.8
 
 - [ ] 4.13 Final README with architecture diagram, zero trust model and limitations *(no test)*
   - Rewrite the README as in design 2.16. It says that CI does not run the integration tests yet, and makes no WCAG compliance claim.
@@ -171,7 +175,7 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
 
 ## Part 4 completion
 
-The agent ticks these only after they pass. The user checks in Parts 2 and 3 are ticked only by the user.
+The agent ticks these only after they pass. The user checks in Parts 2, 3 and 4a are ticked only by the user.
 
 - [ ] All unit, component, integration and end-to-end tests pass, with none skipped, in every package (R20.1)
 - [ ] All flows in tasks 4.8-4.11 pass in GitHub Actions, with the run linked (R20.3)
@@ -180,3 +184,4 @@ The agent ticks these only after they pass. The user checks in Parts 2 and 3 are
 - [ ] Senior review of the B12 and B13 pull requests complete, as in `SPEC.md` section 13 (R21.1)
 - [ ] Junior review of the code complete after B13 is merged, as in `SPEC.md` section 13 (R21.2, R21.3)
 - [ ] The passing `e2e` runs for F-4.7 and F-4.8 given to the user as evidence for the Part 2 user check F-2.13 and the Part 3 user check F-3.13. The agent does not tick either (R21.4)
+- [ ] The passing `e2e` run and its `layout-screenshots` artifact given to the user as evidence for the Part 4a user check F-4a.9. The agent does not tick it (R21.4)

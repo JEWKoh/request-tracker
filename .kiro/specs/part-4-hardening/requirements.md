@@ -6,7 +6,7 @@ Part 4 proves that the four processes work together. It covers batches B12-B13 a
 
 Part 4 also takes in the items from the "Part 4 hardening" list in `PROGRESS.md` that an existing `SPEC.md` rule already requires. The section "Part 4 hardening items from PROGRESS.md" at the end lists every item, whether it is included, and why.
 
-The Playwright tests run in GitHub Actions, because the sandbox cannot install a browser. They also cover the open user checks that need the real services: F-2.13 in Part 2, and F-3.13, the only Part 3 user check that needs them. Task 4.11 also runs the Part 3 scenarios F-3.8 and F-3.15 in a browser.
+The Playwright tests run in GitHub Actions, because the sandbox cannot install a browser. They also cover the open user checks that need the real services: F-2.13 in Part 2, and F-3.13, the only Part 3 user check that needs them. Task 4.11 also runs the Part 3 scenarios F-3.8 and F-3.15 in a browser. Task 4.12 also checks for horizontal overflow at three widths and saves screenshots, as evidence for the Part 4a user check F-4a.9.
 
 Branch and merge (Part 5), user login, deploying the services, TLS and mTLS, and Docker are not covered here.
 
@@ -207,7 +207,7 @@ Source: task 4.11; sections 3 (Microservice rules), 5 (Outbox), 17 (steps 8 and 
 
 **User story:** As a user who relies on assistive technology, I want the main screens checked automatically, so that common accessibility faults are caught.
 
-Source: task 4.12; sections 11, 15 (`@axe-core/playwright`).
+Source: task 4.12; sections 4a (F-4a.9), 11, 15 (`@axe-core/playwright`); user decision (screenshots as evidence for F-4a.9).
 
 #### Acceptance criteria
 
@@ -215,6 +215,10 @@ Source: task 4.12; sections 11, 15 (`@axe-core/playwright`).
 2. THE test SHALL fail IF axe reports a violation.
 3. THE checks SHALL run against the WCAG 2.2 AA target in `SPEC.md` section 11.
 4. Passing these checks SHALL not be described as WCAG compliance in the README or anywhere else.
+5. THE end-to-end tests SHALL also check, at viewport widths of 320, 768 and 1280 px, that `document.documentElement.scrollWidth` is no larger than `clientWidth` on each main screen. `design.md` lists the screens.
+6. THE check SHALL save one screenshot per width.
+7. THE `e2e` job SHALL upload the screenshots as a workflow artifact with a retention of 3 days, whether the tests pass or fail, and SHALL not upload them when the run is cancelled.
+8. THE screenshots and the passing check SHALL be evidence for the Part 4a user check F-4a.9 and SHALL not replace it. THE agent SHALL not tick F-4a.9. Only the user ticks it, after looking at the screenshots.
 
 ### Requirement 14: Final README
 
@@ -325,7 +329,7 @@ Source: section 2 (Part 4 is done when), sections 13, 14 (Honesty); user decisio
 1. THE B12 and B13 pull requests SHALL each get a senior review, as described in `SPEC.md` section 13.
 2. WHEN B13 is merged, THE code SHALL get one junior review, as described in `SPEC.md` section 13.
 3. Part 4 SHALL be done WHEN all tests pass, coverage is reported against section 8, and the junior review is complete.
-4. THE agent SHALL never tick a user check. FOR F-2.13 and F-3.13, the agent SHALL give the user the passing GitHub Actions run of Requirements 10 and 11 as evidence, and the user SHALL decide whether to tick them.
+4. THE agent SHALL never tick a user check. FOR F-2.13 and F-3.13, the agent SHALL give the user the passing GitHub Actions run of Requirements 10 and 11 as evidence, and the user SHALL decide whether to tick them. FOR F-4a.9, the agent SHALL give the user the passing run and the `layout-screenshots` artifact of Requirement 13, and the user SHALL decide whether to tick it.
 
 ## Part 4 hardening items from PROGRESS.md
 
