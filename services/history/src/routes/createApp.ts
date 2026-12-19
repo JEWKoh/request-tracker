@@ -7,7 +7,7 @@ import helmet from 'helmet'
 import type { z } from 'zod'
 import { consoleLogger, type Logger } from '../config/logger.js'
 import { JsonlDeliveredLog } from '../repositories/JsonlDeliveredLog.js'
-import { JsonlEventStore } from '../repositories/JsonlEventStore.js'
+import { type EventFiles, JsonlEventStore } from '../repositories/JsonlEventStore.js'
 import type { EventPublisher } from '../services/EventPublisher.js'
 import { Outbox, realTimers, type Timers } from '../services/Outbox.js'
 import type { WorkflowDelivery } from '../services/WorkflowDelivery.js'
@@ -23,6 +23,8 @@ export type AppOptions = {
   delivery: WorkflowDelivery
   dataFile?: string
   deliveredFile?: string
+  // The file operations of the event log. Tests pass their own, to make a write fail.
+  files?: EventFiles
   timers?: Timers
   rateLimit?: { limit: number; windowMs: number }
   clock?: Clock
@@ -46,7 +48,7 @@ function parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
 export async function createApp(options: AppOptions): Promise<Express> {
   const logger = options.logger ?? consoleLogger
   const limits = options.rateLimit ?? { limit: 60, windowMs: 60_000 }
-  const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, logger)
+  const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, logger, options.files)
   const delivered = await JsonlDeliveredLog.open(options.deliveredFile ?? DEFAULT_DELIVERED_FILE, logger)
   const outbox = new Outbox(store, delivered, options.delivery, options.timers ?? realTimers, logger)
   const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID, options.publisher, outbox)

@@ -80,7 +80,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: F-4.2, F-4.3, F-4.4, F-4.5, F-4.15, T-4.18, T-4.19, T-4.20, T-4.21, T-4.22, T-4.23, T-4.24, T-4.25, T-4.26, T-4.27, T-4.48
   - Req: R7.1-R7.10
 
-- [ ] H2 Event log integrity
+- [x] H2 Event log integrity
   - `JsonlEventStore`: injected `files`, the tracked `size`, the rollback on a failed append, and the refused-writes state with `eventLogUnavailable()` as a known `ApiError`, as in design 2.9. The rollback failure is logged once. Reads keep working.
   - `eventSchema`: the union on `type` with the title and assignee rules. `open` checks the `seq` order. The last-line rules and the existing tests do not change.
   - Commits: `test(history)`, `feat(history)`
