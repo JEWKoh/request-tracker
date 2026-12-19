@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../api/engine/engine'
@@ -6,7 +6,9 @@ import { HttpClient } from '../api/HttpClient'
 import { TrackerError } from '../api/TrackerClient'
 import { useUiStore } from '../../../shared/hooks/useUiStore'
 import { created, REQUEST_A, REQUEST_B, updated } from '../testing/events'
+import { requestsQueryKey } from '../hooks/useRequests'
 import { fakeHistoryFetch } from '../testing/fakeHistoryFetch'
+import { deferred } from '../testing/gates'
 import { renderWithProviders } from '../testing/renderWithProviders'
 import { RequestList } from './RequestList'
 
@@ -51,6 +53,65 @@ describe('RequestList', () => {
     renderWithProviders(<RequestList />, client)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
+  })
+
+  it('T-4a.36 shows "Loading requests…" in a status while the list is loading', () => {
+    const client = clientWith()
+    vi.spyOn(client, 'listRequests').mockReturnValue(new Promise(() => {}))
+    renderWithProviders(<RequestList />, client)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading requests…')
+  })
+
+  it('T-4a.37 shows "No requests yet. Create the first one above." when there are no requests', async () => {
+    renderWithProviders(<RequestList />, clientWith())
+
+    expect(await screen.findByText('No requests yet. Create the first one above.')).toBeInTheDocument()
+  })
+
+  it('T-4a.38 shows the generic error with a Retry button, which asks the client again and shows the list', async () => {
+    const user = userEvent.setup()
+    const client = clientWith({ events: [created(1, REQUEST_A, 'Fix login')] })
+    const listRequests = vi
+      .spyOn(client, 'listRequests')
+      .mockRejectedValueOnce(new TrackerError({ kind: 'invalid_response', message: 'Something went wrong. Please try again.' }))
+    renderWithProviders(<RequestList />, client)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
+
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+    expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
+    expect(listRequests).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+  })
+
+  it('T-4a.38 disables Retry while the list is fetched again after a failed refresh of a loaded list', async () => {
+    const user = userEvent.setup()
+    const client = clientWith({ events: [created(1, REQUEST_A, 'Fix login')] })
+    const realList = client.listRequests.bind(client)
+    const gate = deferred()
+    vi.spyOn(client, 'listRequests')
+      .mockImplementationOnce(realList)
+      .mockRejectedValueOnce(new TrackerError({ kind: 'invalid_response', message: 'Something went wrong. Please try again.' }))
+      .mockImplementationOnce(async () => {
+        await gate.promise
+        return realList()
+      })
+    const { queryClient } = renderWithProviders(<RequestList />, client)
+    await screen.findByRole('button', { name: /Fix login/ })
+
+    await queryClient.refetchQueries({ queryKey: requestsQueryKey })
+    const retry = await screen.findByRole('button', { name: 'Retry' })
+    expect(retry).toBeEnabled()
+
+    await user.click(retry)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled())
+    gate.release()
+    expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   })
 
   it('T-1.61 selects a request on click and stores its id in useUiStore', async () => {

@@ -537,6 +537,74 @@ describe('Page', () => {
     })
   })
 
+  describe('list states and hint', () => {
+    const EMPTY_TEXT = 'No requests yet. Create the first one above.'
+    const HINT = 'Select a request to edit it and see its history.'
+
+    it('F-4a.18 shows the hint in the detail area while nothing is selected, and removes it when I select a request', async () => {
+      const user = userEvent.setup()
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+      renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(engine)))
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+
+      expect(screen.getByText(HINT)).toBeInTheDocument()
+
+      await user.click(row)
+
+      expect(await screen.findByRole('form', { name: 'Edit request' })).toBeInTheDocument()
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    })
+
+    it('F-4a.19 says "No requests yet. Create the first one above." when there are no requests', async () => {
+      renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
+
+      expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument()
+    })
+
+    it('F-4a.20 shows "Loading requests…" as a status message while the list loads', () => {
+      const client = new HttpClient('http://history.test', fakeHistoryFetch(createEngine()))
+      vi.spyOn(client, 'listRequests').mockReturnValue(new Promise(() => {}))
+      renderWithProviders(<Page />, client)
+
+      expect(screen.getByText('Loading requests…')).toHaveAttribute('role', 'status')
+    })
+
+    it('F-4a.21 shows the generic error and Retry first, then the list after I press Retry once the service recovers', async () => {
+      const user = userEvent.setup()
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+      const client = new HttpClient('http://history.test', fakeHistoryFetch(engine))
+      vi.spyOn(client, 'listRequests').mockRejectedValueOnce(
+        new TrackerError({ kind: 'invalid_response', message: 'Something went wrong. Please try again.' }),
+      )
+      renderWithProviders(<Page />, client)
+
+      expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+      expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
+      expect(screen.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument()
+    })
+
+    it('T-4a.32 shows the hint in the detail area, outside the Requests list, even when the list is empty, and not once a request is selected', async () => {
+      const user = userEvent.setup()
+      const empty = renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
+      await screen.findByText(EMPTY_TEXT)
+
+      const hint = screen.getByText(HINT)
+      expect(within(screen.getByRole('region', { name: 'Requests' })).queryByText(HINT)).not.toBeInTheDocument()
+      expect(hint).toBeInTheDocument()
+      empty.unmount()
+
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+      renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(engine)))
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+      await screen.findByRole('form', { name: 'Edit request' })
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    })
+  })
+
   describe('in demo mode', () => {
     const BANNER = 'Demo mode: services are simulated in your browser'
     const NOT_SAVED = "Changes can't be saved in this browser and will be lost on refresh."
