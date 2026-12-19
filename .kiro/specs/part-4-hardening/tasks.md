@@ -46,10 +46,11 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Req: R2.1-R2.7, R3.1, R3.2
 
 - [ ] H1 Services fail visibly when the port is taken
-  - `tests/integration/startup.test.ts` as in design 2.7. T-4.15 fails first. T-4.16 and T-4.17 protect existing behavior and are expected to pass at once.
+  - `tests/integration/startup.test.ts` as in design 2.7. T-4.15 and T-4.17 fail first. T-4.16 protects existing behavior and is expected to pass at once.
   - `history` `server.ts`: the `app.listen` callback calls `fail(error)` when it gets an error, and logs "listening" only when it does not.
-  - Commits: `test(integration)`, `feat(history)`
-  - Tests: F-4.13, T-4.15, T-4.16, T-4.17
+  - `workflow` `__main__.py`: Uvicorn exits with code 3 when it cannot start, not 1, so T-4.17 fails first too. `main` catches the `SystemExit` from `uvicorn.run` only when its code is 3 and exits 1, with no second log line. Any other exit code or exception passes through unchanged, and a clean shutdown still exits 0. T-4.53 fails first. T-4.54 and T-4.55 protect existing behavior and are expected to pass at once (design 2.7).
+  - Commits: `test(integration)`, `test(workflow)`, `feat(workflow)`, `docs(repo)`, `feat(history)`
+  - Tests: F-4.13, T-4.15, T-4.16, T-4.17, T-4.53, T-4.54, T-4.55
   - Req: R15.1-R15.3
 
 - [ ] 4.3 A high priority request ends up assigned to `on-call`
