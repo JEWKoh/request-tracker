@@ -35,7 +35,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: F-4.1
   - Req: R1.1-R1.5
 
-- [ ] 4.2 An event created in `history` arrives on the WebSocket
+- [x] 4.2 An event created in `history` arrives on the WebSocket
   - `chore(integration)`: the `tests` workspace in design 2.2: `package.json` (name `tests`, scripts `test:integration`, `build:e2e`, `test:e2e`, `typecheck`, no `test`), `tsconfig.json` (strict), `vitest.config.ts` (design 2.6), and dev dependencies `vitest`, `ws`, `@types/ws`, `typescript`, `@types/node`. Root `workspaces` adds `tests`. Check that `npm test --workspaces --if-present` still skips it.
   - `history`: `config/parseArgs.ts` and `server.ts` passing `dataFile` and `deliveredFile` to `createApp`, as in design 2.4. Command-line argument only, defaults unchanged.
   - `workflow`: `config/args.py` and `__main__.py` passing `db_path` to `create_app`, as in design 2.4.
