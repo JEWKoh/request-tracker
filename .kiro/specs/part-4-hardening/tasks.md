@@ -88,7 +88,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: T-4.28, T-4.29, T-4.30, T-4.31, T-4.32, T-4.33, T-4.34, T-4.35, T-4.36, T-4.37, T-4.38, T-4.49
   - Req: R16.1-R16.5
 
-- [ ] H3 Publishing to `realtime` follows no redirect
+- [x] H3 Publishing to `realtime` follows no redirect
   - `HttpEventPublisher.send` adds `redirect: 'error'`, as in design 2.10. Tests use two local `node:http` servers on free ports.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-4.39, T-4.40
