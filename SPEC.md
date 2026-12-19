@@ -191,7 +191,7 @@ Tasks 1.12 and 1.13 send `actor` from `viewingAs` in Zustand, which defaults to 
 ### Part 4a: UI polish
 Services involved: `web` only. Nothing here may change `history`, `realtime` or `workflow`, their contracts, or the task numbers in Parts 1 to 5.
 
-Build order: B11, then B11a and B11b, then B12, then B13. The status bar (task 4.6) is added in B12 to the page header that B11b creates. The accessibility checks and Playwright tests in B13 are written once, against this final UI.
+Build order: B11, then B11a and B11b, then B12, then B13. The status bar (task 4.6) is added in B12 to the existing page header. The accessibility checks and Playwright tests in B13 are written once, against this final UI.
 
 Goal: the demo reads well at any width, tells a first-time visitor what to do, and stops bad input before it is sent. This is polish. It adds no features.
 
@@ -211,9 +211,11 @@ Both are free (Formik is Apache-2.0 and Yup is MIT), but the project already val
 |---|---|---|---|---|---|
 | Title | text input | "Title (required)" | placeholder e.g. `Replace the broken office monitor` | 1 to 200 characters after trimming | Error, nothing is sent |
 | Priority | select | "Priority" | default Normal | `low`, `normal` or `high` | Not possible |
-| Assignee | select | "Assignee" | default "Unassigned" | one of the options below | `null` |
+| Assignee (edit form only) | select | "Assignee" | the request's current assignee, "Unassigned" when it is `null` | one of the options below | `null` |
 
-Assignee options are one constant in the `requests` feature, in this order: Unassigned (value `null`), Alice, Bob, Carol, Dan, Erin, `on-call`. The five names are the most that may be listed. Both forms use the same constant.
+The create form has only the title and the priority. A new request starts Unassigned (`assignee` is `null`, section 5), and the assignee is set later in the edit form.
+
+Assignee options are one constant in the `requests` feature, in this order: Unassigned (value `null`), Alice, Bob, Carol, Dan, Erin, `on-call`. The five names are the most that may be listed. Only the edit form uses the constant. The create form has no assignee control.
 
 - **Why a select:** there is nothing to type, trim or length-check, and a user cannot produce an invalid value. Tests choose an option instead of typing.
 - `on-call` is in the list because `workflow` assigns it, and the select must be able to show it.
@@ -232,6 +234,7 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 #### Validation
 - One pure function, `validateRequestFields(values)`, returns the error messages by field. Both forms use it. If a validator already exists in the create form, reuse it.
 - It trims the title first, then checks. A title of only spaces counts as empty. The server decides in the end.
+- Characters are counted as the JavaScript `length` of the trimmed text. N in the too-long message is that trimmed length.
 - **When an error shows:** after the field has lost focus once, or after a submit attempt. Once shown, it updates as the user types and clears as soon as the title is valid. Nothing shows while the user is still typing in an untouched field.
 - **On a submit with an error:** no request is sent, the error shows, and focus moves to the title.
 - The error is text beside the field, linked with `aria-describedby`, and the input gets `aria-invalid="true"`. It never relies on colour or an icon alone.
@@ -243,7 +246,7 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 
 - A character count (`12/200`) shows as plain text under the title once it passes 160 characters. It is not a live region.
 - The edit form keeps its existing behaviour: Save is disabled when nothing changed, edits are optimistic with rollback, and the form follows the server's values after an undo. Do not change these.
-- After a successful create: the form is cleared, errors are reset, focus returns to the title, and the polite status message "Request created." is shown.
+- After a successful create: the form is cleared, errors are reset, focus returns to the title, and the polite status message "Request created." is shown. The message stays until the user types in the title again or submits again.
 
 #### Layout and states
 - **Header.** Keep the existing header region at the top of the page with everything already in it (the page title, the Viewing as select, the demo banner and the live-update announcements). Do not add an empty element for the status bar. Task 4.6 adds the bar to this region later.
@@ -256,7 +259,7 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 - **Selected row.** Marked with more than colour: a visible outline or marker, and `aria-current="true"`.
 - **Touch targets.** Buttons, selects and list rows are at least 44 px high.
 - **Focus.** The visible focus style stays on every control (task 1.16 and F-1.20 must still pass).
-- **Visual hierarchy.** A type scale, spacing scale and badge styles defined once as CSS custom properties. Priority and status badges always carry text. Primary, secondary and disabled buttons look different from each other.
+- **Visual hierarchy.** A type scale, spacing scale and badge styles defined once as CSS custom properties. Priority and status badges always carry text. Primary, secondary and disabled buttons look different from each other. Input text is at least 16 px and line height is at least 1.4. Spacing moves in 4 px steps. `design.md` defines the type scale and badge values once, as CSS custom properties.
 - **Motion.** No animation is added. A later transition respects `prefers-reduced-motion`.
 - Dark mode is out of scope.
 
@@ -264,12 +267,12 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 
 **B11a: Forms** (branch `b11a-form-validation`)
 - [ ] 4a.1 `web`: `validateRequestFields` with the two title messages, trimming, boundaries (200 and 201) and whitespace-only titles. The assignee options constant, with a test for its order, its length (at most 5 names) and that `on-call` and Unassigned (`null`) are present
-- [ ] 4a.2 `web`: create form with the title placeholder, helper text, error behaviour above, the priority select and the assignee select. No request is sent when the title is invalid
-- [ ] 4a.3 `web`: edit form uses the same validation and the assignee select, keeps an out-of-list current assignee as an extra selected option, and keeps Save-disabled, rollback and post-undo behaviour
+- [ ] 4a.2 `web`: create form with the title placeholder, helper text, error behaviour above and the priority select. It has no assignee select, and a new request starts Unassigned. No request is sent when the title is invalid
+- [ ] 4a.3 `web`: edit form uses the same validation and the assignee select (the only form with one, using the options constant), keeps an out-of-list current assignee as an extra selected option, and keeps Save-disabled, rollback and post-undo behaviour
 - [ ] 4a.4 `web`: after a successful create, the form clears, focus returns to the title and "Request created." is announced politely
 
 **B11b: Layout and states** (branch `b11b-layout-states`)
-- [ ] 4a.5 `web`: one responsive layout, with the header region unchanged, with the two breakpoints above, focus moved to the detail heading on narrow screens, and the selected-row marker with `aria-current`. The existing 800 px (50rem) breakpoint in `globals.css` becomes 768 px
+- [ ] 4a.5 `web`: one responsive layout at the 768 px breakpoint, with the header region unchanged, focus moved to the detail heading on narrow screens, and the selected-row marker with `aria-current`. The existing 800 px (50rem) breakpoint in `globals.css` becomes 768 px
 - [ ] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry. The empty-list message changes from 'No requests yet.' to 'No requests yet. Create the first one above.' The existing test that expects the old text is updated in the same commit, with no other assertion changed.
 - [ ] 4a.7 `web`: CSS custom properties for the type scale, spacing and badges, 44 px touch targets and button states. Test what jsdom can check, such as the placeholder colour being set, the focus style being present and badges containing text. *(The layout itself is a user check.)*
 - [ ] 4a.8 `docs(repo)`: one line added to the README features list, and nothing else *(no test)*
