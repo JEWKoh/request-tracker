@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import uvicorn
+from uvicorn.config import STARTUP_FAILURE
 
 from workflow.config.args import ArgsError, parse_args
 from workflow.config.env_file import read_env
@@ -23,7 +24,14 @@ def main() -> None:
         # The message names the variable or the argument only, never a value.
         print(f"workflow failed to start: {error}", file=sys.stderr)
         sys.exit(1)
-    uvicorn.run(create_app(config, db_path=db_path), host=HOST, port=PORT)
+    try:
+        uvicorn.run(create_app(config, db_path=db_path), host=HOST, port=PORT)
+    except SystemExit as error:
+        # Uvicorn exits with 3 when it cannot start, for example when the port is taken, and has already logged why.
+        # Every service exits with 1 in that case. Any other code passes through unchanged.
+        if error.code == STARTUP_FAILURE:
+            raise SystemExit(1) from None
+        raise
 
 
 if __name__ == "__main__":
