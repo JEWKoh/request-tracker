@@ -71,7 +71,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: T-4.11, T-4.12, T-4.13, T-4.14
   - Req: R6.1-R6.5
 
-- [ ] 4.6 `web`: status bar showing each service up or down
+- [x] 4.6 `web`: status bar showing each service up or down
   - Feature `web/src/features/health/` as in design 2.8: `healthSchema`, `HealthClient`, `HttpHealthClient`, `createHealthClients`, `HealthClientsProvider`, `useServiceHealth`, `ServiceState`, `StatusBar` and `index.ts`. Three states, each shown as text.
   - Realtime feature: `LiveConnection` and `ConnectionState`, implemented by `WebSocketSource`, and `useLiveConnection`, exported from `index.ts`. `useLiveEvents`, `LiveEventHandlers` and their existing tests do not change.
   - `Providers` creates the health clients once. `page.tsx` renders `<StatusBar realtime={useLiveConnection()} />` in the header.

@@ -1,9 +1,10 @@
 'use client'
 
 import { Fragment, useEffect, useRef, useState } from 'react'
+import { StatusBar } from '../features/health'
 import { CreateRequestForm, DemoBanner, EditRequestForm, RequestList, useRequests, ViewingAsSelect } from '../features/requests'
 import { HistoryPanel, UndoButton } from '../features/history'
-import { LiveUpdates, useLiveEvents } from '../features/realtime'
+import { LiveUpdates, useLiveConnection, useLiveEvents } from '../features/realtime'
 import { RunStatus, RunStatusNotice } from '../features/workflow'
 import { useUiStore } from '../shared/hooks/useUiStore'
 
@@ -11,6 +12,7 @@ export default function Page() {
   const selectedRequestId = useUiStore((state) => state.selectedRequestId)
   const { data } = useRequests()
   const announcement = useLiveEvents()
+  const realtime = useLiveConnection()
   // Computed on each render from the query data, never stored.
   const selected = data?.requests.find((request) => request.id === selectedRequestId)
   // The edit form starts a new draft whenever the values it shows change, such as after an undo.
@@ -41,6 +43,7 @@ export default function Page() {
         <h1>Request Tracker</h1>
         <ViewingAsSelect />
         <DemoBanner />
+        <StatusBar realtime={realtime} />
         <LiveUpdates message={announcement} />
       </header>
       <div className="layout">
