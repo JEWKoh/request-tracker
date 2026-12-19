@@ -5,11 +5,12 @@ import { z } from 'zod'
 
 export const prioritySchema = z.enum(['low', 'normal', 'high'])
 export const statusSchema = z.enum(['open', 'in_progress', 'done'])
+export const TITLE_MAX_LENGTH = 200
 export const titleSchema = z
   .string()
   .trim()
   .min(1, 'Title is required.')
-  .max(200, 'Title must be 200 characters or fewer.')
+  .max(TITLE_MAX_LENGTH, 'Title must be 200 characters or fewer.')
 export const assigneeSchema = z
   .string()
   .trim()

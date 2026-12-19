@@ -28,7 +28,7 @@ These rules apply throughout: R13.1-R13.7 (`web` only, no new packages, no form 
 
 Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
 
-- [ ] 4a.1 `web`: `validateRequestFields` and the assignee options constant
+- [x] 4a.1 `web`: `validateRequestFields` and the assignee options constant
   - `schemas.ts`: export `TITLE_MAX_LENGTH = 200` and use it in `titleSchema`. The messages in `titleSchema` do not change.
   - `features/requests/lib/validateRequestFields.ts` as in design 2.2.
   - `features/requests/components/options.ts`: add `assigneeOptions` as in design 2.3. Do not export it from `index.ts`.
