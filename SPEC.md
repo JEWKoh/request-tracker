@@ -36,6 +36,7 @@ This file is the master spec. Each part in section 2 becomes one Kiro spec, in i
 | 1. MVP | `.kiro/specs/part-1-mvp/` |
 | 2. Realtime | `.kiro/specs/part-2-realtime/` |
 | 3. Automation | `.kiro/specs/part-3-automation/` |
+| 4a. UI polish | `.kiro/specs/part-4a-ui-polish/` |
 | 4. Hardening | `.kiro/specs/part-4-hardening/` |
 | 5. Branch and merge | `.kiro/specs/part-5-branch-merge/` |
 
@@ -90,8 +91,11 @@ Resume:
 | **1. MVP** | B1-B6 | A tracker with create, edit, history and undo, plus a public demo link |
 | 2. Realtime | B7-B8 | Changes appear live in other windows |
 | 3. Automation | B9-B11 | High priority requests assign themselves |
+| 4a. UI polish | B11a-B11b | Validated forms and one responsive layout |
 | 4. Hardening | B12-B13 | Integration tests, end-to-end tests, final README |
 | 5. Branch and merge *(optional)* | B14-B15 | Draft branches with conflict resolution |
+
+Build order: B11, B11a, B11b, B12, B13.
 
 Build in order. Each part depends on the ones before it.
 
@@ -183,6 +187,100 @@ Tasks 1.12 and 1.13 send `actor` from `viewingAs` in Zustand, which defaults to 
 - [ ] 3.10 `web`: mock workflow in demo mode
 
 **Part 3 is done when** a new high priority request is assigned to `on-call` with no user action.
+
+### Part 4a: UI polish
+Services involved: `web` only. Nothing here may change `history`, `realtime` or `workflow`, their contracts, or the task numbers in Parts 1 to 5.
+
+Build order: B11, then B11a and B11b, then B12, then B13. The status bar (task 4.6) is added in B12 to the page header that B11b creates. The accessibility checks and Playwright tests in B13 are written once, against this final UI.
+
+Goal: the demo reads well at any width, tells a first-time visitor what to do, and stops bad input before it is sent. This is polish. It adds no features.
+
+#### Rules for this part
+- **One layout that adapts.** No separate mobile layout and no device detection. Layout changes only through CSS.
+- **No new packages.** Plain CSS with custom properties for colours, spacing and type sizes, in one place. No form library and no UI kit.
+- **Validation uses the rules the project already has.** The title limit in section 5 is the only source. The client check is a convenience. `history` still validates everything, and a rejection from the server shows the existing generic error message.
+- **Smallest change.** Reuse the existing components, hooks and tests. Move or rename a file only when a task needs it. Do not change what the forms send, what the clients return, or any query key.
+- **Honesty.** Passing an automated accessibility check is not a compliance claim (section 11). Do not claim WCAG compliance in the README.
+
+#### Why not Formik and Yup
+Both are free (Formik is Apache-2.0 and Yup is MIT), but the project already validates with zod. A second schema library would hold a second copy of the same rules, and two copies drift apart, as `history` and `workflow` did over trimming. The forms are small, so plain React state is enough (section 6). Ask before adding either package.
+
+#### Fields
+
+| Field | Control | Label | Placeholder or default | Rule | Value sent when empty |
+|---|---|---|---|---|---|
+| Title | text input | "Title (required)" | placeholder e.g. `Replace the broken office monitor` | 1 to 200 characters after trimming | Error, nothing is sent |
+| Priority | select | "Priority" | default Normal | `low`, `normal` or `high` | Not possible |
+| Assignee | select | "Assignee" | default "Unassigned" | one of the options below | `null` |
+
+Assignee options are one constant in the `requests` feature, in this order: Unassigned (value `null`), Alice, Bob, Carol, Dan, Erin, `on-call`. The five names are the most that may be listed. Both forms use the same constant.
+
+- **Why a select:** there is nothing to type, trim or length-check, and a user cannot produce an invalid value. Tests choose an option instead of typing.
+- `on-call` is in the list because `workflow` assigns it, and the select must be able to show it.
+- **The server is unchanged.** `history` still accepts any assignee of 1 to 50 characters after trimming, and rejects the rest. The select is a convenience and not a security control, and requests created through the API or by earlier versions may hold other values.
+- **A value outside the list is kept.** If a request's current assignee is not in the list, the edit form adds it as one more option, selected, so opening a request and saving it never changes its assignee by accident.
+- The "Viewing as" select (Alice or Bob) is separate. It sets who is acting, not who is assigned.
+
+#### Placeholder and label rules
+- A placeholder is an example and never replaces the label. Every control keeps a visible label (section 11).
+- A placeholder never holds information the user needs once they start typing.
+- Placeholder text meets the 4.5:1 contrast rule in section 11. Browser default grey often fails, so set the colour explicitly.
+- "Required" is written in the label text, not shown by colour or an asterisk alone.
+- Helper text under the title is linked with `aria-describedby`: "Up to 200 characters."
+- Do not set `maxLength` on the title input. It truncates pasted text without telling the user. Show the error instead.
+
+#### Validation
+- One pure function, `validateRequestFields(values)`, returns the error messages by field. Both forms use it. If a validator already exists in the create form, reuse it.
+- It trims the title first, then checks. A title of only spaces counts as empty. The server decides in the end.
+- **When an error shows:** after the field has lost focus once, or after a submit attempt. Once shown, it updates as the user types and clears as soon as the title is valid. Nothing shows while the user is still typing in an untouched field.
+- **On a submit with an error:** no request is sent, the error shows, and focus moves to the title.
+- The error is text beside the field, linked with `aria-describedby`, and the input gets `aria-invalid="true"`. It never relies on colour or an icon alone.
+
+| Case | Message |
+|---|---|
+| Title empty | `Enter a title.` |
+| Title too long | `Title must be 200 characters or fewer. You have N.` |
+
+- A character count (`12/200`) shows as plain text under the title once it passes 160 characters. It is not a live region.
+- The edit form keeps its existing behaviour: Save is disabled when nothing changed, edits are optimistic with rollback, and the form follows the server's values after an undo. Do not change these.
+- After a successful create: the form is cleared, errors are reset, focus returns to the title, and the polite status message "Request created." is shown.
+
+#### Layout and states
+- **Header.** A header region at the top of the page holds the page title and the "Viewing as" select. Do not add an empty element for the status bar. Task 4.6 adds the bar to this region later.
+- **Width.** Below 768 px, one column: form, list, then detail. At 768 px and wider, two columns: form and list on the left, and the selected request's edit form, history and Undo on the right. No horizontal scrolling at 320 px wide, and text can be enlarged to 200% without loss. Do not disable pinch zoom. Confirm the page has a viewport meta tag.
+- Selecting a request on a narrow screen moves focus to the detail heading and scrolls it into view.
+- **Hint.** With nothing selected, the detail area says: `Select a request to edit it and see its history.`
+- **Empty list.** `No requests yet. Create the first one above.`
+- **Loading.** The list shows `Loading requests…` in a `role="status"` region.
+- **List error.** If the list fails to load, show the existing generic error with a Retry button that refetches. If the app already has this, add only what is missing.
+- **Selected row.** Marked with more than colour: a visible outline or marker, and `aria-current="true"`.
+- **Touch targets.** Buttons, selects and list rows are at least 44 px high.
+- **Focus.** The visible focus style stays on every control (task 1.16 and F-1.20 must still pass).
+- **Visual hierarchy.** A type scale, spacing scale and badge styles defined once as CSS custom properties. Priority and status badges always carry text. Primary, secondary and disabled buttons look different from each other.
+- **Motion.** No animation is added. A later transition respects `prefers-reduced-motion`.
+- Dark mode is out of scope.
+
+#### Build plan
+
+**B11a: Forms** (branch `b11a-form-validation`)
+- [ ] 4a.1 `web`: `validateRequestFields` with the two title messages, trimming, boundaries (200 and 201) and whitespace-only titles. The assignee options constant, with a test for its order, its length (at most 5 names) and that `on-call` and Unassigned (`null`) are present
+- [ ] 4a.2 `web`: create form with the title placeholder, helper text, error behaviour above, the priority select and the assignee select. No request is sent when the title is invalid
+- [ ] 4a.3 `web`: edit form uses the same validation and the assignee select, keeps an out-of-list current assignee as an extra selected option, and keeps Save-disabled, rollback and post-undo behaviour
+- [ ] 4a.4 `web`: after a successful create, the form clears, focus returns to the title and "Request created." is announced politely
+
+**B11b: Layout and states** (branch `b11b-layout-states`)
+- [ ] 4a.5 `web`: the header region and one responsive layout with the two breakpoints above, focus moved to the detail heading on narrow screens, and the selected-row marker with `aria-current`
+- [ ] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry
+- [ ] 4a.7 `web`: CSS custom properties for the type scale, spacing and badges, 44 px touch targets and button states. Test what jsdom can check, such as the placeholder colour being set, the focus style being present and badges containing text. *(The layout itself is a user check.)*
+- [ ] 4a.8 `docs(repo)`: one line added to the README features list, and nothing else *(no test)*
+
+**Part 4a is done when** all tests pass, coverage in `web` is still at or above 70%, and the user has checked the live link:
+- [ ] F-4a.9 User check: at 320, 768 and 1280 px wide there is no horizontal scrolling and the layout matches the rules above.
+- [ ] F-4a.10 User check: submitting an empty title shows the message and moves focus to the title.
+
+The accessibility checks in task 4.12 then run on this UI.
+
+`design.md` for this part follows section 12, with IDs F-4a.n and T-4a.n. Component tests query by role or label (section 8). The two user checks are ticked only by the user.
 
 ### Part 4: Hardening
 
@@ -540,6 +638,7 @@ Target WCAG 2.2 AA. These apply to all UI work from B4:
 - Every action works with the keyboard alone, with a visible focus state.
 - Never convey meaning by colour alone. Priority and status always show text.
 - Contrast: at least 4.5:1 for normal text, 3:1 for large text.
+- Placeholders are examples and never replace labels. They meet the contrast rule. The page reflows without horizontal scrolling at 320 px.
 - Component tests query by role or label where possible.
 
 Passing automated checks does not prove compliance. Do not claim WCAG compliance in the README.
@@ -665,7 +764,9 @@ All free and open source.
 - Deploying the services (the static demo in task 1.18 is in scope)
 - TLS and mTLS
 - Docker, message brokers, a GraphQL gateway
-- A dedicated mobile layout
+- A separate mobile layout (Part 4a uses one responsive layout)
+- Dark mode
+- A form library (validation uses the project's zod rules)
 - ML-based PR risk scoring (a separate project)
 
 ## 17. Full demo script (about 90 seconds, after Part 4)
