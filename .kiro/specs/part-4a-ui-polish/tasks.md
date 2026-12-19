@@ -93,7 +93,7 @@ Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 
   - Tests: F-4a.18, F-4a.19, F-4a.20, F-4a.21, T-4a.32, T-4a.36, T-4a.37, T-4a.38
   - Req: R10.1-R10.8
 
-- [ ] 4a.7 `web`: custom properties, 44 px targets, button states and badge styles
+- [x] 4a.7 `web`: custom properties, 44 px targets, button states and badge styles
   - `globals.css`: the properties in design 2.8 in `:root` (type scale, spacing scale, `--target-min`, `--surface`, `--surface-selected`, `--placeholder`, `--border` as `#6b7280`, `--accent-hover`, `--accent-active`, and the badge properties). Replace literal values in the existing rules with the properties. Spacing values move to 4 px steps.
   - Rules in design 2.8: target heights for inputs, selects, buttons and list rows, input font size and line height, the placeholder colour, the page background and the border colours, the button states, no `transition` or `animation`.
   - `shared/ui/Button.tsx`: a `variant` prop. Create and Save stay primary. Undo and Retry become `secondary`.

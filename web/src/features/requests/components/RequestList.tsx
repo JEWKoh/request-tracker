@@ -28,7 +28,7 @@ export function RequestList({
     return (
       <div>
         <p role="alert">{errorMessage(error)}</p>
-        <Button onClick={() => void refetch()} disabled={isFetching}>
+        <Button variant="secondary" onClick={() => void refetch()} disabled={isFetching}>
           Retry
         </Button>
       </div>
