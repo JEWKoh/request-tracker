@@ -333,6 +333,8 @@ Test names start with the ID, for example `it('T-4a.1 returns no error for a 200
 | T-4a.48 | Unit | `app/layout.tsx` | Viewport | It exports no `viewport` that sets `userScalable` false or a `maximumScale` | 4a.5 |
 | T-4a.49 | Unit | `globals.css` | Border contrast | `--border` and `--accent` each have at least 3:1 contrast against `--surface`, `body` uses `--surface`, and the input, select and button rules take their `border` colour from `--border` or `--accent` | 4a.7 |
 | T-4a.50 | Component | `useTitleValidation` | Blur without typing, then type and blur | No error after the first blur. The error shows after typing and a second blur, and `reset` returns the hook to this untouched state | 4a.2 |
+| T-4a.51 | Component | `EditRequestForm` | Clear the title and leave the field | `Enter a title.` shows and the title has `aria-invalid="true"` | 4a.3 |
+| T-4a.52 | Component | `EditRequestForm` | Open a request and leave the title without typing | No error shows | 4a.3 |
 
 Each ID above is in exactly one task. Task 4a.8 has no test. It is checked by opening the README. The layout itself is a user check (F-4a.9).
 
