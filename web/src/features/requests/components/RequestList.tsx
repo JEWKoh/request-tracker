@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { useUiStore } from '../../../shared/hooks/useUiStore'
+import { Button } from '../../../shared/ui/Button'
 import type { Request } from '../api/schemas'
 import { errorMessage } from '../api/TrackerClient'
 import { useRequests } from '../hooks/useRequests'
@@ -18,13 +19,22 @@ export function RequestList({
   extra?: (request: Request) => ReactNode
   onSelect?: (id: string) => void
 }) {
-  const { data, error, isPending } = useRequests()
+  const { data, error, isPending, isFetching, refetch } = useRequests()
   const selectedRequestId = useUiStore((state) => state.selectedRequestId)
   const selectRequest = useUiStore((state) => state.selectRequest)
 
-  if (isPending) return <p>Loading requests...</p>
-  if (error) return <p role="alert">{errorMessage(error)}</p>
-  if (data.requests.length === 0) return <p>No requests yet.</p>
+  if (isPending) return <p role="status">Loading requests…</p>
+  if (error) {
+    return (
+      <div>
+        <p role="alert">{errorMessage(error)}</p>
+        <Button onClick={() => void refetch()} disabled={isFetching}>
+          Retry
+        </Button>
+      </div>
+    )
+  }
+  if (data.requests.length === 0) return <p>No requests yet. Create the first one above.</p>
 
   return (
     <ul className="request-list">

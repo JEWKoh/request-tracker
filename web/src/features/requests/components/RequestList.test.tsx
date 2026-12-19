@@ -42,7 +42,7 @@ describe('RequestList', () => {
   it('T-1.59 shows "No requests yet." when there are no requests', async () => {
     renderWithProviders(<RequestList />, clientWith())
 
-    expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No requests yet. Create the first one above.')).toBeInTheDocument()
   })
 
   it('T-1.60 shows the generic error message when the client throws invalid_response', async () => {

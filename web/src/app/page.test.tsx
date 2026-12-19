@@ -21,7 +21,7 @@ describe('Page', () => {
     const client = new HttpClient('http://history.test', fakeHistoryFetch(createEngine()))
     renderWithProviders(<Page />, client)
 
-    expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No requests yet. Create the first one above.')).toBeInTheDocument()
   })
 
   it('F-1.3 shows each request with title, priority and status as text, and the assignee or "Unassigned"', async () => {
@@ -57,7 +57,7 @@ describe('Page', () => {
   it('F-1.5 shows a new request with priority "Normal" and status "Open" when created without choosing a priority', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
@@ -73,14 +73,14 @@ describe('Page', () => {
     const client = new HttpClient('http://history.test', fakeHistoryFetch(createEngine()))
     const createSpy = vi.spyOn(client, 'createRequest')
     renderWithProviders(<Page />, client)
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), '   ')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(screen.getByLabelText('Title (required)')).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
     expect(createSpy).not.toHaveBeenCalled()
-    expect(screen.getByText('No requests yet.')).toBeInTheDocument()
+    expect(screen.getByText('No requests yet. Create the first one above.')).toBeInTheDocument()
   })
 
   it('F-1.7 shows an error message when history rejects the create', async () => {
@@ -90,7 +90,7 @@ describe('Page', () => {
       new TrackerError({ kind: 'api', status: 400, code: 'invalid_request', message: 'The request is invalid.' }),
     )
     renderWithProviders(<Page />, client)
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
@@ -319,7 +319,7 @@ describe('Page', () => {
   it('T-1.74 creates, selects, edits and undoes using only Tab, Enter and Space', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     // Tabs forward until the element is focused, so each control must be reachable by keyboard.
     async function tabTo(find: () => HTMLElement) {
@@ -614,7 +614,7 @@ describe('Page', () => {
     })
 
     async function createAndEdit(user: ReturnType<typeof userEvent.setup>) {
-      await screen.findByText('No requests yet.')
+      await screen.findByText('No requests yet. Create the first one above.')
       await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
       await user.click(await screen.findByRole('button', { name: /Fix login/ }))
@@ -657,7 +657,7 @@ describe('Page', () => {
 
       renderWithProviders(<Page />, new DemoClient(localStorage))
 
-      expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+      expect(await screen.findByText('No requests yet. Create the first one above.')).toBeInTheDocument()
       // The page also has the live updates status region, so there is more than one status.
       expect(screen.getAllByRole('status').map((region) => region.textContent)).toContainEqual(
         expect.stringContaining('Saved demo data was invalid and has been reset'),
@@ -676,7 +676,7 @@ describe('Page', () => {
     it('F-1.25 starts empty, shows both changes and shows the "can\'t be saved" notice once, after the first change, when storage is blocked from the start', async () => {
       const user = userEvent.setup()
       renderWithProviders(<Page />, new DemoClient(unavailableStorage()))
-      await screen.findByText('No requests yet.')
+      await screen.findByText('No requests yet. Create the first one above.')
       expect(screen.queryByText(NOT_SAVED)).not.toBeInTheDocument()
 
       await user.type(screen.getByLabelText('Title (required)'), 'Fix login')

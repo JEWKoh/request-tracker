@@ -85,7 +85,7 @@ Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 
   - Tests: F-4a.22, F-4a.23, F-4a.24, F-4a.25, T-4a.31, T-4a.33, T-4a.34, T-4a.35, T-4a.39, T-4a.48
   - Req: R7.1-R7.3, R8.1-R8.8, R9.1, R9.2
 
-- [ ] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry
+- [x] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry
   - `app/page.tsx`: the hint in the detail area when nothing is selected.
   - `RequestList.tsx`: `Loading requests…` in `role="status"` (the character is the ellipsis `…`), the new empty text, and a Retry `Button` that calls `refetch` and is disabled while `isFetching`. The existing alert text stays. `Button` is used as it is. Variants come in 4a.7.
   - Existing tests: 17 assertions on `No requests yet.` in 4 files (`page.test.tsx` 9, `page.live.test.tsx` 5, `CreateRequestForm.test.tsx` 2, `RequestList.test.tsx` 1). The new text is `No requests yet. Create the first one above.` Nothing else changes in them.

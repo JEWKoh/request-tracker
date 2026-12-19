@@ -53,6 +53,7 @@ export default function Page() {
           </section>
         </div>
         <div>
+          {!selected && <p>Select a request to edit it and see its history.</p>}
           {selected && (
             <Fragment key={selected.id}>
               <EditRequestForm key={formKey} request={selected} headingRef={detailHeading} />
