@@ -65,7 +65,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: T-4.9, T-4.10
   - Req: R5.1, R5.2
 
-- [ ] 4.5 Every internal endpoint rejects no token, a wrong token and another service's token
+- [x] 4.5 Every internal endpoint rejects no token, a wrong token and another service's token
   - `tests/integration/tokens.test.ts`, the table in design 2.6, one test per endpoint and case. Each rejection body is checked as an `ApiError` with the expected `code`. Expected to pass at once.
   - Commits: `test(integration)`
   - Tests: T-4.11, T-4.12, T-4.13, T-4.14
