@@ -42,13 +42,13 @@ const list = () => within(screen.getByRole('region', { name: 'Requests' })).getB
 describe('Page with live updates', () => {
   it('F-2.1 shows a request created in another window without a refresh', async () => {
     const { windowA, deliver } = windowB([])
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await deliver(windowA.create('Add export'))
 
     // The list element exists only once there is a request, so wait for it.
     expect(await within(await screen.findByRole('list')).findByText('Add export')).toBeInTheDocument()
-    expect(screen.queryByText('No requests yet.')).not.toBeInTheDocument()
+    expect(screen.queryByText('No requests yet. Create the first one above.')).not.toBeInTheDocument()
   })
 
   it('F-2.2 shows a priority changed in another window without a refresh', async () => {
@@ -94,7 +94,7 @@ describe('Page with live updates', () => {
 
   it('F-2.4 shows a change once when the same event is delivered twice', async () => {
     const { windowA, deliver, listRequests } = windowB([])
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
     const event = windowA.create('Add export')
     listRequests.mockClear()
 
@@ -152,7 +152,7 @@ describe('Page with live updates', () => {
   it('T-2.60 creates, edits and undoes through the client when the live source never connects', async () => {
     const user = userEvent.setup()
     windowB([])
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
@@ -216,7 +216,7 @@ describe('Page in demo mode with two tabs', () => {
 
   it('F-2.11 shows a request created in tab A in tab B without a refresh', async () => {
     const { tabA } = twoTabs()
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await tabA.createRequest({ title: 'Add export', actor: 'Alice' })
 
