@@ -42,10 +42,10 @@ describe('EditRequestForm', () => {
     await renderHarness(makeClient())
     expect(save()).toBeDisabled()
 
-    await user.type(screen.getByLabelText('Title'), '!')
+    await user.type(screen.getByLabelText('Title (required)'), '!')
     expect(save()).toBeEnabled()
 
-    await user.type(screen.getByLabelText('Title'), '{Backspace}')
+    await user.type(screen.getByLabelText('Title (required)'), '{Backspace}')
     expect(save()).toBeDisabled()
   })
 

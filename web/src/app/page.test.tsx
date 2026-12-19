@@ -230,8 +230,8 @@ describe('Page', () => {
 
   it('F-1.26 shows the server title in the edit form, with Save disabled, after Undo reverses a saved title change', async () => {
     const { user, form, list } = await renderWithSelectedRequest(clientWithOneRequest())
-    await user.clear(within(form).getByLabelText('Title'))
-    await user.type(within(form).getByLabelText('Title'), 'Fix login now')
+    await user.clear(within(form).getByLabelText('Title (required)'))
+    await user.type(within(form).getByLabelText('Title (required)'), 'Fix login now')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
     expect(await within(list).findByText('Fix login now')).toBeInTheDocument()
     const undo = screen.getByRole('button', { name: 'Undo last change' })
@@ -241,15 +241,15 @@ describe('Page', () => {
 
     expect(await within(list).findByText('Fix login')).toBeInTheDocument()
     const editForm = screen.getByRole('form', { name: 'Edit request' })
-    await waitFor(() => expect(within(editForm).getByLabelText('Title')).toHaveValue('Fix login'))
+    await waitFor(() => expect(within(editForm).getByLabelText('Title (required)')).toHaveValue('Fix login'))
     expect(within(editForm).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
   it('F-1.27 shows the final list values in the edit form, with Save disabled, when the history reply after Undo arrives before the list reply', async () => {
     const client = clientWithOneRequest()
     const { user, form, list } = await renderWithSelectedRequest(client)
-    await user.clear(within(form).getByLabelText('Title'))
-    await user.type(within(form).getByLabelText('Title'), 'Fix login now')
+    await user.clear(within(form).getByLabelText('Title (required)'))
+    await user.type(within(form).getByLabelText('Title (required)'), 'Fix login now')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
     expect(await within(list).findByText('Fix login now')).toBeInTheDocument()
     const undo = screen.getByRole('button', { name: 'Undo last change' })
@@ -270,7 +270,7 @@ describe('Page', () => {
 
     expect(await within(list).findByText('Fix login')).toBeInTheDocument()
     const editForm = screen.getByRole('form', { name: 'Edit request' })
-    await waitFor(() => expect(within(editForm).getByLabelText('Title')).toHaveValue('Fix login'))
+    await waitFor(() => expect(within(editForm).getByLabelText('Title (required)')).toHaveValue('Fix login'))
     expect(within(editForm).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
@@ -338,7 +338,7 @@ describe('Page', () => {
     expect(row).toHaveAttribute('aria-pressed', 'true')
 
     const form = await screen.findByRole('form', { name: 'Edit request' })
-    await tabTo(() => within(form).getByLabelText('Title'))
+    await tabTo(() => within(form).getByLabelText('Title (required)'))
     await user.keyboard('{Control>}a{/Control}Fix login again')
     await tabTo(() => within(form).getByRole('button', { name: 'Save' }))
     await user.keyboard('{Enter}')

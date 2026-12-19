@@ -49,7 +49,7 @@ Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
   - Tests: F-4a.1, F-4a.2, F-4a.3, F-4a.4, F-4a.5, F-4a.6, F-4a.11, F-4a.26, T-4a.14, T-4a.15, T-4a.16, T-4a.17, T-4a.18, T-4a.19, T-4a.20, T-4a.21, T-4a.25
   - Req: R3.1-R3.5, R3.7-R3.11, R4.1-R4.4
 
-- [ ] 4a.3 `web`: edit form with the shared validation and the assignee select
+- [x] 4a.3 `web`: edit form with the shared validation and the assignee select
   - `features/requests/lib/assigneeSelectOptions.ts` as in design 2.3.
   - `EditRequestForm.tsx`: label `Title (required)`, the placeholder, the hint, the count and the touched rule as in the create form. The assignee text input becomes a `Select` from `assigneeSelectOptions(request.assignee)`, with `''` meaning `null`. Remove the `assigneeSchema` call. On an invalid submit: `update.reset()`, the error shows, focus goes to the title, nothing is sent.
   - Keep `draftChanges`, Save disabled with no change, the optimistic update with rollback, and the page's `key` that restarts the form after an undo.

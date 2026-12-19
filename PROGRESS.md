@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1, 2 and 3 are merged to `main`, and so are the Part 4 documents (#28), the Part 4a section of SPEC.md (#29) with its decisions (#30), and the Part 4a documents (#31). Open user checks: F-2.13 (Part 2) and F-3.13 (Part 3). Open problems: none
-- Current: B11a (`b11a-form-validation`). Last completed task: 4a.2. Next task: 4a.3.
-- Next: tasks 4a.3 and 4a.4 of B11a, then one pull request. B11b follows after B11a is merged, and B12 follows B11b.
+- Current: B11a (`b11a-form-validation`). Last completed task: 4a.3. Next task: 4a.4.
+- Next: task 4a.4 of B11a, then one pull request. B11b follows after B11a is merged, and B12 follows B11b.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.

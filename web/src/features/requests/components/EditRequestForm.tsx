@@ -1,18 +1,21 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { Select } from '../../../shared/ui/Select'
-import { assigneeSchema, prioritySchema, statusSchema, titleSchema, type Request, type UpdateRequestInput } from '../api/schemas'
+import { prioritySchema, statusSchema, TITLE_MAX_LENGTH, type Request, type UpdateRequestInput } from '../api/schemas'
 import { errorMessage } from '../api/TrackerClient'
+import { useTitleValidation } from '../hooks/useTitleValidation'
 import { useUpdateRequest } from '../hooks/useUpdateRequest'
+import { assigneeSelectOptions } from '../lib/assigneeSelectOptions'
+import { titleCount } from '../lib/validateRequestFields'
 import { priorityOptions, statusOptions } from './options'
 
 type Draft = { title: string; priority: Request['priority']; status: Request['status']; assignee: string }
 
 // The fields of the draft that differ from the request, with title and assignee trimmed.
-// An empty assignee means null. These values are not validated yet.
+// An empty assignee means null.
 function draftChanges(request: Request, draft: Draft): UpdateRequestInput['changes'] {
   const changes: UpdateRequestInput['changes'] = {}
   const title = draft.title.trim()
@@ -33,22 +36,18 @@ export function EditRequestForm({ request }: { request: Request }) {
     status: request.status,
     assignee: request.assignee ?? '',
   })
-  const [errors, setErrors] = useState<{ title?: string; assignee?: string }>({})
+  const validation = useTitleValidation(draft.title)
+  const titleInput = useRef<HTMLInputElement>(null)
   const update = useUpdateRequest()
   const changes = draftChanges(request, draft)
   const hasChanges = Object.keys(changes).length > 0
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const titleResult = changes.title === undefined ? null : titleSchema.safeParse(changes.title)
-    const assigneeResult = changes.assignee === undefined ? null : assigneeSchema.safeParse(changes.assignee)
-    const nextErrors = {
-      title: titleResult && !titleResult.success ? titleResult.error.issues[0].message : undefined,
-      assignee: assigneeResult && !assigneeResult.success ? assigneeResult.error.issues[0].message : undefined,
-    }
-    setErrors(nextErrors)
-    if (nextErrors.title || nextErrors.assignee) {
+    validation.markSubmitted()
+    if (validation.validate()) {
       update.reset()
+      titleInput.current?.focus()
       return
     }
     update.mutate({ id: request.id, changes })
@@ -58,9 +57,14 @@ export function EditRequestForm({ request }: { request: Request }) {
     <form aria-labelledby="edit-heading" onSubmit={handleSubmit} noValidate>
       <h2 id="edit-heading">Edit request</h2>
       <Input
-        label="Title"
+        ref={titleInput}
+        label="Title (required)"
+        placeholder="Replace the broken office monitor"
+        hint={`Up to ${TITLE_MAX_LENGTH} characters.`}
+        count={titleCount(draft.title)}
         value={draft.title}
-        error={errors.title}
+        error={validation.error}
+        onBlur={validation.onBlur}
         onChange={(event) => setDraft({ ...draft, title: event.target.value })}
       />
       <Select
@@ -75,10 +79,10 @@ export function EditRequestForm({ request }: { request: Request }) {
         value={draft.status}
         onChange={(event) => setDraft({ ...draft, status: statusSchema.parse(event.target.value) })}
       />
-      <Input
+      <Select
         label="Assignee"
+        options={assigneeSelectOptions(request.assignee)}
         value={draft.assignee}
-        error={errors.assignee}
         onChange={(event) => setDraft({ ...draft, assignee: event.target.value })}
       />
       <Button type="submit" disabled={!hasChanges}>
