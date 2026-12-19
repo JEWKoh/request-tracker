@@ -45,7 +45,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: T-4.1, T-4.2, T-4.3, T-4.4, T-4.5, T-4.6
   - Req: R2.1-R2.7, R3.1, R3.2
 
-- [ ] H1 Services fail visibly when the port is taken
+- [x] H1 Services fail visibly when the port is taken
   - `tests/integration/startup.test.ts` as in design 2.7. T-4.15 and T-4.17 fail first. T-4.16 protects existing behavior and is expected to pass at once.
   - `history` `server.ts`: the `app.listen` callback calls `fail(error)` when it gets an error, and logs "listening" only when it does not.
   - `workflow` `__main__.py`: Uvicorn exits with code 3 when it cannot start, not 1, so T-4.17 fails first too. `main` catches the `SystemExit` from `uvicorn.run` only when its code is 3 and exits 1, with no second log line. Any other exit code or exception passes through unchanged, and a clean shutdown still exits 0. T-4.53 fails first. T-4.54 and T-4.55 protect existing behavior and are expected to pass at once (design 2.7).
