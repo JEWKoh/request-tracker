@@ -14,12 +14,14 @@ import { priorityOptions } from './options'
 export function CreateRequestForm() {
   const [title, setTitle] = useState('')
   const [priority, setPriority] = useState<Request['priority']>('normal')
+  const [message, setMessage] = useState('')
   const validation = useTitleValidation(title)
   const titleInput = useRef<HTMLInputElement>(null)
   const create = useCreateRequest()
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    setMessage('')
     validation.markSubmitted()
     if (validation.validate()) {
       create.reset()
@@ -33,6 +35,8 @@ export function CreateRequestForm() {
           setTitle('')
           setPriority('normal')
           validation.reset()
+          titleInput.current?.focus()
+          setMessage('Request created.')
         },
       },
     )
@@ -50,7 +54,10 @@ export function CreateRequestForm() {
         value={title}
         error={validation.error}
         onBlur={validation.onBlur}
-        onChange={(event) => setTitle(event.target.value)}
+        onChange={(event) => {
+          setTitle(event.target.value)
+          setMessage('')
+        }}
       />
       <Select
         label="Priority"
@@ -61,6 +68,7 @@ export function CreateRequestForm() {
       <Button type="submit" disabled={create.isPending}>
         Create request
       </Button>
+      <p aria-live="polite">{message}</p>
       {create.isError && <p role="alert">{errorMessage(create.error)}</p>}
     </form>
   )

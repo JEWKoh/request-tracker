@@ -59,7 +59,7 @@ Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
   - Tests: F-4a.12, F-4a.13, F-4a.14, F-4a.15, F-4a.16, F-4a.17, T-4a.12, T-4a.13, T-4a.26, T-4a.27, T-4a.28, T-4a.29, T-4a.30
   - Req: R2.3, R2.6, R4.5, R5.1-R5.7
 
-- [ ] 4a.4 `web`: after a successful create, the form clears, focus returns and "Request created." is announced
+- [x] 4a.4 `web`: after a successful create, the form clears, focus returns and "Request created." is announced
   - `CreateRequestForm.tsx`: a `<p aria-live="polite">` that is always in the form, with no `role`. On success: clear the title, reset the priority to Normal, reset the validation state, focus the title, set the message. Clear the message when the user types in the title and at the start of a submit.
   - Do not give the message `role="status"`. The page already has that role in the live-updates region, and F-2.9 and F-2.10 use `getByRole('status')`.
   - Existing tests: none.
