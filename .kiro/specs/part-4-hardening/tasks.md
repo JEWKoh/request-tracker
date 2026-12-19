@@ -102,7 +102,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
 
 Branch: `b13-end-to-end`. Order: 4.7 with H5, then 4.8, 4.9, 4.10, 4.11, 4.12, 4.13.
 
-Start: if Part 4a is built, B13 starts after B12b is merged. If it is skipped, B13 starts after B12.
+Start: If an optional UI polish part is added to SPEC.md and built before B13, B13 starts after it is merged. Otherwise B13 starts after B12.
 
 The B13 pull request is opened as a draft. The user marks it ready for review.
 
