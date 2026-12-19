@@ -56,6 +56,7 @@ export function CreateRequestForm() {
         onBlur={validation.onBlur}
         onChange={(event) => {
           setTitle(event.target.value)
+          validation.markTyped()
           setMessage('')
         }}
       />

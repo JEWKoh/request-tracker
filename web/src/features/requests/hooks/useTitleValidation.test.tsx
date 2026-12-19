@@ -20,6 +20,7 @@ describe('useTitleValidation', () => {
   it('T-4a.15 shows the error after blur, updates it as the title changes, and clears it when the title is valid', () => {
     const { result, rerender } = renderValidation('')
 
+    act(() => result.current.markTyped())
     act(() => result.current.onBlur())
     expect(result.current.error).toBe('Enter a title.')
 

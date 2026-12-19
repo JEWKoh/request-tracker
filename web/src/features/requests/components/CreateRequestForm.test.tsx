@@ -126,7 +126,7 @@ describe('CreateRequestForm validation and fields', () => {
     const { user } = setup()
     const title = screen.getByLabelText('Title (required)')
 
-    await user.click(title)
+    await user.type(title, 'a{Backspace}')
     expect(title).not.toHaveAttribute('aria-invalid')
     await user.tab()
 
@@ -323,7 +323,7 @@ describe('CreateRequestForm after a successful create', () => {
   it('T-4a.22 clears the title, resets the priority to Normal, clears the errors and focuses the title after success', async () => {
     const { user, title, create } = setup()
 
-    await user.click(title)
+    await user.type(title, 'a{Backspace}')
     await user.tab()
     expect(title).toHaveAttribute('aria-invalid', 'true')
     await user.type(title, 'Fix login')
