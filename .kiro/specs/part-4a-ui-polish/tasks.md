@@ -38,7 +38,7 @@ Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
   - Tests: T-4a.1, T-4a.2, T-4a.3, T-4a.4, T-4a.5, T-4a.6, T-4a.7, T-4a.8, T-4a.9, T-4a.10, T-4a.11
   - Req: R1.1-R1.10, R2.1, R2.2, R2.4, R2.5
 
-- [ ] 4a.2 `web`: create form with the title placeholder, helper text, error behaviour and priority select
+- [x] 4a.2 `web`: create form with the title placeholder, helper text, error behaviour and priority select
   - `features/requests/hooks/useTitleValidation.ts` as in design 2.2. `useState` only.
   - `shared/ui/Input.tsx`: optional `hint` and `count` props, rendered as plain `<p>` elements. `aria-describedby` lists the error, then the hint. The count is not linked and not a live region.
   - `CreateRequestForm.tsx`: label `Title (required)`, the placeholder, the hint, the count when the trimmed length is more than 160, `validateRequestFields` in place of `titleSchema.safeParse`, and the touched rule. On an invalid submit: no call, the error shows, focus goes to the title. The form still sends `{ title, priority, actor }` and has no assignee control.

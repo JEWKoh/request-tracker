@@ -26,7 +26,7 @@ describe('ViewingAsSelect', () => {
     expect(select).toHaveValue('Alice')
 
     await user.selectOptions(select, 'Bob')
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(await screen.findByLabelText('Viewing as')).toHaveValue('Bob')

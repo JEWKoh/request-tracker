@@ -58,7 +58,7 @@ describe('Page', () => {
     renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     const item = await screen.findByRole('listitem')
@@ -74,10 +74,10 @@ describe('Page', () => {
     renderWithProviders(<Page />, client)
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), '   ')
+    await user.type(screen.getByLabelText('Title (required)'), '   ')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
-    expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('Title is required.')
+    expect(screen.getByLabelText('Title (required)')).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
     expect(createSpy).not.toHaveBeenCalled()
     expect(screen.getByText('No requests yet.')).toBeInTheDocument()
   })
@@ -91,7 +91,7 @@ describe('Page', () => {
     renderWithProviders(<Page />, client)
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The request is invalid.')
@@ -272,7 +272,7 @@ describe('Page', () => {
       expect(target).toHaveFocus()
     }
 
-    await tabTo(() => screen.getByLabelText('Title'))
+    await tabTo(() => screen.getByLabelText('Title (required)'))
     await user.keyboard('Fix login')
     await tabTo(() => screen.getByRole('button', { name: 'Create request' }))
     await user.keyboard('{Enter}')
@@ -369,7 +369,7 @@ describe('Page', () => {
 
     async function createAndEdit(user: ReturnType<typeof userEvent.setup>) {
       await screen.findByText('No requests yet.')
-      await user.type(screen.getByLabelText('Title'), 'Fix login')
+      await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
       await user.click(await screen.findByRole('button', { name: /Fix login/ }))
       const form = await screen.findByRole('form', { name: 'Edit request' })
@@ -433,12 +433,12 @@ describe('Page', () => {
       await screen.findByText('No requests yet.')
       expect(screen.queryByText(NOT_SAVED)).not.toBeInTheDocument()
 
-      await user.type(screen.getByLabelText('Title'), 'Fix login')
+      await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
       expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
       expect(screen.getAllByText(NOT_SAVED)).toHaveLength(1)
 
-      await user.type(screen.getByLabelText('Title'), 'Add export')
+      await user.type(screen.getByLabelText('Title (required)'), 'Add export')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
 
       expect(await screen.findByRole('button', { name: /Add export/ })).toBeInTheDocument()

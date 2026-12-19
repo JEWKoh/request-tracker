@@ -29,16 +29,16 @@ describe('CreateRequestForm', () => {
     const client = makeClient()
     const createSpy = vi.spyOn(client, 'createRequest')
     renderFormAndList(client)
-    const title = screen.getByLabelText('Title')
+    const title = screen.getByLabelText('Title (required)')
 
     await user.click(screen.getByRole('button', { name: 'Create request' }))
     expect(title).toHaveAttribute('aria-invalid', 'true')
-    expect(title).toHaveAccessibleDescription('Title is required.')
+    expect(title).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
 
     await user.click(title)
     await user.paste('a'.repeat(201))
     await user.click(screen.getByRole('button', { name: 'Create request' }))
-    expect(title).toHaveAccessibleDescription('Title must be 200 characters or fewer.')
+    expect(title).toHaveAccessibleDescription('Title must be 200 characters or fewer. You have 201. Up to 200 characters.')
 
     expect(createSpy).not.toHaveBeenCalled()
   })
@@ -51,13 +51,13 @@ describe('CreateRequestForm', () => {
     renderFormAndList(client)
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), '  Fix login  ')
+    await user.type(screen.getByLabelText('Title (required)'), '  Fix login  ')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
     expect(createSpy).toHaveBeenCalledWith({ title: 'Fix login', priority: 'normal', actor: 'Alice' })
     expect(listSpy).toHaveBeenCalledTimes(2)
-    expect(screen.getByLabelText('Title')).toHaveValue('')
+    expect(screen.getByLabelText('Title (required)')).toHaveValue('')
     expect(screen.getByLabelText('Priority')).toHaveValue('normal')
   })
 
@@ -69,11 +69,11 @@ describe('CreateRequestForm', () => {
     )
     renderFormAndList(client)
 
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Too many changes. Try again in a minute.')
-    expect(screen.getByLabelText('Title')).toHaveValue('Fix login')
+    expect(screen.getByLabelText('Title (required)')).toHaveValue('Fix login')
   })
 
   it('T-1.67 shows the generic message, then calls listRequests again, when the client throws invalid_response', async () => {
@@ -87,7 +87,7 @@ describe('CreateRequestForm', () => {
     await screen.findByText('No requests yet.')
     expect(listSpy).toHaveBeenCalledTimes(1)
 
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')

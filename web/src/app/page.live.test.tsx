@@ -154,7 +154,7 @@ describe('Page with live updates', () => {
     windowB([])
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
     await user.click(await screen.findByRole('button', { name: /Fix login/ }))
     const form = await screen.findByRole('form', { name: 'Edit request' })
@@ -230,7 +230,7 @@ describe('Page in demo mode with two tabs', () => {
 
     await tabA.updateRequest(REQUEST_A, { actor: 'Alice', changes: { priority: 'high' } })
     expect(await within(list()).findByText('High')).toBeInTheDocument()
-    await user.type(screen.getByLabelText('Title'), 'From tab B')
+    await user.type(screen.getByLabelText('Title (required)'), 'From tab B')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
     expect(await within(list()).findByText('From tab B')).toBeInTheDocument()
 

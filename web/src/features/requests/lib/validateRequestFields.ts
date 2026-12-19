@@ -14,3 +14,11 @@ export function validateRequestFields(values: { title: string }): { title?: stri
   if (length > TITLE_MAX_LENGTH) return { title: MESSAGES.titleTooLong(length) }
   return {}
 }
+
+const COUNT_FROM_LENGTH = 160
+
+// The character count text such as "161/200", shown once the trimmed title is longer than 160 characters.
+export function titleCount(title: string): string | undefined {
+  const length = title.trim().length
+  return length > COUNT_FROM_LENGTH ? `${length}/${TITLE_MAX_LENGTH}` : undefined
+}
