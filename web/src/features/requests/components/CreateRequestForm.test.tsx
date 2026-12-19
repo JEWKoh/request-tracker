@@ -337,6 +337,21 @@ describe('CreateRequestForm after a successful create', () => {
     expect(title).toHaveFocus()
   })
 
+  it('F-4a.27 shows no error on the create form when I click a request row after a create', async () => {
+    const { user, title, create } = setup()
+
+    await user.type(title, 'Fix login')
+    await create()
+    await waitFor(() => expect(title).toHaveFocus())
+
+    await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+    expect(title).not.toHaveFocus()
+    expect(title).not.toHaveAttribute('aria-invalid')
+    expect(title).toHaveAccessibleDescription('Up to 200 characters.')
+    expect(screen.queryByText('Enter a title.')).not.toBeInTheDocument()
+  })
+
   it('T-4a.23 has a polite live region without a role before the create, empty until the response, then holding "Request created."', async () => {
     const { user, client, title, message, create } = setup()
     const gate = deferred()
