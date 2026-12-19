@@ -259,7 +259,7 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 - **Selected row.** Marked with more than colour: a visible outline or marker, and `aria-current="true"`.
 - **Touch targets.** Buttons, selects and list rows are at least 44 px high.
 - **Focus.** The visible focus style stays on every control (task 1.16 and F-1.20 must still pass).
-- **Visual hierarchy.** A type scale, spacing scale and badge styles defined once as CSS custom properties. Priority and status badges always carry text. Primary, secondary and disabled buttons look different from each other. Input text is at least 16 px and line height is at least 1.4. Spacing moves in 4 px steps. `design.md` defines the type scale and badge values once, as CSS custom properties.
+- **Visual hierarchy.** A type scale, spacing scale and badge styles defined once as CSS custom properties. Priority and status badges always carry text. Primary, secondary and disabled buttons look different from each other. Input text is at least 16 px and line height is at least 1.4. Spacing moves in 4 px steps. Borders of inputs and buttons are at least 3:1 against the page background. `design.md` defines the type scale and badge values once, as CSS custom properties.
 - **Motion.** No animation is added. A later transition respects `prefers-reduced-motion`.
 - Dark mode is out of scope.
 
@@ -274,7 +274,7 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 **B11b: Layout and states** (branch `b11b-layout-states`)
 - [ ] 4a.5 `web`: one responsive layout at the 768 px breakpoint, with the header region unchanged, focus moved to the detail heading on narrow screens, and the selected-row marker with `aria-current`. The existing 800 px (50rem) breakpoint in `globals.css` becomes 768 px
 - [ ] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry. The empty-list message changes from 'No requests yet.' to 'No requests yet. Create the first one above.' The existing test that expects the old text is updated in the same commit, with no other assertion changed.
-- [ ] 4a.7 `web`: CSS custom properties for the type scale, spacing and badges, 44 px touch targets and button states. Test what jsdom can check, such as the placeholder colour being set, the focus style being present and badges containing text. *(The layout itself is a user check.)*
+- [ ] 4a.7 `web`: CSS custom properties for the type scale, spacing and badges, 44 px touch targets, button states, and borders of inputs and buttons at least 3:1 against the page background. Test what jsdom can check, such as the placeholder colour being set, the focus style being present and badges containing text. *(The layout itself is a user check.)*
 - [ ] 4a.8 `docs(repo)`: one line added to the README features list, and nothing else *(no test)*
 
 **Part 4a is done when** all tests pass, coverage in `web` is still at or above 70%, and the user has checked the live link:
