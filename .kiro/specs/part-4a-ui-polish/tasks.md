@@ -121,6 +121,7 @@ Part 4a is done when all tests pass, coverage in `web` is at or above 70%, and t
 - [ ] All unit and component tests pass, with none skipped (R14.1)
 - [ ] `web` coverage is at or above 70%. If it is below, list the important untested behavior and ask before writing more tests (R14.2)
 - [ ] F-4a.9 User check: at 320, 768 and 1280 px wide there is no horizontal scrolling and the layout matches the rules above.
+  - Evidence: Part 4 task 4.12 saves one screenshot per width as the `layout-screenshots` artifact of the `e2e` run. Only the user ticks this item.
 - [ ] F-4a.10 User check: submitting an empty title shows the message and moves focus to the title.
 
 The accessibility checks in task 4.12 then run on this UI. `PROGRESS.md` then moves to B12.

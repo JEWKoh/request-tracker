@@ -65,6 +65,7 @@ tests/
     automation.spec.ts        # 4.10
     workflow-down.spec.ts     # 4.11
     accessibility.spec.ts     # 4.12
+    layout.spec.ts            # 4.12
 services/history/src/config/parseArgs.ts
 services/workflow/src/workflow/config/args.py
 web/src/features/health/      # status bar feature (section 2.8)
@@ -72,7 +73,7 @@ web/src/features/health/      # status bar feature (section 2.8)
 
 The `tests` package has no `test` script, so the existing CI step `npm test --workspaces --if-present` does not run integration tests in the `test` job. The CI step `npm run typecheck --workspaces --if-present` does type check it.
 
-`.gitignore` adds `tests/playwright-report/`, `tests/test-results/` and `tests/e2e-report.json`. `web/out` is already ignored.
+`.gitignore` adds `tests/playwright-report/`, `tests/test-results/` and `tests/e2e-report.json`. Task 4.12 also adds `tests/layout-screenshots/`. `web/out` is already ignored.
 
 ### 2.3 `npm run dev` (task 4.1)
 
@@ -316,7 +317,20 @@ Waiting for `realtime: up` in 4.9 uses the status bar as the signal that the Web
 
 On failure, the test prints each violation's rule id, impact and target selectors. If the checks find violations in the existing UI, the agent lists them in the B13 pull request and fixes only those, each with the smallest change to `web`. Nothing else in the UI changes.
 
-To keep every push to the batch branch green, the first run of the axe checks happens on the throwaway draft pull request in section 2.19, before any deliberate break is pushed. The batch branch then gets the `test(e2e)` commit and any `feat(web)` fixes in one push.
+To keep every push to the batch branch green, the first run of the axe checks and the layout check below happens on the throwaway draft pull request in section 2.19, before any deliberate break is pushed. The batch branch then gets the `test(e2e)` commit, the CI step and any `feat(web)` fixes in one push.
+
+#### Layout check and screenshots (task 4.12, R13.5-R13.8)
+
+`layout.spec.ts` has one test per width, 320, 768 and 1280 px. Each test sets the viewport with `page.setViewportSize({ width, height: 800 })`, creates one request with a unique title, and visits the four screens in the table above in the same way as `accessibility.spec.ts`, through the helpers in `e2e/page.ts`. On each screen it reads `document.documentElement.scrollWidth` and `clientWidth` with `page.evaluate`, and checks `scrollWidth <= clientWidth` with `expect.soft`, so one run reports every screen that overflows. The assertion message names the width and the screen.
+
+On the "Selected request" screen the test saves a full-page screenshot to `layout-screenshots/layout-<width>.png`, relative to the `tests` directory where `npm run test:e2e -w tests` runs. It saves it before measuring, so a failing width still has its screenshot. Each width saves one screenshot. The path is not under `test-results`, which Playwright clears at the start of a run and which the job uploads only on failure.
+
+- The check measures horizontal overflow only. It does not judge whether the layout matches the Part 4a rules. A person does that by looking at the screenshots.
+- The screenshots show the static build on `127.0.0.1:3000` with test data, not the live link. They are evidence for the Part 4a user check F-4a.9. They do not replace it, and the agent never ticks F-4a.9. The user ticks it after looking at the screenshots (R13.8, R21.4).
+- The job uploads the folder as the `layout-screenshots` artifact with `retention-days: 3` (section 2.15). Three days is enough to look at the images after the run, and short because they are only evidence for one check. If the artifact has expired, the user re-runs the `e2e` job and the run uploads it again.
+- If the check finds overflow, the agent lists each screen and width in the B13 pull request and fixes only those, each with the smallest change to the `web` CSS, as for axe violations.
+- No new package is needed. It uses `@playwright/test` and the `actions/upload-artifact` action that section 2.15 already adds.
+- The check adds 3 writes to the run (one request per width), which keeps the total under the rate limit in section 2.12.
 
 ### 2.15 CI and run time (task 4.7, H5)
 
@@ -368,6 +382,13 @@ jobs:
             tests/playwright-report
             tests/test-results
           retention-days: 7
+      - uses: actions/upload-artifact@<current major tag>
+        if: ${{ !cancelled() }}      # also on success: the screenshots are evidence (R13.7)
+        with:
+          name: layout-screenshots
+          path: tests/layout-screenshots
+          if-no-files-found: warn
+          retention-days: 3
 ```
 
 How each choice keeps the run short:
@@ -388,7 +409,8 @@ The expected `e2e` job time is about 4 minutes: about 1 minute for install, 1 fo
 
 - The build step is the `next build` check on pull requests (H5). A build failure fails the job at that step (R19.2).
 - A Playwright run with skipped tests still exits with code 0, so the extra step fails the job if any test is skipped (R8.5).
-- Tokens exist only inside the test process and the service processes. Uploaded traces hold browser traffic only, and the browser never has a token (R8.6).
+- Tokens exist only inside the test process and the service processes. Uploaded traces hold browser traffic only, and the browser never has a token (R8.6). The `layout-screenshots` artifact holds three images of the page with test data, so it holds no token either.
+- The `layout-screenshots` upload runs after a pass or a failure but not after a cancel, and keeps the files 3 days. The `playwright-report` upload still runs only on failure, with 7 days (R13.7).
 - Actions are pinned by version tag, like the rest of the file. The new `actions/cache` and `actions/upload-artifact` majors are checked when added.
 
 ### 2.16 README (task 4.13)
@@ -451,7 +473,7 @@ Versions on npm at the time of writing: `@playwright/test` 1.66.1 (Apache-2.0), 
 |---|---|
 | 4.1 `npm run dev` | With each `.env` in place, `npm run dev` prints output under the four names. `GET /health` on 3001, 3002 and 8000 returns 200, and `http://localhost:3000` loads with the status bar showing all three up. Stopping with Ctrl-C stops all four. With `services/workflow/.venv` renamed, `workflow` prints the one setup line and exits 1, and the other three keep running |
 | `tests` workspace setup | `npm ci` installs it. `npm run typecheck -w tests` passes. `npm test --workspaces --if-present` does not run it |
-| CI `e2e` job | The B13 pull request shows the `e2e` job passing, with its duration, and the "Build web" step running `next build` |
+| CI `e2e` job | The B13 pull request shows the `e2e` job passing, with its duration, and the "Build web" step running `next build`. After task 4.12, the run also lists the `layout-screenshots` artifact with three images and an expiry 3 days after the run |
 | 4.13 README | Each statement is checked against behavior that exists. A fresh clone set up from the README alone reaches a running `npm run dev` |
 
 ### 2.21 Batches and hardening labels
@@ -473,7 +495,7 @@ Versions on npm at the time of writing: `@playwright/test` 1.66.1 (Apache-2.0), 
 
 ## 3. Functional test specs
 
-Rows with a task are covered by end-to-end, integration or component tests, or by the verification in section 2.20 when the task is marked *(no test)*. F-2.13 and F-3.13 stay user checks in the Part 2 and Part 3 `tasks.md`. Their end-to-end tests here are evidence for the user, who ticks them (R21.4).
+Rows with a task are covered by end-to-end, integration or component tests, or by the verification in section 2.20 when the task is marked *(no test)*. F-2.13 and F-3.13 stay user checks in the Part 2 and Part 3 `tasks.md`. Their end-to-end tests here are evidence for the user, who ticks them (R21.4). The layout check of task 4.12 (F-4.16, T-4.50 to T-4.52) and its screenshots are the same kind of evidence for the Part 4a user check F-4a.9.
 
 | ID | Scenario | Given | When | Then | Task |
 |---|---|---|---|---|---|
@@ -490,6 +512,7 @@ Rows with a task are covered by end-to-end, integration or component tests, or b
 | F-4.10 | Saving with `workflow` stopped | `workflow` is stopped | I create, edit and undo, and create a high priority request | Each works, and the high priority request is unassigned | 4.11 |
 | F-4.11 | Catch up and run status returns (F-3.15) | F-4.10 has happened | `workflow` starts again | The high priority request shows `on-call`, its run status appears within about 30 seconds, and "Run status unavailable" goes away, with no reload | 4.11 |
 | F-4.12 | Accessibility checks | All services running | Axe checks each screen in section 2.14 | No violations are reported | 4.12 |
+| F-4.16 | Layout check and screenshots (evidence for F-4a.9) | All services running | The layout check runs at 320, 768 and 1280 px on each screen in section 2.14 | `scrollWidth` is no larger than `clientWidth` on each screen. One screenshot per width is saved and uploaded as the `layout-screenshots` artifact. The user decides F-4a.9 after looking at them | 4.12 |
 | F-4.13 | Port already taken | Another process holds a service's port | I start that service | It prints why it cannot start and exits, and never says it is listening | H1 |
 | F-4.14 | README | A fresh clone | I follow the README | The system runs, and every statement in the README matches what I see | 4.13 |
 
@@ -572,5 +595,8 @@ The existing tests for a truncated last line, a missing final newline and a corr
 | T-4.45 | E2E | Accessibility | Create form with an empty-title error | No violations | 4.12 |
 | T-4.46 | E2E | Accessibility | Selected request with edit form, Undo and history | No violations | 4.12 |
 | T-4.47 | E2E | Accessibility | Edit form with an empty-title error | No violations | 4.12 |
+| T-4.50 | E2E | Layout | Viewport 320 px wide, on each screen in section 2.14 | `document.documentElement.scrollWidth` is no larger than `clientWidth` on each. `layout-screenshots/layout-320.png` is saved | 4.12 |
+| T-4.51 | E2E | Layout | Viewport 768 px wide, on each screen in section 2.14 | The same check. `layout-screenshots/layout-768.png` is saved | 4.12 |
+| T-4.52 | E2E | Layout | Viewport 1280 px wide, on each screen in section 2.14 | The same check. `layout-screenshots/layout-1280.png` is saved | 4.12 |
 
 F-4.6 to F-4.11 are the end-to-end tests for tasks 4.8-4.11, named by their F IDs.
