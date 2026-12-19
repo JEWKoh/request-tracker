@@ -401,6 +401,7 @@ A service requires a variable only from the part that introduces its use. For ex
 - Each package has its own `.env.example`. The README explains how to copy each one to `.env`.
 - `WEB_ORIGIN` is required. `history` refuses to start without it.
 - The `history` data file path and rate limit are passed to the app factory, not read from environment variables. The default data file is `services/history/data/events.jsonl`, which is gitignored.
+- `history` and `workflow` accept one optional command-line argument, `--data-dir <dir>`, never an environment variable, which puts their data files in that directory, and without it the default paths are unchanged.
 
 ## 6. State management
 
