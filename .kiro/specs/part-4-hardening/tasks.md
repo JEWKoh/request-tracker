@@ -53,7 +53,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: F-4.13, T-4.15, T-4.16, T-4.17, T-4.53, T-4.54, T-4.55
   - Req: R15.1-R15.3
 
-- [ ] 4.3 A high priority request ends up assigned to `on-call`
+- [x] 4.3 A high priority request ends up assigned to `on-call`
   - `tests/integration/automation.test.ts`, first part, as in design 2.6. Behavior from Part 3, so expected to pass at once.
   - Commits: `test(integration)`
   - Tests: T-4.7, T-4.8
