@@ -6,7 +6,7 @@ Part 4 proves that the four processes work together. It covers batches B12-B13 a
 
 Part 4 also takes in the items from the "Part 4 hardening" list in `PROGRESS.md` that an existing `SPEC.md` rule already requires. The section "Part 4 hardening items from PROGRESS.md" at the end lists every item, whether it is included, and why.
 
-The Playwright tests run in GitHub Actions, because the sandbox cannot install a browser. They also cover the open user checks that need the real services: F-2.13 (Part 2) and F-3.13 (Part 3).
+The Playwright tests run in GitHub Actions, because the sandbox cannot install a browser. They also cover the open user checks that need the real services: F-2.13 in Part 2, and F-3.13, the only Part 3 user check that needs them. Task 4.11 also runs the Part 3 scenarios F-3.8 and F-3.15 in a browser.
 
 Branch and merge (Part 5), user login, deploying the services, TLS and mTLS, and Docker are not covered here.
 
@@ -102,32 +102,34 @@ Source: task 4.4; sections 3 (Microservice rules), 5 (history, Outbox), 17 (step
 
 **User story:** As the owner of each service, I want every internal endpoint proven to reject callers without the right token, so that zero trust holds across the running system.
 
-Source: task 4.5; sections 4 (Who may call what, rules 1 and 2), 5 (error table, history Part 1 scope); task 3.5.
+Source: task 4.5; sections 4 (Who may call what, rules 1 and 2), 5 (error table, history Part 1 scope); task 3.5; user decision (calls with no token).
 
 #### Acceptance criteria
 
 1. THE integration tests SHALL cover each internal endpoint with no token, a wrong token, and each of the two other services' tokens.
-2. FOR `realtime` `POST /publish` and `workflow` `POST /events`, each of these calls SHALL get 401 `unauthorized`.
+2. Every internal endpoint that requires a token, `realtime` `POST /publish` and `workflow` `POST /events`, SHALL reject a call with no token, a wrong token or another service's token with 401 `unauthorized`.
 3. FOR `history` `PATCH /requests/:id`, a wrong token and each other service's token SHALL get 401 `unauthorized`.
-4. FOR `history` `PATCH /requests/:id` with no token, THE call SHALL be handled as a browser edit, as task 3.5 requires. A workflow-shaped body, `{ changes: { assignee: "on-call" } }`, SHALL get 400 `invalid_request`. See open point 4.
+4. FOR `history` `PATCH /requests/:id` with no token and no `actor`, THE call SHALL get 400 `invalid_request`, because a browser edit must say who is acting.
 5. A rejected call SHALL change nothing: `history` appends no event, `realtime` sends nothing to WebSocket clients, and `workflow` creates no run.
 
 ### Requirement 7: Service status bar
 
 **User story:** As a user, I want to see which services are up, so that I understand why live updates or run status are missing.
 
-Source: task 4.6; sections 3, 4 (Rules between components in web), 5 (`GET /health`), 6, 11, 17 (step 1).
+Source: task 4.6; sections 3, 4 (Rules between components in web), 5 (`GET /health`), 6, 7, 11, 17 (step 1); user decision (`realtime` status).
 
 #### Acceptance criteria
 
 1. THE `web` app SHALL show a status bar with `history`, `realtime` and `workflow`, each shown as up or down.
-2. A service SHALL be shown as up only WHEN its `GET /health` returns 200 with a body that passes zod validation as `{ status: "ok" }`. Any other result, including a network error, SHALL show it as down.
+2. `history` and `workflow` SHALL each be shown as up only WHEN its `GET /health` returns 200 with a body that passes zod validation as `{ status: "ok" }`. Any other result, including a network error, SHALL show it as down.
 3. THE status SHALL be shown as text, and SHALL not rely on colour alone.
 4. THE health status SHALL be server state owned by TanStack Query, and SHALL not be copied into Zustand or `useState`.
 5. UI components SHALL get the health status only through hooks or a client interface, and SHALL never call `fetch` themselves.
 6. THE `web` app SHALL take each service address from its `NEXT_PUBLIC_` config, and never from a request or a URL parameter.
 7. IF any service is down, THEN THE rest of the app SHALL keep working as before. The status bar SHALL never block reading or writing through `history`.
 8. THE component tests for the status bar SHALL query by role or label where possible.
+9. `realtime` SHALL be shown as up WHILE the `web` WebSocket connection to `realtime` is open, and as down otherwise.
+10. THE status bar SHALL make no request to `realtime` of its own, and `realtime` SHALL get no CORS headers.
 
 ### Requirement 8: End-to-end test setup and CI
 
@@ -189,7 +191,7 @@ Source: task 4.10; section 2 (Part 3 is done when); Part 3 user check F-3.13; us
 
 **User story:** As a user, I want the tracker to keep working when `workflow` is down, and to catch up when it returns, so that one failed service does not stop my work.
 
-Source: task 4.11; sections 3 (Microservice rules), 5 (Outbox), 17 (steps 8 and 9).
+Source: task 4.11; sections 3 (Microservice rules), 5 (Outbox), 17 (steps 8 and 9); Part 3 F-3.8 and F-3.15; user decision (F-3.8 and F-3.15 in task 4.11).
 
 #### Acceptance criteria
 
@@ -197,6 +199,9 @@ Source: task 4.11; sections 3 (Microservice rules), 5 (Outbox), 17 (steps 8 and 
 2. WHILE `workflow` is stopped, creating, editing and undoing a request in `web` SHALL each work as when it is running.
 3. WHILE `workflow` is stopped, a `high` priority request created in `web` SHALL be saved and shown unassigned.
 4. WHEN `workflow` is started again, THAT request SHALL show `on-call` as its assignee without a reload.
+5. WHEN `web` is opened WHILE `workflow` is stopped, THE page SHALL show "Run status unavailable" once, and the request list SHALL work. This is F-3.8.
+6. WHEN `workflow` is started again after criterion 5, THE run status SHALL appear within about 30 seconds without a reload, and "Run status unavailable" SHALL go away. This is F-3.15.
+7. F-3.13 SHALL be the only Part 3 user check covered by the end-to-end tests. F-3.8 and F-3.15 SHALL be covered only by criteria 5 and 6, and no other Part 3 scenario SHALL be added.
 
 ### Requirement 13: Automated accessibility checks
 
@@ -206,8 +211,8 @@ Source: task 4.12; sections 11, 15 (`@axe-core/playwright`).
 
 #### Acceptance criteria
 
-1. THE end-to-end tests SHALL run `@axe-core/playwright` on each main screen of `web`. `design.md` lists the screens. See open point 6.
-2. THE test SHALL fail IF axe reports a violation. See open point 6.
+1. THE end-to-end tests SHALL run `@axe-core/playwright` on each main screen of `web`. `design.md` lists the screens.
+2. THE test SHALL fail IF axe reports a violation.
 3. THE checks SHALL run against the WCAG 2.2 AA target in `SPEC.md` section 11.
 4. Passing these checks SHALL not be described as WCAG compliance in the README or anywhere else.
 
@@ -328,43 +333,19 @@ An item is included when an existing `SPEC.md` rule already requires the behavio
 
 | Item | Included | Reason |
 |---|---|---|
-| A rejected save restarts the edit form, losing the draft and focus | No | `SPEC.md` requires the request to roll back and an error to show (section 6), but says nothing about keeping the draft or focus. See open point 9. |
-| 401 for an `Authorization` header on `POST /requests` and `POST /requests/:id/undo` | No | `SPEC.md` disagrees with itself: the error table says 401 for "an `Authorization` header where none is accepted", but the check order puts the 401 on `PATCH` only. This needs a `SPEC.md` change first. See open point 1. |
+| A rejected save restarts the edit form, losing the draft and focus | No | `SPEC.md` requires the request to roll back and an error to show (section 6), but says nothing about keeping the draft or focus. |
+| 401 for an `Authorization` header on `POST /requests` and `POST /requests/:id/undo` | No | `SPEC.md` disagrees with itself: the error table says 401 for "an `Authorization` header where none is accepted", but the check order puts the 401 on `PATCH` only. This needs a `SPEC.md` change first. |
 | `server.ts` logs "listening" when the port is taken | Yes, Requirement 15 | Tasks 4.1 and 4.7 start all services. A service that reports success without listening makes both unreliable. |
 | A failed append leaves a partial line, and load checks for `seq`, fields, `undoes` and lengths | Yes, Requirement 16 | Section 5 defines these rules for every event and requires that state survive a restart. |
 | `next build` in CI on pull requests | Yes, Requirement 19 | Section 1 requires `main` to be always demoable, and the demo is a static build. |
 | Refetch events on a 409 `nothing_to_undo` | No | No `SPEC.md` rule requires it. Section 4 treats the disabled Undo button as a convenience, and the 409 is already shown as an error. |
 | `HttpEventPublisher` sets `redirect: 'error'` | Yes, Requirement 17 | Section 4 rule 2 sends each token only to its own receiver. Part 3 applied the same rule to the other two links. |
-| `HttpEventPublisher` and `HttpWorkflowDelivery` call `response.body?.cancel()` | No | No `SPEC.md` rule covers it, and it has no behavior a user or caller can see. See open point 10. |
-| Require `undoes` on `request.undone` in all three schemas | No | The contract types `undoes` as optional (`undoes?: string`). Making it required changes the contract, which section 5 forbids without approval. See open point 2. |
+| `HttpEventPublisher` and `HttpWorkflowDelivery` call `response.body?.cancel()` | No | No `SPEC.md` rule covers it, and it has no behavior a user or caller can see. |
+| Require `undoes` on `request.undone` in all three schemas | No | The contract types `undoes` as optional (`undoes?: string`). Making it required changes the contract, which section 5 forbids without approval. |
 | Ping and pong heartbeat in `realtime` | No | `SPEC.md` does not define it. It is new behavior. |
-| Park a request that `workflow` rejects with a 4xx, and log every failure | No | Section 5 says the outbox retries until `workflow` answers 202. Parking contradicts that and needs a `SPEC.md` change. See open point 3. |
+| Park a request that `workflow` rejects with a 4xx, and log every failure | No | Section 5 says the outbox retries until `workflow` answers 202. Parking contradicts that and needs a `SPEC.md` change. |
 | `history` and `realtime` check that `WEB_ORIGIN` is an origin | No | Section 5 only requires `WEB_ORIGIN` to be set. Both services compare the `Origin` header to it exactly, so a malformed value already fails closed. |
 | Test that `HttpRunsClient` calls `fetch` with no options | No | A review nit. It adds a test for behavior that already works, and section 8 says not to add tests only to raise the numbers. |
 | The `/health` exemption matches only `/health` | Yes, Requirement 18 | Section 4 says `GET /health` is open to anyone. Today the workflow token gets 403 on `/HEALTH` and `/health/`, which reach the same handler. |
 | Token length counts UTF-16 units in `history` and code points in `workflow` | No | The 32-character rule comes from Part 3, not `SPEC.md`, and the two counts differ only for characters outside the Basic Multilingual Plane. Changing it is a Part 3 decision. |
 | Starlette `TestClient` warns that `httpx` is deprecated in favour of `httpx2` | No | `PROGRESS.md` says to revisit it only if `httpx2` is added to `SPEC.md`. Section 15 lists `httpx`. |
-
-## Open points
-
-`SPEC.md` leaves these points open. Each needs a decision before `design.md` is written, unless it says otherwise.
-
-1. **401 on other `history` writes.** The error table and the check order disagree about an `Authorization` header on `POST /requests` and `POST /requests/:id/undo`. Part 3 (R7.10) deferred this to Part 4. Should `SPEC.md` be changed, and if so, which way?
-2. **`undoes` on `request.undone`.** Should the contract make `undoes` required on `request.undone`? That is a contract change in section 5.
-3. **Outbox and permanent 4xx.** Section 5 says the outbox retries until it gets 202, so one request that `workflow` always rejects blocks every later one. Should `SPEC.md` add a limit?
-4. **No token on `history` `PATCH` (task 4.5).** Task 4.5 says every internal endpoint "rejects" no token, but task 3.5 says a `PATCH` with no `Authorization` header is a browser edit. Requirement 6 criterion 4 reads "rejects" as a 400 for a workflow-shaped body. Is that right?
-5. **The second Part 3 user check.** You asked to cover two Part 3 user checks that need the real services. Part 3 has two user checks, but only F-3.13 needs the real services. F-3.14 uses the live demo, and you have already ticked it. If you meant the task 3.9 checks F-3.8 ("Run status unavailable" while `workflow` is stopped) and F-3.15 (run status comes back), they would fit task 4.11. Should they be added there?
-6. **Accessibility checks.** `web` is a single page. Which states count as "main screens" (for example the list, the create form with errors, a selected request with its history panel)? Should the test fail on every axe violation, or only on serious and critical ones?
-7. **Status bar details.** `SPEC.md` does not say:
-   1. How often `web` checks each service.
-   2. How `web` checks `realtime`. `realtime` sends no CORS headers (section 7 lists CORS as "n/a" for it), so a browser cannot read its `/health` response. `NEXT_PUBLIC_REALTIME_URL` is also a `ws://` address. The options are adding CORS to `realtime` `GET /health`, or showing `realtime` as up while the WebSocket is connected.
-   3. What the status bar shows in demo mode, where no service runs.
-8. **End-to-end details.** `SPEC.md` does not say:
-   1. Which browsers run. Chromium only would keep the CI job short.
-   2. Whether `web` runs as `next dev` or as the static build in the end-to-end tests.
-   3. Whether the integration tests also run in GitHub Actions, or only locally before each pull request.
-   4. How `npm run dev` behaves when one process exits: stop the others, or keep them running.
-   5. Whether `npm run dev` expects `services/workflow/.venv` to exist, as the README describes, or creates it.
-9. **Edit form after a rejected save.** Should the draft and focus be kept? This needs a rule in section 6 or 11 before it can be built.
-10. **Response bodies in the `history` HTTP clients.** Should `HttpEventPublisher` and `HttpWorkflowDelivery` cancel unused response bodies? This would be a code standard rather than a behavior, and needs your approval.
-11. **Event log truncation failure.** If the truncation in Requirement 16 criterion 1 also fails, should `history` stop accepting writes, or exit? The delivered-events file in Part 3 can have the same partial-line problem. Should Requirement 16 cover it too?
