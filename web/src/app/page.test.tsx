@@ -150,6 +150,61 @@ describe('Page', () => {
     expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
+  function clientWithAssignee(assignee: string) {
+    const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login'), updated(2, REQUEST_A, { assignee })] })
+    return new HttpClient('http://history.test', fakeHistoryFetch(engine))
+  }
+
+  it('F-4a.12 shows Bob in the list and the history after I choose Bob in Assignee and save', async () => {
+    const { user, form, list } = await renderWithSelectedRequest(clientWithOneRequest())
+
+    await user.selectOptions(within(form).getByRole('combobox', { name: 'Assignee' }), 'Bob')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(await within(list).findByText('Bob')).toBeInTheDocument()
+    const panel = screen.getByRole('region', { name: 'History' })
+    expect(await within(panel).findByText(/assignee: Bob/)).toBeInTheDocument()
+  })
+
+  it('F-4a.13 lists the Assignee options as Unassigned, Alice, Bob, Carol, Dan, Erin and on-call, in that order', async () => {
+    const { form } = await renderWithSelectedRequest(clientWithOneRequest())
+
+    const options = within(within(form).getByRole('combobox', { name: 'Assignee' })).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual(['Unassigned', 'Alice', 'Bob', 'Carol', 'Dan', 'Erin', 'on-call'])
+  })
+
+  it('F-4a.14 shows an assignee outside the list as the last, selected option, and keeps it when only the priority is saved', async () => {
+    const client = clientWithAssignee('Zed')
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    const { user, form, list } = await renderWithSelectedRequest(client)
+    const assignee = within(form).getByRole('combobox', { name: 'Assignee' })
+
+    const options = within(assignee).getAllByRole('option')
+    expect(options[options.length - 1]).toHaveTextContent('Zed')
+    expect(assignee).toHaveValue('Zed')
+
+    await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(await within(list).findByText('High')).toBeInTheDocument()
+    expect(updateSpy.mock.calls[0][1].changes).toStrictEqual({ priority: 'high' })
+    expect(within(list).getByText('Zed')).toBeInTheDocument()
+  })
+
+  it('F-4a.15 shows "Enter a title.", focuses the title and sends nothing when I clear the title and save', async () => {
+    const client = clientWithOneRequest()
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    const { user, form } = await renderWithSelectedRequest(client)
+    const title = within(form).getByLabelText('Title (required)')
+
+    await user.clear(title)
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(title).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
+    expect(title).toHaveFocus()
+    expect(updateSpy).not.toHaveBeenCalled()
+  })
+
   async function selectRequest(client: HttpClient, name: RegExp) {
     const user = userEvent.setup()
     renderWithProviders(<Page />, client)
