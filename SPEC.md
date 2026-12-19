@@ -235,7 +235,7 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 - One pure function, `validateRequestFields(values)`, returns the error messages by field. Both forms use it. If a validator already exists in the create form, reuse it.
 - It trims the title first, then checks. A title of only spaces counts as empty. The server decides in the end.
 - Characters are counted as the JavaScript `length` of the trimmed text. N in the too-long message is that trimmed length.
-- **When an error shows:** after the field has lost focus once, or after a submit attempt. Once shown, it updates as the user types and clears as soon as the title is valid. Nothing shows while the user is still typing in an untouched field.
+- **When an error shows:** after the field has lost focus once and the user has typed in it, or after a submit attempt. Once shown, it updates as the user types and clears as soon as the title is valid. Nothing shows while the user is still typing in an untouched field.
 - **On a submit with an error:** no request is sent, the error shows, and focus moves to the title.
 - The error is text beside the field, linked with `aria-describedby`, and the input gets `aria-invalid="true"`. It never relies on colour or an icon alone.
 
