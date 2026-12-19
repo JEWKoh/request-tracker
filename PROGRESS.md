@@ -1,8 +1,8 @@
 # Progress
 
-- Status: Parts 1 and 2, B9 (#23) and B10 (#24) are merged to `main`. The two Part 2 user checks are still open. Open problems: none
-- Current: B11 on branch `b11-run-status-ui`. Tasks 3.8 to 3.10 are done: `workflow` serves `GET /runs`, `web` shows "Automation: <status>" on each request, and demo mode mocks `workflow` in the browser. The pull request is open for the senior review.
-- Next: the Part 3 completion list in `tasks.md` (coverage, `npm audit`, `pip-audit`, the reviews and the two user checks). No batch is open.
+- Status: Parts 1, 2 and 3 are merged to `main`, including B11 (#25) and the Part 3 completion ticks (#26). F-2.14 is ticked. Open user checks: F-2.13 (Part 2) and F-3.13 (Part 3). Open problems: none
+- Current: Part 4 spec on branch `part-4-spec`. `requirements.md`, `design.md` and `tasks.md` are approved, and their pull request is open. SPEC.md pull request #27 (`--data-dir`) is merged.
+- Next: B12 (`b12-integration`), after the Part 4 spec pull request (#28) is merged and the user asks. No batch is open.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
