@@ -219,6 +219,7 @@ export interface LiveConnection {
 ### 2.9 Event log integrity (H2)
 
 **Failed append (R16.1, R16.2).** `JsonlEventStore` keeps `size`, the byte length of the file after `open`, and adds each appended line's byte length after a successful write. `open(path, logger, files = nodeFiles)` takes `files: { appendFile, truncate }`, so tests can make a write fail part way.
+`createApp` takes the same optional `files` in its options and passes it to `open`. It is a test seam for the API tests T-4.32 and T-4.49, which make a write fail through HTTP. Without it the real file operations are used, so the default does not change.
 
 ```
 append(event):

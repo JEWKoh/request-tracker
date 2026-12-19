@@ -81,6 +81,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Req: R7.1-R7.10
 
 - [x] H2 Event log integrity
+  - `createApp` takes an optional `files` and passes it to `JsonlEventStore.open` (test seam for T-4.32 and T-4.49, default unchanged, design 2.9). T-1.52 now expects two log entries, the restore failure and the real error, because its folder setup also makes the rollback fail.
   - `JsonlEventStore`: injected `files`, the tracked `size`, the rollback on a failed append, and the refused-writes state with `eventLogUnavailable()` as a known `ApiError`, as in design 2.9. The rollback failure is logged once. Reads keep working.
   - `eventSchema`: the union on `type` with the title and assignee rules. `open` checks the `seq` order. The last-line rules and the existing tests do not change.
   - Commits: `test(history)`, `feat(history)`
