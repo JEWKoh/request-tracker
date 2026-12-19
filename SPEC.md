@@ -246,7 +246,7 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 - After a successful create: the form is cleared, errors are reset, focus returns to the title, and the polite status message "Request created." is shown.
 
 #### Layout and states
-- **Header.** A header region at the top of the page holds the page title and the "Viewing as" select. Do not add an empty element for the status bar. Task 4.6 adds the bar to this region later.
+- **Header.** Keep the existing header region at the top of the page with everything already in it (the page title, the Viewing as select, the demo banner and the live-update announcements). Do not add an empty element for the status bar. Task 4.6 adds the bar to this region later.
 - **Width.** Below 768 px, one column: form, list, then detail. At 768 px and wider, two columns: form and list on the left, and the selected request's edit form, history and Undo on the right. No horizontal scrolling at 320 px wide, and text can be enlarged to 200% without loss. Do not disable pinch zoom. Confirm the page has a viewport meta tag.
 - Selecting a request on a narrow screen moves focus to the detail heading and scrolls it into view.
 - **Hint.** With nothing selected, the detail area says: `Select a request to edit it and see its history.`
@@ -269,8 +269,8 @@ Assignee options are one constant in the `requests` feature, in this order: Unas
 - [ ] 4a.4 `web`: after a successful create, the form clears, focus returns to the title and "Request created." is announced politely
 
 **B11b: Layout and states** (branch `b11b-layout-states`)
-- [ ] 4a.5 `web`: the header region and one responsive layout with the two breakpoints above, focus moved to the detail heading on narrow screens, and the selected-row marker with `aria-current`
-- [ ] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry
+- [ ] 4a.5 `web`: one responsive layout, with the header region unchanged, with the two breakpoints above, focus moved to the detail heading on narrow screens, and the selected-row marker with `aria-current`. The existing 800 px (50rem) breakpoint in `globals.css` becomes 768 px
+- [ ] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry. The empty-list message changes from 'No requests yet.' to 'No requests yet. Create the first one above.' The existing test that expects the old text is updated in the same commit, with no other assertion changed.
 - [ ] 4a.7 `web`: CSS custom properties for the type scale, spacing and badges, 44 px touch targets and button states. Test what jsdom can check, such as the placeholder colour being set, the focus style being present and badges containing text. *(The layout itself is a user check.)*
 - [ ] 4a.8 `docs(repo)`: one line added to the README features list, and nothing else *(no test)*
 
