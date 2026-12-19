@@ -58,7 +58,7 @@ describe('Page', () => {
     renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     const item = await screen.findByRole('listitem')
@@ -74,10 +74,10 @@ describe('Page', () => {
     renderWithProviders(<Page />, client)
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), '   ')
+    await user.type(screen.getByLabelText('Title (required)'), '   ')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
-    expect(screen.getByLabelText('Title')).toHaveAccessibleDescription('Title is required.')
+    expect(screen.getByLabelText('Title (required)')).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
     expect(createSpy).not.toHaveBeenCalled()
     expect(screen.getByText('No requests yet.')).toBeInTheDocument()
   })
@@ -91,7 +91,7 @@ describe('Page', () => {
     renderWithProviders(<Page />, client)
     await screen.findByText('No requests yet.')
 
-    await user.type(screen.getByLabelText('Title'), 'Fix login')
+    await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('The request is invalid.')
@@ -150,6 +150,61 @@ describe('Page', () => {
     expect(within(form).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
+  function clientWithAssignee(assignee: string) {
+    const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login'), updated(2, REQUEST_A, { assignee })] })
+    return new HttpClient('http://history.test', fakeHistoryFetch(engine))
+  }
+
+  it('F-4a.12 shows Bob in the list and the history after I choose Bob in Assignee and save', async () => {
+    const { user, form, list } = await renderWithSelectedRequest(clientWithOneRequest())
+
+    await user.selectOptions(within(form).getByRole('combobox', { name: 'Assignee' }), 'Bob')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(await within(list).findByText('Bob')).toBeInTheDocument()
+    const panel = screen.getByRole('region', { name: 'History' })
+    expect(await within(panel).findByText(/assignee: Bob/)).toBeInTheDocument()
+  })
+
+  it('F-4a.13 lists the Assignee options as Unassigned, Alice, Bob, Carol, Dan, Erin and on-call, in that order', async () => {
+    const { form } = await renderWithSelectedRequest(clientWithOneRequest())
+
+    const options = within(within(form).getByRole('combobox', { name: 'Assignee' })).getAllByRole('option')
+    expect(options.map((option) => option.textContent)).toEqual(['Unassigned', 'Alice', 'Bob', 'Carol', 'Dan', 'Erin', 'on-call'])
+  })
+
+  it('F-4a.14 shows an assignee outside the list as the last, selected option, and keeps it when only the priority is saved', async () => {
+    const client = clientWithAssignee('Zed')
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    const { user, form, list } = await renderWithSelectedRequest(client)
+    const assignee = within(form).getByRole('combobox', { name: 'Assignee' })
+
+    const options = within(assignee).getAllByRole('option')
+    expect(options[options.length - 1]).toHaveTextContent('Zed')
+    expect(assignee).toHaveValue('Zed')
+
+    await user.selectOptions(within(form).getByLabelText('Priority'), 'High')
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(await within(list).findByText('High')).toBeInTheDocument()
+    expect(updateSpy.mock.calls[0][1].changes).toStrictEqual({ priority: 'high' })
+    expect(within(list).getByText('Zed')).toBeInTheDocument()
+  })
+
+  it('F-4a.15 shows "Enter a title.", focuses the title and sends nothing when I clear the title and save', async () => {
+    const client = clientWithOneRequest()
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    const { user, form } = await renderWithSelectedRequest(client)
+    const title = within(form).getByLabelText('Title (required)')
+
+    await user.clear(title)
+    await user.click(within(form).getByRole('button', { name: 'Save' }))
+
+    expect(title).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
+    expect(title).toHaveFocus()
+    expect(updateSpy).not.toHaveBeenCalled()
+  })
+
   async function selectRequest(client: HttpClient, name: RegExp) {
     const user = userEvent.setup()
     renderWithProviders(<Page />, client)
@@ -175,8 +230,8 @@ describe('Page', () => {
 
   it('F-1.26 shows the server title in the edit form, with Save disabled, after Undo reverses a saved title change', async () => {
     const { user, form, list } = await renderWithSelectedRequest(clientWithOneRequest())
-    await user.clear(within(form).getByLabelText('Title'))
-    await user.type(within(form).getByLabelText('Title'), 'Fix login now')
+    await user.clear(within(form).getByLabelText('Title (required)'))
+    await user.type(within(form).getByLabelText('Title (required)'), 'Fix login now')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
     expect(await within(list).findByText('Fix login now')).toBeInTheDocument()
     const undo = screen.getByRole('button', { name: 'Undo last change' })
@@ -186,15 +241,15 @@ describe('Page', () => {
 
     expect(await within(list).findByText('Fix login')).toBeInTheDocument()
     const editForm = screen.getByRole('form', { name: 'Edit request' })
-    await waitFor(() => expect(within(editForm).getByLabelText('Title')).toHaveValue('Fix login'))
+    await waitFor(() => expect(within(editForm).getByLabelText('Title (required)')).toHaveValue('Fix login'))
     expect(within(editForm).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
   it('F-1.27 shows the final list values in the edit form, with Save disabled, when the history reply after Undo arrives before the list reply', async () => {
     const client = clientWithOneRequest()
     const { user, form, list } = await renderWithSelectedRequest(client)
-    await user.clear(within(form).getByLabelText('Title'))
-    await user.type(within(form).getByLabelText('Title'), 'Fix login now')
+    await user.clear(within(form).getByLabelText('Title (required)'))
+    await user.type(within(form).getByLabelText('Title (required)'), 'Fix login now')
     await user.click(within(form).getByRole('button', { name: 'Save' }))
     expect(await within(list).findByText('Fix login now')).toBeInTheDocument()
     const undo = screen.getByRole('button', { name: 'Undo last change' })
@@ -215,7 +270,7 @@ describe('Page', () => {
 
     expect(await within(list).findByText('Fix login')).toBeInTheDocument()
     const editForm = screen.getByRole('form', { name: 'Edit request' })
-    await waitFor(() => expect(within(editForm).getByLabelText('Title')).toHaveValue('Fix login'))
+    await waitFor(() => expect(within(editForm).getByLabelText('Title (required)')).toHaveValue('Fix login'))
     expect(within(editForm).getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 
@@ -272,7 +327,7 @@ describe('Page', () => {
       expect(target).toHaveFocus()
     }
 
-    await tabTo(() => screen.getByLabelText('Title'))
+    await tabTo(() => screen.getByLabelText('Title (required)'))
     await user.keyboard('Fix login')
     await tabTo(() => screen.getByRole('button', { name: 'Create request' }))
     await user.keyboard('{Enter}')
@@ -283,7 +338,7 @@ describe('Page', () => {
     expect(row).toHaveAttribute('aria-pressed', 'true')
 
     const form = await screen.findByRole('form', { name: 'Edit request' })
-    await tabTo(() => within(form).getByLabelText('Title'))
+    await tabTo(() => within(form).getByLabelText('Title (required)'))
     await user.keyboard('{Control>}a{/Control}Fix login again')
     await tabTo(() => within(form).getByRole('button', { name: 'Save' }))
     await user.keyboard('{Enter}')
@@ -369,7 +424,7 @@ describe('Page', () => {
 
     async function createAndEdit(user: ReturnType<typeof userEvent.setup>) {
       await screen.findByText('No requests yet.')
-      await user.type(screen.getByLabelText('Title'), 'Fix login')
+      await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
       await user.click(await screen.findByRole('button', { name: /Fix login/ }))
       const form = await screen.findByRole('form', { name: 'Edit request' })
@@ -433,12 +488,12 @@ describe('Page', () => {
       await screen.findByText('No requests yet.')
       expect(screen.queryByText(NOT_SAVED)).not.toBeInTheDocument()
 
-      await user.type(screen.getByLabelText('Title'), 'Fix login')
+      await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
       expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
       expect(screen.getAllByText(NOT_SAVED)).toHaveLength(1)
 
-      await user.type(screen.getByLabelText('Title'), 'Add export')
+      await user.type(screen.getByLabelText('Title (required)'), 'Add export')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
 
       expect(await screen.findByRole('button', { name: /Add export/ })).toBeInTheDocument()

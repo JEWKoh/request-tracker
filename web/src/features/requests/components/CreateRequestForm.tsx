@@ -4,34 +4,39 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { Select } from '../../../shared/ui/Select'
-import { prioritySchema, titleSchema, type Request } from '../api/schemas'
+import { prioritySchema, TITLE_MAX_LENGTH, type Request } from '../api/schemas'
 import { errorMessage } from '../api/TrackerClient'
 import { useCreateRequest } from '../hooks/useCreateRequest'
+import { useTitleValidation } from '../hooks/useTitleValidation'
+import { titleCount } from '../lib/validateRequestFields'
 import { priorityOptions } from './options'
 
 export function CreateRequestForm() {
   const [title, setTitle] = useState('')
   const [priority, setPriority] = useState<Request['priority']>('normal')
-  const [titleError, setTitleError] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const validation = useTitleValidation(title)
   const titleInput = useRef<HTMLInputElement>(null)
   const create = useCreateRequest()
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    const parsed = titleSchema.safeParse(title)
-    if (!parsed.success) {
+    setMessage('')
+    validation.markSubmitted()
+    if (validation.validate()) {
       create.reset()
-      setTitleError(parsed.error.issues[0].message)
       titleInput.current?.focus()
       return
     }
-    setTitleError(null)
     create.mutate(
-      { title: parsed.data, priority },
+      { title: title.trim(), priority },
       {
         onSuccess: () => {
           setTitle('')
           setPriority('normal')
+          validation.reset()
+          titleInput.current?.focus()
+          setMessage('Request created.')
         },
       },
     )
@@ -42,10 +47,17 @@ export function CreateRequestForm() {
       <h2 id="create-heading">New request</h2>
       <Input
         ref={titleInput}
-        label="Title"
+        label="Title (required)"
+        placeholder="Replace the broken office monitor"
+        hint={`Up to ${TITLE_MAX_LENGTH} characters.`}
+        count={titleCount(title)}
         value={title}
-        error={titleError}
-        onChange={(event) => setTitle(event.target.value)}
+        error={validation.error}
+        onBlur={validation.onBlur}
+        onChange={(event) => {
+          setTitle(event.target.value)
+          setMessage('')
+        }}
       />
       <Select
         label="Priority"
@@ -56,6 +68,7 @@ export function CreateRequestForm() {
       <Button type="submit" disabled={create.isPending}>
         Create request
       </Button>
+      <p aria-live="polite">{message}</p>
       {create.isError && <p role="alert">{errorMessage(create.error)}</p>}
     </form>
   )

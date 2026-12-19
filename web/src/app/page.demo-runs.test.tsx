@@ -40,7 +40,7 @@ describe('Page in demo mode with the mock workflow', () => {
 
   // fireEvent and getBy queries, because user-event and findBy queries wait on timers that the fake clock holds back.
   async function createRequest(title: string, priority: 'low' | 'normal' | 'high') {
-    fireEvent.change(screen.getByLabelText('Title'), { target: { value: title } })
+    fireEvent.change(screen.getByLabelText('Title (required)'), { target: { value: title } })
     fireEvent.change(screen.getByLabelText('Priority'), { target: { value: priority } })
     fireEvent.click(screen.getByRole('button', { name: 'Create request' }))
     await settle()

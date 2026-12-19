@@ -6,7 +6,7 @@ import { createEngine } from '../api/engine/engine'
 import { HttpClient } from '../api/HttpClient'
 import { TrackerError } from '../api/TrackerClient'
 import { useRequests } from '../hooks/useRequests'
-import { created, REQUEST_A } from '../testing/events'
+import { created, REQUEST_A, updated } from '../testing/events'
 import { fakeHistoryFetch } from '../testing/fakeHistoryFetch'
 import { deferred, hangRefetches } from '../testing/gates'
 import { renderWithProviders } from '../testing/renderWithProviders'
@@ -42,10 +42,10 @@ describe('EditRequestForm', () => {
     await renderHarness(makeClient())
     expect(save()).toBeDisabled()
 
-    await user.type(screen.getByLabelText('Title'), '!')
+    await user.type(screen.getByLabelText('Title (required)'), '!')
     expect(save()).toBeEnabled()
 
-    await user.type(screen.getByLabelText('Title'), '{Backspace}')
+    await user.type(screen.getByLabelText('Title (required)'), '{Backspace}')
     expect(save()).toBeDisabled()
   })
 
@@ -120,5 +120,97 @@ describe('EditRequestForm', () => {
     const list = screen.getByRole('list')
     expect(within(list).getByText('Normal')).toBeInTheDocument()
     expect(within(list).queryByText('High')).not.toBeInTheDocument()
+  })
+})
+
+describe('EditRequestForm title validation and assignee select', () => {
+  function clientWithAssignee(assignee: string | null) {
+    const events = [created(1, REQUEST_A, 'Fix login')]
+    if (assignee !== null) events.push(updated(2, REQUEST_A, { assignee }))
+    return new HttpClient('http://history.test', fakeHistoryFetch(createEngine({ events })))
+  }
+
+  const assignee = () => screen.getByRole('combobox', { name: 'Assignee' })
+
+  it('T-4a.26 shows the shared messages, sends nothing and focuses the title for an empty, a 201 character and a whitespace-only title', async () => {
+    const user = userEvent.setup()
+    const client = makeClient()
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    await renderHarness(client)
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.clear(title)
+    await user.click(save())
+    expect(title).toHaveAttribute('aria-invalid', 'true')
+    expect(title).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
+    expect(title).toHaveFocus()
+
+    await user.click(title)
+    await user.paste('a'.repeat(201))
+    await user.click(save())
+    expect(title).toHaveAccessibleDescription('Title must be 200 characters or fewer. You have 201. Up to 200 characters.')
+    expect(title).toHaveFocus()
+
+    await user.clear(title)
+    await user.type(title, '   ')
+    await user.click(save())
+    expect(title).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
+    expect(title).toHaveFocus()
+
+    expect(updateSpy).not.toHaveBeenCalled()
+  })
+
+  it('T-4a.27 has an Assignee select with the options in order and the current value selected, and choosing Bob sends only the assignee', async () => {
+    const user = userEvent.setup()
+    const client = clientWithAssignee('Alice')
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    await renderHarness(client)
+
+    expect(within(assignee()).getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'Unassigned',
+      'Alice',
+      'Bob',
+      'Carol',
+      'Dan',
+      'Erin',
+      'on-call',
+    ])
+    expect(assignee()).toHaveValue('Alice')
+
+    await user.selectOptions(assignee(), 'Bob')
+    await user.click(save())
+
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1))
+    expect(updateSpy).toHaveBeenCalledWith(REQUEST_A, { actor: 'Alice', changes: { assignee: 'Bob' } })
+  })
+
+  it('T-4a.28 sends assignee null when Unassigned is chosen', async () => {
+    const user = userEvent.setup()
+    const client = clientWithAssignee('Alice')
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    await renderHarness(client)
+
+    await user.selectOptions(assignee(), 'Unassigned')
+    await user.click(save())
+
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1))
+    expect(updateSpy).toHaveBeenCalledWith(REQUEST_A, { actor: 'Alice', changes: { assignee: null } })
+  })
+
+  it('T-4a.29 selects an assignee that is not in the list as the last option, and saving another change sends no assignee', async () => {
+    const user = userEvent.setup()
+    const client = clientWithAssignee('Zed')
+    const updateSpy = vi.spyOn(client, 'updateRequest')
+    await renderHarness(client)
+
+    const options = within(assignee()).getAllByRole('option')
+    expect(options[options.length - 1]).toHaveTextContent('Zed')
+    expect(assignee()).toHaveValue('Zed')
+
+    await user.selectOptions(screen.getByLabelText('Priority'), 'High')
+    await user.click(save())
+
+    await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1))
+    expect(updateSpy.mock.calls[0][1].changes).toStrictEqual({ priority: 'high' })
   })
 })

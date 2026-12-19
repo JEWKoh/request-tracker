@@ -28,7 +28,7 @@ These rules apply throughout: R13.1-R13.7 (`web` only, no new packages, no form 
 
 Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
 
-- [ ] 4a.1 `web`: `validateRequestFields` and the assignee options constant
+- [x] 4a.1 `web`: `validateRequestFields` and the assignee options constant
   - `schemas.ts`: export `TITLE_MAX_LENGTH = 200` and use it in `titleSchema`. The messages in `titleSchema` do not change.
   - `features/requests/lib/validateRequestFields.ts` as in design 2.2.
   - `features/requests/components/options.ts`: add `assigneeOptions` as in design 2.3. Do not export it from `index.ts`.
@@ -38,7 +38,7 @@ Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
   - Tests: T-4a.1, T-4a.2, T-4a.3, T-4a.4, T-4a.5, T-4a.6, T-4a.7, T-4a.8, T-4a.9, T-4a.10, T-4a.11
   - Req: R1.1-R1.10, R2.1, R2.2, R2.4, R2.5
 
-- [ ] 4a.2 `web`: create form with the title placeholder, helper text, error behaviour and priority select
+- [x] 4a.2 `web`: create form with the title placeholder, helper text, error behaviour and priority select
   - `features/requests/hooks/useTitleValidation.ts` as in design 2.2. `useState` only.
   - `shared/ui/Input.tsx`: optional `hint` and `count` props, rendered as plain `<p>` elements. `aria-describedby` lists the error, then the hint. The count is not linked and not a live region.
   - `CreateRequestForm.tsx`: label `Title (required)`, the placeholder, the hint, the count when the trimmed length is more than 160, `validateRequestFields` in place of `titleSchema.safeParse`, and the touched rule. On an invalid submit: no call, the error shows, focus goes to the title. The form still sends `{ title, priority, actor }` and has no assignee control.
@@ -49,7 +49,7 @@ Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
   - Tests: F-4a.1, F-4a.2, F-4a.3, F-4a.4, F-4a.5, F-4a.6, F-4a.11, F-4a.26, T-4a.14, T-4a.15, T-4a.16, T-4a.17, T-4a.18, T-4a.19, T-4a.20, T-4a.21, T-4a.25
   - Req: R3.1-R3.5, R3.7-R3.11, R4.1-R4.4
 
-- [ ] 4a.3 `web`: edit form with the shared validation and the assignee select
+- [x] 4a.3 `web`: edit form with the shared validation and the assignee select
   - `features/requests/lib/assigneeSelectOptions.ts` as in design 2.3.
   - `EditRequestForm.tsx`: label `Title (required)`, the placeholder, the hint, the count and the touched rule as in the create form. The assignee text input becomes a `Select` from `assigneeSelectOptions(request.assignee)`, with `''` meaning `null`. Remove the `assigneeSchema` call. On an invalid submit: `update.reset()`, the error shows, focus goes to the title, nothing is sent.
   - Keep `draftChanges`, Save disabled with no change, the optimistic update with rollback, and the page's `key` that restarts the form after an undo.
@@ -59,7 +59,7 @@ Branch: `b11a-form-validation`. Order: 4a.1, 4a.2, 4a.3, 4a.4.
   - Tests: F-4a.12, F-4a.13, F-4a.14, F-4a.15, F-4a.16, F-4a.17, T-4a.12, T-4a.13, T-4a.26, T-4a.27, T-4a.28, T-4a.29, T-4a.30
   - Req: R2.3, R2.6, R4.5, R5.1-R5.7
 
-- [ ] 4a.4 `web`: after a successful create, the form clears, focus returns and "Request created." is announced
+- [x] 4a.4 `web`: after a successful create, the form clears, focus returns and "Request created." is announced
   - `CreateRequestForm.tsx`: a `<p aria-live="polite">` that is always in the form, with no `role`. On success: clear the title, reset the priority to Normal, reset the validation state, focus the title, set the message. Clear the message when the user types in the title and at the start of a submit.
   - Do not give the message `role="status"`. The page already has that role in the live-updates region, and F-2.9 and F-2.10 use `getByRole('status')`.
   - Existing tests: none.
