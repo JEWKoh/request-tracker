@@ -73,7 +73,7 @@ B11a is done when its tests, `npm test --workspaces --if-present` and the `web` 
 
 Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 4a.5, 4a.6, 4a.7, 4a.8.
 
-- [ ] 4a.5 `web`: one responsive layout at 768 px, the header unchanged, focus on the detail heading and the selected-row marker
+- [x] 4a.5 `web`: one responsive layout at 768 px, the header unchanged, focus on the detail heading and the selected-row marker
   - `globals.css`: `@media (min-width: 50rem)` becomes `@media (min-width: 768px)`. Add the `.request-item[aria-current='true']` marker (2 px accent border, light background, inset left bar). Add `max-width: 100%` for controls. Keep `overflow-wrap: anywhere` and `flex-wrap`.
   - `RequestList.tsx`: `aria-current="true"` on the selected row, `aria-pressed` kept, and an optional `onSelect` prop called after `selectRequest`.
   - `EditRequestForm.tsx`: a `headingRef` prop and `tabIndex={-1}` on the `h2`.
@@ -85,7 +85,7 @@ Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 
   - Tests: F-4a.22, F-4a.23, F-4a.24, F-4a.25, T-4a.31, T-4a.33, T-4a.34, T-4a.35, T-4a.39, T-4a.48
   - Req: R7.1-R7.3, R8.1-R8.8, R9.1, R9.2
 
-- [ ] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry
+- [x] 4a.6 `web`: the hint, the empty list, the loading state and the list error with Retry
   - `app/page.tsx`: the hint in the detail area when nothing is selected.
   - `RequestList.tsx`: `Loading requests…` in `role="status"` (the character is the ellipsis `…`), the new empty text, and a Retry `Button` that calls `refetch` and is disabled while `isFetching`. The existing alert text stays. `Button` is used as it is. Variants come in 4a.7.
   - Existing tests: 17 assertions on `No requests yet.` in 4 files (`page.test.tsx` 9, `page.live.test.tsx` 5, `CreateRequestForm.test.tsx` 2, `RequestList.test.tsx` 1). The new text is `No requests yet. Create the first one above.` Nothing else changes in them.
@@ -93,7 +93,7 @@ Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 
   - Tests: F-4a.18, F-4a.19, F-4a.20, F-4a.21, T-4a.32, T-4a.36, T-4a.37, T-4a.38
   - Req: R10.1-R10.8
 
-- [ ] 4a.7 `web`: custom properties, 44 px targets, button states and badge styles
+- [x] 4a.7 `web`: custom properties, 44 px targets, button states and badge styles
   - `globals.css`: the properties in design 2.8 in `:root` (type scale, spacing scale, `--target-min`, `--surface`, `--surface-selected`, `--placeholder`, `--border` as `#6b7280`, `--accent-hover`, `--accent-active`, and the badge properties). Replace literal values in the existing rules with the properties. Spacing values move to 4 px steps.
   - Rules in design 2.8: target heights for inputs, selects, buttons and list rows, input font size and line height, the placeholder colour, the page background and the border colours, the button states, no `transition` or `animation`.
   - `shared/ui/Button.tsx`: a `variant` prop. Create and Save stay primary. Undo and Retry become `secondary`.
@@ -105,7 +105,7 @@ Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 
   - Tests: T-4a.40, T-4a.41, T-4a.42, T-4a.43, T-4a.44, T-4a.45, T-4a.46, T-4a.47, T-4a.49
   - Req: R3.6, R11.1-R11.12
 
-- [ ] 4a.8 `docs(repo)`: one line in the README features list *(no test)*
+- [x] 4a.8 `docs(repo)`: one line in the README features list *(no test)*
   - Add one bullet at the end of the last features list ("Part 3 adds automation"). The line is: "Responsive layout and form validation". It names no part. No heading and no other change. No claim of WCAG compliance.
   - Verify: open `README.md` and check that the diff is one added line.
   - Commits: `docs(repo)`

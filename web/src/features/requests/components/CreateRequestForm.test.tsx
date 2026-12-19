@@ -50,7 +50,7 @@ describe('CreateRequestForm', () => {
     const createSpy = vi.spyOn(client, 'createRequest')
     const listSpy = vi.spyOn(client, 'listRequests')
     renderFormAndList(client)
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), '  Fix login  ')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
@@ -85,7 +85,7 @@ describe('CreateRequestForm', () => {
       new TrackerError({ kind: 'invalid_response', message: 'Something went wrong. Please try again.' }),
     )
     renderFormAndList(client)
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
     expect(listSpy).toHaveBeenCalledTimes(1)
 
     await user.type(screen.getByLabelText('Title (required)'), 'Fix login')

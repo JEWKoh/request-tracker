@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../features/requests/api/engine/engine'
 import { useUiStore } from '../shared/hooks/useUiStore'
+import { stubViewport } from '../shared/testing/viewport'
 import { DemoClient, DEMO_EVENTS_KEY } from '../features/requests/api/DemoClient'
 import { HttpClient } from '../features/requests/api/HttpClient'
 import { TrackerError } from '../features/requests/api/TrackerClient'
@@ -20,7 +21,7 @@ describe('Page', () => {
     const client = new HttpClient('http://history.test', fakeHistoryFetch(createEngine()))
     renderWithProviders(<Page />, client)
 
-    expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+    expect(await screen.findByText('No requests yet. Create the first one above.')).toBeInTheDocument()
   })
 
   it('F-1.3 shows each request with title, priority and status as text, and the assignee or "Unassigned"', async () => {
@@ -56,7 +57,7 @@ describe('Page', () => {
   it('F-1.5 shows a new request with priority "Normal" and status "Open" when created without choosing a priority', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
@@ -72,14 +73,14 @@ describe('Page', () => {
     const client = new HttpClient('http://history.test', fakeHistoryFetch(createEngine()))
     const createSpy = vi.spyOn(client, 'createRequest')
     renderWithProviders(<Page />, client)
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), '   ')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
 
     expect(screen.getByLabelText('Title (required)')).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
     expect(createSpy).not.toHaveBeenCalled()
-    expect(screen.getByText('No requests yet.')).toBeInTheDocument()
+    expect(screen.getByText('No requests yet. Create the first one above.')).toBeInTheDocument()
   })
 
   it('F-1.7 shows an error message when history rejects the create', async () => {
@@ -89,7 +90,7 @@ describe('Page', () => {
       new TrackerError({ kind: 'api', status: 400, code: 'invalid_request', message: 'The request is invalid.' }),
     )
     renderWithProviders(<Page />, client)
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
     await user.click(screen.getByRole('button', { name: 'Create request' }))
@@ -318,7 +319,7 @@ describe('Page', () => {
   it('T-1.74 creates, selects, edits and undoes using only Tab, Enter and Space', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
-    await screen.findByText('No requests yet.')
+    await screen.findByText('No requests yet. Create the first one above.')
 
     // Tabs forward until the element is focused, so each control must be reachable by keyboard.
     async function tabTo(find: () => HTMLElement) {
@@ -414,6 +415,196 @@ describe('Page', () => {
     expect(items[1].querySelector('time')).toHaveAttribute('dateTime', '2026-01-01T00:00:02.000Z')
   })
 
+  describe('layout and focus', () => {
+    let restoreViewport: (() => void) | undefined
+
+    afterEach(() => {
+      restoreViewport?.()
+      restoreViewport = undefined
+    })
+
+    function twoRequests() {
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login'), created(2, REQUEST_B, 'Add export')] })
+      return new HttpClient('http://history.test', fakeHistoryFetch(engine))
+    }
+
+    it('F-4a.22 marks only the selected row as current, besides its colour', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<Page />, twoRequests())
+
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+      expect(screen.getByRole('button', { name: /Fix login/ })).toHaveAttribute('aria-current', 'true')
+      expect(screen.getByRole('button', { name: /Add export/ })).not.toHaveAttribute('aria-current')
+      const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
+      expect(css).toMatch(/\.request-item\[aria-current='true'\]\s*{[^}]*box-shadow:\s*inset/)
+    })
+
+    it('F-4a.23 moves focus to the detail heading and scrolls it into view when I select a request on a narrow screen', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(767)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+      const heading = await screen.findByRole('heading', { name: 'Edit request' })
+      expect(heading).toHaveFocus()
+      expect(viewport.scrollIntoView).toHaveBeenCalledTimes(1)
+    })
+
+    it('F-4a.24 keeps focus on the row when I select a request on a wide screen', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(768)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+      await user.click(row)
+
+      await screen.findByRole('heading', { name: 'Edit request' })
+      expect(row).toHaveFocus()
+      expect(viewport.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('F-4a.25 keeps the header with the page title, Viewing as and the live-update announcements, and adds no element', async () => {
+      const { container } = renderWithProviders(<Page />, twoRequests())
+      await screen.findByRole('button', { name: /Fix login/ })
+
+      const header = container.querySelector('header')
+      expect(header).not.toBeNull()
+      expect(within(header as HTMLElement).getByRole('heading', { level: 1, name: 'Request Tracker' })).toBeInTheDocument()
+      expect(within(header as HTMLElement).getByLabelText('Viewing as')).toBeInTheDocument()
+      const status = within(header as HTMLElement).getByRole('status')
+      expect(status).toHaveAttribute('aria-live', 'polite')
+      // The live region is empty until there is news. Every other child of the header has content.
+      const emptyChildren = Array.from((header as HTMLElement).children).filter((child) => (child.textContent ?? '').trim() === '')
+      expect(emptyChildren).toEqual([status])
+    })
+
+    it('T-4a.31 has only the title, Viewing as and the live region in the header, and the demo banner in demo mode, with no empty child', async () => {
+      localStorage.clear()
+      const http = renderWithProviders(<Page />, twoRequests())
+      await screen.findByRole('button', { name: /Fix login/ })
+      const httpChildren = Array.from((http.container.querySelector('header') as HTMLElement).children)
+
+      expect(httpChildren.map((child) => child.tagName + '.' + child.className)).toEqual(['H1.', 'DIV.field', 'P.visually-hidden'])
+      expect(httpChildren.slice(0, 2).every((child) => (child.textContent ?? '').trim() !== '')).toBe(true)
+      http.unmount()
+
+      const demo = renderWithProviders(<Page />, new DemoClient(localStorage))
+      await screen.findByText('Demo mode: services are simulated in your browser')
+      const demoChildren = Array.from((demo.container.querySelector('header') as HTMLElement).children)
+
+      expect(demoChildren.map((child) => child.tagName + '.' + child.className)).toEqual([
+        'H1.',
+        'DIV.field',
+        'DIV.demo-banner',
+        'P.visually-hidden',
+      ])
+      expect(demoChildren.slice(0, 3).every((child) => (child.textContent ?? '').trim() !== '')).toBe(true)
+    })
+
+    it('T-4a.33 moves focus to the heading and scrolls on every click on a row when narrow, including the selected row', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(320)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+
+      await user.click(row)
+      const heading = await screen.findByRole('heading', { name: 'Edit request' })
+      expect(heading).toHaveFocus()
+      await user.click(row)
+
+      expect(heading).toHaveFocus()
+      expect(viewport.scrollIntoView).toHaveBeenCalledTimes(2)
+    })
+
+    it('T-4a.34 leaves focus on the row and does not scroll on every click when wide', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(1280)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+
+      await user.click(row)
+      await user.click(row)
+
+      expect(row).toHaveFocus()
+      expect(screen.getByRole('heading', { name: 'Edit request' })).not.toHaveFocus()
+      expect(viewport.scrollIntoView).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('list states and hint', () => {
+    const EMPTY_TEXT = 'No requests yet. Create the first one above.'
+    const HINT = 'Select a request to edit it and see its history.'
+
+    it('F-4a.18 shows the hint in the detail area while nothing is selected, and removes it when I select a request', async () => {
+      const user = userEvent.setup()
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+      renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(engine)))
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+
+      expect(screen.getByText(HINT)).toBeInTheDocument()
+
+      await user.click(row)
+
+      expect(await screen.findByRole('form', { name: 'Edit request' })).toBeInTheDocument()
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    })
+
+    it('F-4a.19 says "No requests yet. Create the first one above." when there are no requests', async () => {
+      renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
+
+      expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument()
+    })
+
+    it('F-4a.20 shows "Loading requests…" as a status message while the list loads', () => {
+      const client = new HttpClient('http://history.test', fakeHistoryFetch(createEngine()))
+      vi.spyOn(client, 'listRequests').mockReturnValue(new Promise(() => {}))
+      renderWithProviders(<Page />, client)
+
+      expect(screen.getByText('Loading requests…')).toHaveAttribute('role', 'status')
+    })
+
+    it('F-4a.21 shows the generic error and Retry first, then the list after I press Retry once the service recovers', async () => {
+      const user = userEvent.setup()
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+      const client = new HttpClient('http://history.test', fakeHistoryFetch(engine))
+      vi.spyOn(client, 'listRequests').mockRejectedValueOnce(
+        new TrackerError({ kind: 'invalid_response', message: 'Something went wrong. Please try again.' }),
+      )
+      renderWithProviders(<Page />, client)
+
+      expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+
+      expect(await screen.findByRole('button', { name: /Fix login/ })).toBeInTheDocument()
+      expect(screen.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument()
+    })
+
+    it('T-4a.32 shows the hint in the detail area, outside the Requests list, even when the list is empty, and not once a request is selected', async () => {
+      const user = userEvent.setup()
+      const empty = renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(createEngine())))
+      await screen.findByText(EMPTY_TEXT)
+
+      const hint = screen.getByText(HINT)
+      expect(within(screen.getByRole('region', { name: 'Requests' })).queryByText(HINT)).not.toBeInTheDocument()
+      expect(hint).toBeInTheDocument()
+      empty.unmount()
+
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login')] })
+      renderWithProviders(<Page />, new HttpClient('http://history.test', fakeHistoryFetch(engine)))
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+      await screen.findByRole('form', { name: 'Edit request' })
+      expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+    })
+  })
+
   describe('in demo mode', () => {
     const BANNER = 'Demo mode: services are simulated in your browser'
     const NOT_SAVED = "Changes can't be saved in this browser and will be lost on refresh."
@@ -423,7 +614,7 @@ describe('Page', () => {
     })
 
     async function createAndEdit(user: ReturnType<typeof userEvent.setup>) {
-      await screen.findByText('No requests yet.')
+      await screen.findByText('No requests yet. Create the first one above.')
       await user.type(screen.getByLabelText('Title (required)'), 'Fix login')
       await user.click(screen.getByRole('button', { name: 'Create request' }))
       await user.click(await screen.findByRole('button', { name: /Fix login/ }))
@@ -466,7 +657,7 @@ describe('Page', () => {
 
       renderWithProviders(<Page />, new DemoClient(localStorage))
 
-      expect(await screen.findByText('No requests yet.')).toBeInTheDocument()
+      expect(await screen.findByText('No requests yet. Create the first one above.')).toBeInTheDocument()
       // The page also has the live updates status region, so there is more than one status.
       expect(screen.getAllByRole('status').map((region) => region.textContent)).toContainEqual(
         expect.stringContaining('Saved demo data was invalid and has been reset'),
@@ -485,7 +676,7 @@ describe('Page', () => {
     it('F-1.25 starts empty, shows both changes and shows the "can\'t be saved" notice once, after the first change, when storage is blocked from the start', async () => {
       const user = userEvent.setup()
       renderWithProviders(<Page />, new DemoClient(unavailableStorage()))
-      await screen.findByText('No requests yet.')
+      await screen.findByText('No requests yet. Create the first one above.')
       expect(screen.queryByText(NOT_SAVED)).not.toBeInTheDocument()
 
       await user.type(screen.getByLabelText('Title (required)'), 'Fix login')

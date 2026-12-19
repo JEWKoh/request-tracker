@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type RefObject } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { Select } from '../../../shared/ui/Select'
@@ -29,7 +29,14 @@ function draftChanges(request: Request, draft: Draft): UpdateRequestInput['chang
 
 // The parent keys this form by the request's values, so the draft starts again whenever they change,
 // such as after an undo. The panel around it is keyed by request id.
-export function EditRequestForm({ request }: { request: Request }) {
+// `headingRef` lets the page move focus to the heading, which is focusable by script but not by Tab.
+export function EditRequestForm({
+  request,
+  headingRef,
+}: {
+  request: Request
+  headingRef?: RefObject<HTMLHeadingElement | null>
+}) {
   const [draft, setDraft] = useState<Draft>({
     title: request.title,
     priority: request.priority,
@@ -55,7 +62,9 @@ export function EditRequestForm({ request }: { request: Request }) {
 
   return (
     <form aria-labelledby="edit-heading" onSubmit={handleSubmit} noValidate>
-      <h2 id="edit-heading">Edit request</h2>
+      <h2 id="edit-heading" ref={headingRef} tabIndex={-1}>
+        Edit request
+      </h2>
       <Input
         ref={titleInput}
         label="Title (required)"
