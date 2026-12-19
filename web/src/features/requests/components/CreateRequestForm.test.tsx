@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../api/engine/engine'
@@ -92,5 +92,186 @@ describe('CreateRequestForm', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
     await waitFor(() => expect(listSpy).toHaveBeenCalledTimes(2))
+  })
+})
+
+describe('CreateRequestForm validation and fields', () => {
+  const HINT = 'Up to 200 characters.'
+  const PLACEHOLDER = 'Replace the broken office monitor'
+
+  function setup() {
+    const user = userEvent.setup()
+    const client = makeClient()
+    const createSpy = vi.spyOn(client, 'createRequest')
+    renderFormAndList(client)
+    const form = screen.getByRole('form', { name: 'New request' })
+    return { user, client, createSpy, form }
+  }
+
+  it('F-4a.1 shows no error while I type a valid title and leave the field', async () => {
+    const { user } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.type(title, 'Fix login')
+    expect(title).not.toHaveAttribute('aria-invalid')
+    await user.tab()
+
+    expect(title).not.toHaveAttribute('aria-invalid')
+    expect(title).toHaveAccessibleDescription(HINT)
+    expect(screen.queryByText('Enter a title.')).not.toBeInTheDocument()
+  })
+
+  it('F-4a.2 shows "Enter a title." and marks the field invalid when I leave an empty title', async () => {
+    const { user } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.click(title)
+    expect(title).not.toHaveAttribute('aria-invalid')
+    await user.tab()
+
+    expect(title).toHaveAttribute('aria-invalid', 'true')
+    expect(title).toHaveAccessibleDescription(`Enter a title. ${HINT}`)
+  })
+
+  it('F-4a.3 shows "Enter a title.", focuses the title and creates nothing when I submit an untouched empty form', async () => {
+    const { user, createSpy } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+
+    expect(title).toHaveAccessibleDescription(`Enter a title. ${HINT}`)
+    expect(title).toHaveFocus()
+    expect(createSpy).not.toHaveBeenCalled()
+  })
+
+  it('F-4a.4 treats three spaces like an empty title', async () => {
+    const { user, createSpy } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.type(title, '   ')
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+
+    expect(title).toHaveAccessibleDescription(`Enter a title. ${HINT}`)
+    expect(title).toHaveFocus()
+    expect(createSpy).not.toHaveBeenCalled()
+  })
+
+  it('F-4a.5 shows the too-long message with the count of 201 after I leave the field, and clears it when I delete one character', async () => {
+    const { user } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.click(title)
+    await user.paste('a'.repeat(201))
+    expect(title).not.toHaveAttribute('aria-invalid')
+    await user.tab()
+    expect(title).toHaveAccessibleDescription(`Title must be 200 characters or fewer. You have 201. ${HINT}`)
+
+    await user.click(title)
+    await user.keyboard('{Backspace}')
+    expect(title).not.toHaveAttribute('aria-invalid')
+    expect(title).toHaveAccessibleDescription(HINT)
+  })
+
+  it('F-4a.6 hides the character count at 160 characters and shows "161/200" at 161', async () => {
+    const { user } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.click(title)
+    await user.paste('a'.repeat(160))
+    expect(screen.queryByText(/\/200$/)).not.toBeInTheDocument()
+
+    await user.keyboard('a')
+    expect(screen.getByText('161/200')).toBeInTheDocument()
+  })
+
+  it('F-4a.26 gives the title the visible label "Title (required)", the example placeholder and the hint as its description', () => {
+    setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    expect(title).toHaveAttribute('placeholder', PLACEHOLDER)
+    expect(title).toHaveAccessibleDescription(HINT)
+  })
+
+  it('F-4a.11 has a title, a priority and a Create button, and no assignee control', () => {
+    const { form } = setup()
+
+    expect(within(form).getAllByRole('textbox')).toHaveLength(1)
+    expect(within(form).getAllByRole('combobox')).toHaveLength(1)
+    expect(within(form).getByRole('combobox')).toHaveAccessibleName('Priority')
+    expect(within(form).getAllByRole('button')).toHaveLength(1)
+    expect(within(form).getByRole('button')).toHaveAccessibleName('Create request')
+    expect(within(form).queryByLabelText(/assignee/i)).not.toBeInTheDocument()
+  })
+
+  it('T-4a.17 finds the input by label, with the placeholder and no maxLength, and describes it by the error, then the hint', async () => {
+    const { user } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    expect(title).toHaveAttribute('placeholder', PLACEHOLDER)
+    expect(title).not.toHaveAttribute('maxlength')
+    expect(title).toHaveAccessibleDescription(HINT)
+
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+    expect(title).toHaveAccessibleDescription(`Enter a title. ${HINT}`)
+  })
+
+  it('T-4a.18 has a Priority select that defaults to Normal, and no control labelled Assignee', () => {
+    const { form } = setup()
+
+    expect(within(form).getByRole('combobox', { name: 'Priority' })).toHaveValue('normal')
+    expect(screen.queryByLabelText('Assignee')).not.toBeInTheDocument()
+  })
+
+  it('T-4a.19 makes no client call, shows the error, sets aria-invalid and focuses the title when the title is empty', async () => {
+    const { user, createSpy, form } = setup()
+    const title = within(form).getByRole('textbox')
+
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+
+    expect(createSpy).not.toHaveBeenCalled()
+    expect(title).toHaveAttribute('aria-invalid', 'true')
+    expect(title).toHaveAccessibleDescription(/^Enter a title\./)
+    expect(title).toHaveFocus()
+  })
+
+  it('T-4a.20 hides the count at 160 characters, shows 161/200 at 161, and keeps it out of a live region', async () => {
+    const { user } = setup()
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.click(title)
+    await user.paste('a'.repeat(160))
+    expect(screen.queryByText('160/200')).not.toBeInTheDocument()
+
+    await user.keyboard('a')
+    const count = screen.getByText('161/200')
+    expect(count.closest('[aria-live]')).toBeNull()
+    expect(count.closest('[role]')).toBeNull()
+    expect(title).not.toHaveAccessibleDescription(expect.stringContaining('161/200'))
+  })
+
+  it('T-4a.21 sends the trimmed title, the chosen priority and the actor, and no assignee', async () => {
+    const { user, createSpy, form } = setup()
+
+    await user.type(within(form).getByRole('textbox'), '  Fix login  ')
+    await user.selectOptions(within(form).getByRole('combobox'), 'high')
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1))
+    expect(createSpy.mock.calls[0][0]).toStrictEqual({ title: 'Fix login', priority: 'high', actor: 'Alice' })
+  })
+
+  it('T-4a.25 keeps the form as it is and shows the generic error when the create is rejected', async () => {
+    const { user, client, form } = setup()
+    vi.spyOn(client, 'createRequest').mockRejectedValue(
+      new TrackerError({ kind: 'invalid_response', message: 'Something went wrong. Please try again.' }),
+    )
+
+    await user.type(within(form).getByRole('textbox'), 'Fix login')
+    await user.selectOptions(within(form).getByRole('combobox'), 'high')
+    await user.click(screen.getByRole('button', { name: 'Create request' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
+    expect(within(form).getByRole('textbox')).toHaveValue('Fix login')
+    expect(within(form).getByRole('combobox')).toHaveValue('high')
   })
 })
