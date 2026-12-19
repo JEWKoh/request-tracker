@@ -67,6 +67,37 @@ describe('RequestList', () => {
     expect(useUiStore.getState().selectedRequestId).toBe(REQUEST_A)
   })
 
+  it('T-4a.35 sets aria-current="true" on the selected row only, and keeps aria-pressed working', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<RequestList />, clientWith({ events: [created(1, REQUEST_A, 'Fix login'), created(2, REQUEST_B, 'Add export')] }))
+    const fixLogin = await screen.findByRole('button', { name: /Fix login/ })
+    const addExport = screen.getByRole('button', { name: /Add export/ })
+    expect(fixLogin).not.toHaveAttribute('aria-current')
+
+    await user.click(fixLogin)
+
+    expect(fixLogin).toHaveAttribute('aria-current', 'true')
+    expect(fixLogin).toHaveAttribute('aria-pressed', 'true')
+    expect(addExport).not.toHaveAttribute('aria-current')
+    expect(addExport).toHaveAttribute('aria-pressed', 'false')
+
+    await user.click(addExport)
+
+    expect(fixLogin).not.toHaveAttribute('aria-current')
+    expect(addExport).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('T-4a.35 calls onSelect with the request id after selecting a row', async () => {
+    const user = userEvent.setup()
+    const onSelect = vi.fn()
+    renderWithProviders(<RequestList onSelect={onSelect} />, clientWith({ events: [created(1, REQUEST_A, 'Fix login')] }))
+
+    await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(REQUEST_A)
+    expect(useUiStore.getState().selectedRequestId).toBe(REQUEST_A)
+  })
+
   it('T-3.102 renders the extra content for each request inside that request\'s list item', async () => {
     const client = clientWith({ events: [created(1, REQUEST_A, 'Fix login'), created(2, REQUEST_B, 'Add export')] })
     renderWithProviders(<RequestList extra={(request) => <span>Extra for {request.title}</span>} />, client)

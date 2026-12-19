@@ -2,9 +2,10 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEngine } from '../features/requests/api/engine/engine'
 import { useUiStore } from '../shared/hooks/useUiStore'
+import { stubViewport } from '../shared/testing/viewport'
 import { DemoClient, DEMO_EVENTS_KEY } from '../features/requests/api/DemoClient'
 import { HttpClient } from '../features/requests/api/HttpClient'
 import { TrackerError } from '../features/requests/api/TrackerClient'
@@ -412,6 +413,128 @@ describe('Page', () => {
     expect(items[1]).toHaveTextContent('Bob')
     expect(items[1]).toHaveTextContent('priority: High')
     expect(items[1].querySelector('time')).toHaveAttribute('dateTime', '2026-01-01T00:00:02.000Z')
+  })
+
+  describe('layout and focus', () => {
+    let restoreViewport: (() => void) | undefined
+
+    afterEach(() => {
+      restoreViewport?.()
+      restoreViewport = undefined
+    })
+
+    function twoRequests() {
+      const engine = createEngine({ events: [created(1, REQUEST_A, 'Fix login'), created(2, REQUEST_B, 'Add export')] })
+      return new HttpClient('http://history.test', fakeHistoryFetch(engine))
+    }
+
+    it('F-4a.22 marks only the selected row as current, besides its colour', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(<Page />, twoRequests())
+
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+      expect(screen.getByRole('button', { name: /Fix login/ })).toHaveAttribute('aria-current', 'true')
+      expect(screen.getByRole('button', { name: /Add export/ })).not.toHaveAttribute('aria-current')
+      const css = readFileSync(resolve(process.cwd(), 'src/app/globals.css'), 'utf8')
+      expect(css).toMatch(/\.request-item\[aria-current='true'\]\s*{[^}]*box-shadow:\s*inset/)
+    })
+
+    it('F-4a.23 moves focus to the detail heading and scrolls it into view when I select a request on a narrow screen', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(767)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+
+      await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+      const heading = await screen.findByRole('heading', { name: 'Edit request' })
+      expect(heading).toHaveFocus()
+      expect(viewport.scrollIntoView).toHaveBeenCalledTimes(1)
+    })
+
+    it('F-4a.24 keeps focus on the row when I select a request on a wide screen', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(768)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+      await user.click(row)
+
+      await screen.findByRole('heading', { name: 'Edit request' })
+      expect(row).toHaveFocus()
+      expect(viewport.scrollIntoView).not.toHaveBeenCalled()
+    })
+
+    it('F-4a.25 keeps the header with the page title, Viewing as and the live-update announcements, and adds no element', async () => {
+      const { container } = renderWithProviders(<Page />, twoRequests())
+      await screen.findByRole('button', { name: /Fix login/ })
+
+      const header = container.querySelector('header')
+      expect(header).not.toBeNull()
+      expect(within(header as HTMLElement).getByRole('heading', { level: 1, name: 'Request Tracker' })).toBeInTheDocument()
+      expect(within(header as HTMLElement).getByLabelText('Viewing as')).toBeInTheDocument()
+      const status = within(header as HTMLElement).getByRole('status')
+      expect(status).toHaveAttribute('aria-live', 'polite')
+      // The live region is empty until there is news. Every other child of the header has content.
+      const emptyChildren = Array.from((header as HTMLElement).children).filter((child) => (child.textContent ?? '').trim() === '')
+      expect(emptyChildren).toEqual([status])
+    })
+
+    it('T-4a.31 has only the title, Viewing as and the live region in the header, and the demo banner in demo mode, with no empty child', async () => {
+      localStorage.clear()
+      const http = renderWithProviders(<Page />, twoRequests())
+      await screen.findByRole('button', { name: /Fix login/ })
+      const httpChildren = Array.from((http.container.querySelector('header') as HTMLElement).children)
+
+      expect(httpChildren.map((child) => child.tagName + '.' + child.className)).toEqual(['H1.', 'DIV.field', 'P.visually-hidden'])
+      expect(httpChildren.slice(0, 2).every((child) => (child.textContent ?? '').trim() !== '')).toBe(true)
+      http.unmount()
+
+      const demo = renderWithProviders(<Page />, new DemoClient(localStorage))
+      await screen.findByText('Demo mode: services are simulated in your browser')
+      const demoChildren = Array.from((demo.container.querySelector('header') as HTMLElement).children)
+
+      expect(demoChildren.map((child) => child.tagName + '.' + child.className)).toEqual([
+        'H1.',
+        'DIV.field',
+        'DIV.demo-banner',
+        'P.visually-hidden',
+      ])
+      expect(demoChildren.slice(0, 3).every((child) => (child.textContent ?? '').trim() !== '')).toBe(true)
+    })
+
+    it('T-4a.33 moves focus to the heading and scrolls on every click on a row when narrow, including the selected row', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(320)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+
+      await user.click(row)
+      const heading = await screen.findByRole('heading', { name: 'Edit request' })
+      expect(heading).toHaveFocus()
+      await user.click(row)
+
+      expect(heading).toHaveFocus()
+      expect(viewport.scrollIntoView).toHaveBeenCalledTimes(2)
+    })
+
+    it('T-4a.34 leaves focus on the row and does not scroll on every click when wide', async () => {
+      const user = userEvent.setup()
+      const viewport = stubViewport(1280)
+      restoreViewport = viewport.restore
+      renderWithProviders(<Page />, twoRequests())
+      const row = await screen.findByRole('button', { name: /Fix login/ })
+
+      await user.click(row)
+      await user.click(row)
+
+      expect(row).toHaveFocus()
+      expect(screen.getByRole('heading', { name: 'Edit request' })).not.toHaveFocus()
+      expect(viewport.scrollIntoView).not.toHaveBeenCalled()
+    })
   })
 
   describe('in demo mode', () => {
