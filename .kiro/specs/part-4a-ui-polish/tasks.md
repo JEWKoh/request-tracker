@@ -73,7 +73,7 @@ B11a is done when its tests, `npm test --workspaces --if-present` and the `web` 
 
 Branch: `b11b-layout-states`. Start it from `main` after B11a is merged. Order: 4a.5, 4a.6, 4a.7, 4a.8.
 
-- [ ] 4a.5 `web`: one responsive layout at 768 px, the header unchanged, focus on the detail heading and the selected-row marker
+- [x] 4a.5 `web`: one responsive layout at 768 px, the header unchanged, focus on the detail heading and the selected-row marker
   - `globals.css`: `@media (min-width: 50rem)` becomes `@media (min-width: 768px)`. Add the `.request-item[aria-current='true']` marker (2 px accent border, light background, inset left bar). Add `max-width: 100%` for controls. Keep `overflow-wrap: anywhere` and `flex-wrap`.
   - `RequestList.tsx`: `aria-current="true"` on the selected row, `aria-pressed` kept, and an optional `onSelect` prop called after `selectRequest`.
   - `EditRequestForm.tsx`: a `headingRef` prop and `tabIndex={-1}` on the `h2`.

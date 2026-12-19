@@ -9,8 +9,15 @@ import { PriorityBadge } from './PriorityBadge'
 import { StatusBadge } from './StatusBadge'
 
 // `extra` lets the page add content to each request, such as another feature's status, without this
-// feature importing that feature.
-export function RequestList({ extra }: { extra?: (request: Request) => ReactNode }) {
+// feature importing that feature. `onSelect` lets the page react to a selection, such as moving focus,
+// so this feature knows nothing about the layout.
+export function RequestList({
+  extra,
+  onSelect,
+}: {
+  extra?: (request: Request) => ReactNode
+  onSelect?: (id: string) => void
+}) {
   const { data, error, isPending } = useRequests()
   const selectedRequestId = useUiStore((state) => state.selectedRequestId)
   const selectRequest = useUiStore((state) => state.selectRequest)
@@ -27,7 +34,11 @@ export function RequestList({ extra }: { extra?: (request: Request) => ReactNode
             type="button"
             className="request-item"
             aria-pressed={request.id === selectedRequestId}
-            onClick={() => selectRequest(request.id)}
+            aria-current={request.id === selectedRequestId ? 'true' : undefined}
+            onClick={() => {
+              selectRequest(request.id)
+              onSelect?.(request.id)
+            }}
           >
             <span className="request-title">{request.title}</span>
             <PriorityBadge priority={request.priority} />
