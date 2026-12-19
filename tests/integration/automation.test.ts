@@ -63,3 +63,29 @@ describe('a high priority request ends up assigned to on-call', () => {
     expect(run.requestId).toBe(created.requestId)
   })
 })
+
+describe('a request created while workflow is stopped is processed after it restarts', () => {
+  // T-4.10 continues from T-4.9, in this order.
+  let waiting: EventBody | undefined
+
+  it('T-4.9 history answers 201 for a high priority request while workflow is stopped', async () => {
+    await system?.stopWorkflow()
+    await expect(fetch(`${WORKFLOW}/health`)).rejects.toThrow()
+
+    waiting = await createHighPriorityRequest()
+
+    expect(waiting.type).toBe('request.created')
+  })
+
+  it('T-4.10 the request is assigned to on-call after workflow starts again with the same data dir', async () => {
+    expect(waiting).toBeDefined()
+    await system?.startWorkflow()
+
+    const assignment = await waitFor(
+      async () => (await listEvents(waiting?.requestId ?? '')).find((event) => event.type === 'request.updated' && event.actor === 'workflow'),
+      { timeoutMs: 20_000, description: 'the assignment after workflow restarted' },
+    )
+
+    expect(assignment.changes).toEqual({ assignee: 'on-call' })
+  })
+})

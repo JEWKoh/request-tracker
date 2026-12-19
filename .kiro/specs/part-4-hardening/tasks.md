@@ -59,7 +59,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: T-4.7, T-4.8
   - Req: R4.1-R4.3
 
-- [ ] 4.4 A request created while `workflow` is stopped is processed after it restarts
+- [x] 4.4 A request created while `workflow` is stopped is processed after it restarts
   - `tests/integration/automation.test.ts`, second part, using `stopWorkflow()` and `startWorkflow()` with the same data dir. Expected to pass at once.
   - Commits: `test(integration)`
   - Tests: T-4.9, T-4.10

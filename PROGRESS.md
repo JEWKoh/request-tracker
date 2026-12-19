@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1, 2 and 3 are merged to `main`, and so are the Part 4 documents (#28), the Part 4a section of SPEC.md (#29) with its decisions (#30), the Part 4a documents (#31), B11a (#32) and B11b (#33). Open user checks: F-2.13 (Part 2) and F-3.13 (Part 3). Open problems: none
-- Current: B12 (`b12-integration`) is in progress. Done: 4.1, 4.2, H1, 4.3.
-- Next: 4.4, 4.5, 4.6, H2, H3, H4. Do not start B13.
+- Current: B12 (`b12-integration`) is in progress. Done: 4.1, 4.2, H1, 4.3, 4.4.
+- Next: 4.5, 4.6, H2, H3, H4. Do not start B13.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
