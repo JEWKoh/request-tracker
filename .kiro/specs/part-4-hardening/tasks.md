@@ -94,7 +94,7 @@ Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
   - Tests: T-4.39, T-4.40
   - Req: R17.1-R17.3
 
-- [ ] H4 Health check open to any caller
+- [x] H4 Health check open to any caller
   - `createApp.ts`: `GET /health` moves above the caller middleware, right after `cors`, and the hand-written `/health` exemption is removed, as in design 2.11.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-4.41, T-4.42
