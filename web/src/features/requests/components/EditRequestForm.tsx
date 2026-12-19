@@ -74,7 +74,10 @@ export function EditRequestForm({
         value={draft.title}
         error={validation.error}
         onBlur={validation.onBlur}
-        onChange={(event) => setDraft({ ...draft, title: event.target.value })}
+        onChange={(event) => {
+          setDraft({ ...draft, title: event.target.value })
+          validation.markTyped()
+        }}
       />
       <Select
         label="Priority"

@@ -126,7 +126,7 @@ describe('CreateRequestForm validation and fields', () => {
     const { user } = setup()
     const title = screen.getByLabelText('Title (required)')
 
-    await user.click(title)
+    await user.type(title, 'a{Backspace}')
     expect(title).not.toHaveAttribute('aria-invalid')
     await user.tab()
 
@@ -323,7 +323,7 @@ describe('CreateRequestForm after a successful create', () => {
   it('T-4a.22 clears the title, resets the priority to Normal, clears the errors and focuses the title after success', async () => {
     const { user, title, create } = setup()
 
-    await user.click(title)
+    await user.type(title, 'a{Backspace}')
     await user.tab()
     expect(title).toHaveAttribute('aria-invalid', 'true')
     await user.type(title, 'Fix login')
@@ -335,6 +335,21 @@ describe('CreateRequestForm after a successful create', () => {
     expect(title).not.toHaveAttribute('aria-invalid')
     expect(title).toHaveAccessibleDescription('Up to 200 characters.')
     expect(title).toHaveFocus()
+  })
+
+  it('F-4a.27 shows no error on the create form when I click a request row after a create', async () => {
+    const { user, title, create } = setup()
+
+    await user.type(title, 'Fix login')
+    await create()
+    await waitFor(() => expect(title).toHaveFocus())
+
+    await user.click(await screen.findByRole('button', { name: /Fix login/ }))
+
+    expect(title).not.toHaveFocus()
+    expect(title).not.toHaveAttribute('aria-invalid')
+    expect(title).toHaveAccessibleDescription('Up to 200 characters.')
+    expect(screen.queryByText('Enter a title.')).not.toBeInTheDocument()
   })
 
   it('T-4a.23 has a polite live region without a role before the create, empty until the response, then holding "Request created."', async () => {

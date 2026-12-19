@@ -63,14 +63,17 @@ export function validateRequestFields(values: { title: string }): { title?: stri
 - The existing create form validates with `titleSchema.safeParse`. That call is replaced by this function, so the two forms cannot drift. The edit form's `assigneeSchema` call is removed, because a select cannot produce an invalid value.
 - The server stays the final judge. If `history` rejects a call, the existing generic error shows through `errorMessage` (R1.9).
 
-**When the error shows.** `useTitleValidation(title)` keeps two booleans in `useState`, which is local UI state (section 6 of SPEC.md):
+**When the error shows.** `useTitleValidation(title)` keeps three booleans in `useState`, which is local UI state (section 6 of SPEC.md):
 
 | Boolean | Set to true | Reset |
 |---|---|---|
 | `touched` | On the title's `onBlur` | After a successful create |
+| `typed` | On the title's `onChange`, through `markTyped` | After a successful create |
 | `submitted` | On any submit attempt | After a successful create |
 
-It returns `{ error, onBlur, markSubmitted, reset, validate }`. `error` is the message from `validateRequestFields(...)` when `touched || submitted`, else `undefined`. Because `error` is computed on each render, it updates as the user types and clears when the title is valid, and nothing shows in an untouched field (R4.1, R4.2).
+It returns `{ error, onBlur, markTyped, markSubmitted, reset, validate }`. `error` is the message from `validateRequestFields(...)` when `(touched && typed) || submitted`, else `undefined`. Because `error` is computed on each render, it updates as the user types and clears when the title is valid, and nothing shows in an untouched field or in a field that lost focus without being typed in (R4.1, R4.2). `typed` is set by an edit event and not by comparing the value, so typing and then deleting back to the old value still counts as typed.
+
+After a successful create, `reset()` clears all three booleans and focus returns to the empty title. Clicking elsewhere then blurs a field the user has not typed in, so no error shows. Both forms call `markTyped` from the title's `onChange`.
 
 On a submit with an error, the form calls `markSubmitted()`, sends nothing, and focuses the title input with a ref (R4.3). The title input gets `aria-invalid="true"` and `aria-describedby` that names the error (R4.4). The existing `Input` already does both.
 
@@ -247,7 +250,7 @@ F-4a.9 and F-4a.10 are the two user checks fixed in `SPEC.md`, so the numbering 
 | ID | Scenario | Given | When | Then | Task |
 |---|---|---|---|---|---|
 | F-4a.1 | No error while typing | The create form is empty and untouched | I type a title and leave the field with a valid title | No error shows at any point | 4a.2 |
-| F-4a.2 | Error after leaving an empty title | The create form is empty | I focus the title and tab away | "Enter a title." shows next to the field, and the field is marked invalid | 4a.2 |
+| F-4a.2 | Error after leaving an emptied title | The create form is empty | I type a character, delete it, and tab away | "Enter a title." shows next to the field, and the field is marked invalid | 4a.2 |
 | F-4a.3 | Submit an empty title | The create form is empty and untouched | I press Create request | "Enter a title." shows, focus is in the title, and nothing is created | 4a.2 |
 | F-4a.4 | Title of only spaces | The create form is open | I type three spaces and press Create request | Same result as an empty title | 4a.2 |
 | F-4a.5 | Title too long | I typed 201 characters | I leave the field | "Title must be 200 characters or fewer. You have 201." shows, and it clears when I delete one character | 4a.2 |
@@ -272,6 +275,7 @@ F-4a.9 and F-4a.10 are the two user checks fixed in `SPEC.md`, so the numbering 
 | F-4a.24 | Focus on a wide screen | The screen is 768 px or wider | I select a request | Focus stays on the row | 4a.5 |
 | F-4a.25 | Header unchanged | The page is open | I look at the header | It holds the page title, Viewing as, the demo banner (in demo mode) and the live-update announcements, and no empty element is added | 4a.5 |
 | F-4a.26 | Labels and placeholder | The create form is open | I look at the title field | It has the visible label "Title (required)" and the placeholder text. The helper text "Up to 200 characters." is read as its description | 4a.2 |
+| F-4a.27 | No error after a create and a click elsewhere | I created a request, and focus returned to the empty title | I click a request row | No error shows on the create form | 4a.2 |
 
 ## 4. Technical test specs
 
@@ -293,7 +297,7 @@ Test names start with the ID, for example `it('T-4a.1 returns no error for a 200
 | T-4a.12 | Unit | `assigneeSelectOptions` | `null` and a listed name | The list has no extra option, and `null` maps to value `''` | 4a.3 |
 | T-4a.13 | Unit | `assigneeSelectOptions` | Assignee `Zed` | One extra option `Zed` is added at the end | 4a.3 |
 | T-4a.14 | Component | `useTitleValidation` | Untouched, typing | `error` is undefined, even for an invalid title | 4a.2 |
-| T-4a.15 | Component | `useTitleValidation` | Blur, then fix the title | Error shows after blur, then clears as the title becomes valid | 4a.2 |
+| T-4a.15 | Component | `useTitleValidation` | Type, blur, then fix the title | Error shows after typing and blur, then clears as the title becomes valid | 4a.2 |
 | T-4a.16 | Component | `useTitleValidation` | Submit attempt on an untouched field | Error shows | 4a.2 |
 | T-4a.17 | Component | `CreateRequestForm` | Labels and hint | The input is found by label `Title (required)`, has the placeholder, has no `maxLength`, and its description includes "Up to 200 characters." (with an error, the description is the error, then the hint) | 4a.2 |
 | T-4a.18 | Component | `CreateRequestForm` | Controls | A priority select with default Normal exists, and there is no control labelled Assignee | 4a.2 |
@@ -328,6 +332,7 @@ Test names start with the ID, for example `it('T-4a.1 returns no error for a 200
 | T-4a.47 | Component | `Button` | Variants | `primary` and `secondary` have different classes, and `disabled` is applied | 4a.7 |
 | T-4a.48 | Unit | `app/layout.tsx` | Viewport | It exports no `viewport` that sets `userScalable` false or a `maximumScale` | 4a.5 |
 | T-4a.49 | Unit | `globals.css` | Border contrast | `--border` and `--accent` each have at least 3:1 contrast against `--surface`, `body` uses `--surface`, and the input, select and button rules take their `border` colour from `--border` or `--accent` | 4a.7 |
+| T-4a.50 | Component | `useTitleValidation` | Blur without typing, then type and blur | No error after the first blur. The error shows after typing and a second blur, and `reset` returns the hook to this untouched state | 4a.2 |
 
 Each ID above is in exactly one task. Task 4a.8 has no test. It is checked by opening the README. The layout itself is a user check (F-4a.9).
 

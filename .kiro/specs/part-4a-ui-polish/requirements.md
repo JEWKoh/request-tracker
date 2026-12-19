@@ -93,7 +93,7 @@ Source: tasks 4a.2 and 4a.3; section 4a (Validation); section 11; F-4a.10.
 
 #### Acceptance criteria
 
-1. THE title error SHALL show after the title has lost focus once, or after a submit attempt. Nothing SHALL show while the user is still typing in an untouched field.
+1. THE title error SHALL show after the title has lost focus once and the user has typed in it, or after a submit attempt. Nothing SHALL show while the user is still typing in an untouched field, and a field that lost focus without being typed in SHALL show nothing. After a successful create, the form SHALL return to that untouched state.
 2. WHILE an error shows, THE error SHALL update as the user types and SHALL clear as soon as the title is valid.
 3. WHEN a submit has an error, THE form SHALL send no request, show the error, and move focus to the title.
 4. THE error SHALL be text beside the field, linked to the input with `aria-describedby`, and THE input SHALL have `aria-invalid="true"`. THE error SHALL not rely on colour or an icon alone.

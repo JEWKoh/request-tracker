@@ -20,6 +20,7 @@ describe('useTitleValidation', () => {
   it('T-4a.15 shows the error after blur, updates it as the title changes, and clears it when the title is valid', () => {
     const { result, rerender } = renderValidation('')
 
+    act(() => result.current.markTyped())
     act(() => result.current.onBlur())
     expect(result.current.error).toBe('Enter a title.')
 
@@ -39,6 +40,22 @@ describe('useTitleValidation', () => {
     expect(result.current.error).toBe('Enter a title.')
 
     act(() => result.current.reset())
+    expect(result.current.error).toBeUndefined()
+  })
+
+  it('T-4a.50 shows no error after a blur without typing, shows it after typing and a second blur, and returns to that state on reset', () => {
+    const { result, rerender } = renderValidation('')
+
+    act(() => result.current.onBlur())
+    expect(result.current.error).toBeUndefined()
+
+    act(() => result.current.markTyped())
+    act(() => result.current.onBlur())
+    expect(result.current.error).toBe('Enter a title.')
+
+    act(() => result.current.reset())
+    rerender({ title: '' })
+    act(() => result.current.onBlur())
     expect(result.current.error).toBeUndefined()
   })
 })
