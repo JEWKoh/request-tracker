@@ -27,7 +27,7 @@ These rules apply throughout: R2.2-R2.6 (tests use real processes, generated tok
 
 Branch: `b12-integration`. Order: 4.1, 4.2, H1, 4.3, 4.4, 4.5, 4.6, H2, H3, H4.
 
-- [ ] 4.1 `npm run dev` starts all four processes *(no test)*
+- [x] 4.1 `npm run dev` starts all four processes *(no test)*
   - Root `package.json`: add `concurrently` as a dev dependency (check the version on npm first) and the `dev` and `dev:workflow` scripts in design 2.3. `dev:workflow` prints the one setup line and exits 1 when `services/workflow/.venv` is missing.
   - No flag for stopping the others when one exits.
   - Verify: the 4.1 row of design 2.20, including the missing `.venv` line (F-4.1).
