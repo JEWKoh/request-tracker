@@ -129,11 +129,12 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
   - Req: R19.1, R19.2
   - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50598823042. The "Build web" step ran `next build`.
 
-- [ ] 4.8 Create, edit, view history, undo
+- [x] 4.8 Create, edit, view history, undo
   - `tests/e2e/core.spec.ts`, the 4.8 row of design 2.13. Behavior from Part 1, so expected to pass on the first run.
   - Commits: `test(e2e)`
   - Tests: F-4.6
   - Req: R9.1-R9.4
+  - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50599014781 (F-4.6).
 
 - [ ] 4.9 A change in one browser context appears in another
   - `tests/e2e/live.spec.ts`, the 4.9 row of design 2.13: create, edit and undo in A, each seen in B without a reload. It covers the scenario of F-2.13. Expected to pass on the first run.
@@ -152,11 +153,12 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
   - Tests: F-4.8
   - Req: R11.1, R11.2
 
-- [ ] 4.11 The app works with `workflow` stopped, and the waiting request is processed after it restarts
+- [x] 4.11 The app works with `workflow` stopped, and the waiting request is processed after it restarts
   - `tests/e2e/workflow-down.spec.ts`, the 4.11 row of design 2.13, with `test.setTimeout(90_000)` and a `finally` that starts `workflow` again. It covers F-3.8 and F-3.15, and no other Part 3 scenario. Expected to pass on the first run.
   - Commits: `test(e2e)`
   - Tests: F-4.9, F-4.10, F-4.11
   - Req: R12.1-R12.7
+  - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50599464298 (F-4.9, F-4.10 and F-4.11 in one test, 7.6 s).
 
 - [ ] 4.12 Automated accessibility checks on the main screens with `@axe-core/playwright`
   - `tests/e2e/accessibility.spec.ts` for the four screens in design 2.14, with the WCAG 2.0-2.2 A and AA tags, failing on any violation.
