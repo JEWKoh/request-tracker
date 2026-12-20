@@ -187,8 +187,10 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
 
 The agent ticks these only after they pass. The user checks in Parts 2, 3 and 4a are ticked only by the user.
 
-- [ ] All unit, component, integration and end-to-end tests pass, with none skipped, in every package (R20.1)
-- [ ] All flows in tasks 4.8-4.11 pass in GitHub Actions, with the run linked (R20.3)
+- [x] All unit, component, integration and end-to-end tests pass, with none skipped, in every package (R20.1)
+  - Evidence (reported by the user): the `test` job passes in run https://github.com/JEWKoh/request-tracker/actions/runs/50624143580 on `6e58730`, with `history` 418, `realtime` 98 and `web` 555 tests plus the `workflow` tests, none skipped. The agent checked the run log: all four counts match, `workflow` shows 230 passed, and the `e2e` job passed 12 of 12 with no skipped test.
+- [x] All flows in tasks 4.8-4.11 pass in GitHub Actions, with the run linked (R20.3)
+  - Evidence (reported by the user): the `e2e` job passed 12 of 12 tests in run https://github.com/JEWKoh/request-tracker/actions/runs/50605063825, and passes again in run https://github.com/JEWKoh/request-tracker/actions/runs/50624143580 on `6e58730`. The agent checked both run logs: each shows 12 passed, including F-4.8 and the F-4.9, F-4.10 and F-4.11 test.
 - [x] Coverage reported for every area in `SPEC.md` section 8. If an area is below target, list the important untested behavior and ask before writing more tests (R20.2)
   - Evidence (reported by the user): `history` domain 100% (target 90%), `history` API 99.3% (target 80%), `web` 98.7% (target 70%), `realtime` 88.8% (target 80%), `workflow` 99% (target 80%). No area is below target.
 - [x] `npm audit` run in the root and in each Node package including `tests`, and `.venv/bin/pip-audit -r requirements.txt` in `services/workflow`, with the results reported and no automatic upgrades (R20.4)

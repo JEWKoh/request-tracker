@@ -118,7 +118,8 @@ B11b is done when its tests, `npm test --workspaces --if-present` and the `web` 
 
 Part 4a is done when all tests pass, coverage in `web` is at or above 70%, and the user has checked the live link. The agent never ticks a user check (R14.5).
 
-- [ ] All unit and component tests pass, with none skipped (R14.1)
+- [x] All unit and component tests pass, with none skipped (R14.1)
+  - Evidence (reported by the user): the `test` job passes in run https://github.com/JEWKoh/request-tracker/actions/runs/50624143580 on `6e58730`, with `web` 555 tests, none skipped. The agent checked the run log and the count matches.
 - [x] `web` coverage is at or above 70%. If it is below, list the important untested behavior and ask before writing more tests (R14.2)
   - Evidence (reported by the user): `web` coverage is 98.7%.
 - [x] F-4a.9 User check: at 320, 768 and 1280 px wide there is no horizontal scrolling and the layout matches the rules above.

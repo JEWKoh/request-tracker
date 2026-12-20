@@ -2,7 +2,7 @@
 
 - Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37), B13 (#38), B14 (#43) and B15 (#44). Part 5 is built, and its completion items in `tasks.md` are ticked. All user checks are ticked. Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
 - Current: Part 5 completion, on `main` at `523de7c`: history 418 tests, realtime 98, web 555, none skipped, and CI `e2e` and `test` succeeded on the PR #44 head (run 50618488594). Coverage: history domain 98.59%, history API 97.37% (reported by the user; the agent measured 97.98%), web 98.14% (remeasured). `npm audit` found 0 vulnerabilities in every package, and `pip-audit` found none in `services/workflow`. Senior review done with no Critical findings, and the Required item was fixed in PR #44 (reported by the user).
-- Next: No work is planned for Parts 1 to 5 apart from the deferred hardening items below. Still unticked from Part 4: "All tests pass" in Part 4 and Part 4a, and "flows 4.8-4.11 pass in GitHub Actions" (needs a linked run).
+- Next: No work is planned for Parts 1 to 5 apart from the deferred hardening items below.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
