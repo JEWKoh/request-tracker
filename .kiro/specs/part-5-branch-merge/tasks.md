@@ -35,7 +35,7 @@ Branch: `b14-branch-merge`. All code is in `services/history/`. Order: 5.1, 5.2,
   - Tests: F-5.1, F-5.2, T-5.1, T-5.2, T-5.3, T-5.4, T-5.5, T-5.6, T-5.7, T-5.8, T-5.9, T-5.10, T-5.11, T-5.12, T-5.13, T-5.14, T-5.15, T-5.16, T-5.17, T-5.18, T-5.19, T-5.20
   - Req: R1.1-R1.11, R5.1-R5.8
 
-- [ ] 5.2 `history`: merge with no conflicts
+- [x] 5.2 `history`: merge with no conflicts
   - `domain/merge.ts` `planMerge` for the cases without a conflict, `DraftService.merge`, the route `POST /drafts/:draftId/merge`, the `conflict` error code for a merged draft, and the check in edit that refuses a merged draft.
   - `planMerge` leaves the case "both sides changed a field to different values" to 5.3. No test covers it here.
   - No change to `buildUndo`, the reducer or the publisher.
