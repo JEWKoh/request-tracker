@@ -1,8 +1,8 @@
 # Progress
 
-- Status: Parts 1, 2 and 3 are merged to `main`, and so are the Part 4 documents (#28), the Part 4a section of SPEC.md (#29) with its decisions (#30), the Part 4a documents (#31), B11a (#32) and B11b (#33). Open user checks: F-2.13 (Part 2) and F-3.13 (Part 3). Open problems: none
-- Current: B12 (`b12-integration`) is done: 4.1 to 4.6 and H1 to H4 are ticked. Its pull request is open. The 4.6 browser check with `npm run dev` was not run.
-- Next: B13, after the B12 pull request is merged and the user asks. No batch is open.
+- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b and B12 (#37). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3) and F-4a.9 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
+- Current: B13 (`b13-e2e`, draft pull request #38). Done: 4.7 and H5.
+- Next: 4.8, then 4.9 to 4.13 in the same branch.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
@@ -11,7 +11,6 @@
 ## Part 4 hardening
 - A rejected save restarts the edit form, which loses the typed draft and focus.
 - Decide whether `POST /requests` and `POST /requests/:id/undo` return 401 for an `Authorization` header, and update the SPEC.md check order.
-- Add `next build` to CI on pull requests.
 - Refetch events on a 409 `nothing_to_undo`.
 - `HttpEventPublisher` and `HttpWorkflowDelivery`: call `response.body?.cancel()`, so Node frees the connection.
 - Require `undoes` on `request.undone` in the history, web and realtime event schemas, changing all three together.

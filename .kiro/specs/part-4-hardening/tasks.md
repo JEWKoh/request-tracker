@@ -110,7 +110,7 @@ The B13 pull request is opened as a draft. The user marks it ready for review.
 
 The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` job, and each tick links the passing run.
 
-- [ ] 4.7 Playwright setup, starting all services with test tokens and clean data
+- [x] 4.7 Playwright setup, starting all services with test tokens and clean data
   - `tests` dev dependencies: `@playwright/test` and `@axe-core/playwright` (check the versions on npm first). `tests/playwright.config.ts` as in design 2.12, serving the non-demo static build from `web/out` on `127.0.0.1:3000`. `build:e2e` and `test:e2e` scripts. `.gitignore` adds the three paths in design 2.2.
   - `tests/e2e/fixtures.ts` (worker-scoped `system` fixture) and `tests/e2e/page.ts` (locator helpers, unique titles), as in design 2.12.
   - `chore(repo)`: the `concurrency` block and the `e2e` job in design 2.15. Check the current major tags of `actions/cache` and `actions/upload-artifact` before adding them.
@@ -119,13 +119,15 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
   - Commits: `chore(e2e)`, `chore(repo)`, `test(e2e)`
   - Tests: T-4.43
   - Req: R8.1-R8.9
+  - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50598823042. The `e2e` job ran on the draft pull request #38 and took 1 min 5 s.
 
-- [ ] H5 `next build` on pull requests *(no test)*
+- [x] H5 `next build` on pull requests *(no test)*
   - The "Build web" step of the `e2e` job runs `npm run build:e2e -w tests`, which is `next build` for `web` with demo mode off. It is added in the same `chore(repo)` commit as the job.
   - Verify: the `e2e` job on the B13 pull request shows the "Build web" step running `next build`, and a failed build would fail the job at that step.
   - Commits: none of its own (part of the 4.7 `chore(repo)` commit)
   - Tests: none
   - Req: R19.1, R19.2
+  - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50598823042. The "Build web" step ran `next build`.
 
 - [ ] 4.8 Create, edit, view history, undo
   - `tests/e2e/core.spec.ts`, the 4.8 row of design 2.13. Behavior from Part 1, so expected to pass on the first run.
