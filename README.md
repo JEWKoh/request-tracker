@@ -1,6 +1,6 @@
 # request-tracker
 
-An internal request tracker with change history and undo, built with Next.js, TypeScript, Node and Python using spec-driven development and TDD. Parts 1 to 5 are built: the MVP, live updates, automation, UI polish, hardening, and drafts with conflict resolution (Part 5, optional). The reviews, coverage and audits for Parts 4 and 5 are done. The user checks F-2.13 (Part 2), F-3.13 (Part 3), F-4a.9 and F-4a.10 (Part 4a) are still open. Its requirements, design and tasks live in `.kiro/specs/part-5-branch-merge/`.
+An internal request tracker with change history and undo, built with Next.js, TypeScript, Node and Python using spec-driven development and TDD. Parts 1 to 5 are built: the MVP, live updates, automation, UI polish, hardening, and drafts with conflict resolution (Part 5, optional). The reviews, coverage and audits for Parts 4 and 5 are done. The user checks F-2.13 (Part 2), F-3.13 (Part 3), F-4a.9 and F-4a.10 (Part 4a) are still open. The requirements, design and tasks of Part 5 live in `.kiro/specs/part-5-branch-merge/`.
 
 **Demo:** https://jewkoh.github.io/request-tracker/
 
