@@ -164,7 +164,7 @@ The existing 401 gap for `POST /requests` and `POST /requests/:id/undo` (`PROGRE
 | Inside `web` | Resolutions are `mine` or `theirs`. `web` does not compute conflicts. User text is rendered as text. |
 | Between services | No imports. `web` keeps its own copy of the types. |
 
-### 2.10 Clash check on separate draft files (decision Q5)
+### 2.10 Clash check on separate draft files (storage decision)
 
 - **Section 3 (storage and "only `history` changes request state"):** no clash. `drafts.jsonl` is append-only JSONL owned by `history`. Drafts are not requests. The event log stays the only source of request state.
 - **Seq rules (global, from 1, +1):** no clash, because draft records are not `Event`s and carry no `seq`. The merge event takes the next global `seq` like any other. Part 4 load checks and the `web` gap rule see an ordinary event.

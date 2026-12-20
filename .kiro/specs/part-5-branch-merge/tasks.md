@@ -85,8 +85,8 @@ The work fits the numbers 5.1-5.4 and the batches B14-B15. No number was added. 
 1. **Draft edit** (`PATCH /drafts/:draftId`) is in none of tasks 5.1-5.4. It is built in 5.1.
 2. **Create and merge controls** in `web` are not in task 5.4, which names only the conflict screen. They are built in 5.4.
 3. **Resolutions** in the merge request are not in 5.2 or 5.3, which name merge and detection. They are built in 5.3.
-4. **Error table (section 5):** needs a row `409 conflict`, and `ApiError` needs an optional `conflicts` list for that code. Both are needed by the decisions (Q3) and R3.7.
-5. **Check order (section 5):** names the 401 only for `PATCH`. The new `POST` endpoints get it too (Q9). The 401 gap for `POST /requests` and undo in `PROGRESS.md` stays open.
+4. **Error table (section 5):** needs a row `409 conflict`, and `ApiError` needs an optional `conflicts` list for that code. Both follow from the error-code decision and R3.7.
+5. **Check order (section 5):** names the 401 only for `PATCH`. The new `POST` endpoints get it too, by the Authorization decision. The 401 gap for `POST /requests` and undo in `PROGRESS.md` stays open.
 6. **`history` endpoint table (section 5):** needs the three new endpoints. The `TrackerClient` text ("one method per `history` endpoint") needs a note: the draft calls are in a separate `DraftClient`, and there is no client method for the draft edit.
 7. **`--data-dir` and data files (section 5, README):** `drafts.jsonl` is a third file. The README paragraph on data files lists two. No task updates the README, because tasks 5.1-5.4 have none for it.
 8. **Section 8 targets** have no Part 5 row. The existing areas are used: `history` domain 90%, `history` API 80%, `web` 70%.

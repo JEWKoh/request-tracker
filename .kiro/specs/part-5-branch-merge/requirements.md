@@ -34,7 +34,7 @@ Not covered: discarding or listing drafts, any screen other than the create and 
 
 **User story:** As a user, I want to start a draft from any earlier point in a request's history and change it, so that I can try changes without touching the live request.
 
-Source: task 5.1; sections 3 (Storage), 5 (Data, Persistence), 6, 9 (Fail fast); decisions Q1, Q5.
+Source: task 5.1; sections 3 (Storage), 5 (Data, Persistence), 6, 9 (Fail fast); user decisions on draft edits and draft storage.
 
 #### Acceptance criteria
 
@@ -54,7 +54,7 @@ Source: task 5.1; sections 3 (Storage), 5 (Data, Persistence), 6, 9 (Fail fast);
 
 **User story:** As a user, I want to merge a draft back when nothing clashes, so that my changes reach the live request.
 
-Source: task 5.2; sections 4 (rule 4), 5 (Data, Persistence, Undo), 6, 9 (Fail fast); decisions Q3, Q5, Q6.
+Source: task 5.2; sections 4 (rule 4), 5 (Data, Persistence, Undo), 6, 9 (Fail fast); user decisions on error codes, storage and undo.
 
 #### Acceptance criteria
 
@@ -73,7 +73,7 @@ Source: task 5.2; sections 4 (rule 4), 5 (Data, Persistence, Undo), 6, 9 (Fail f
 
 **User story:** As a user, I want to be told when my draft and the live request changed the same field, and to choose which value wins, so that a merge never silently overwrites someone's change.
 
-Source: tasks 5.3 and 5.4; sections 4 (rule 5), 5, 9 (Fail fast); decisions Q2, Q3, Q4.
+Source: tasks 5.3 and 5.4; sections 4 (rule 5), 5, 9 (Fail fast); user decisions on what a conflict is, error codes and resolutions.
 
 #### Acceptance criteria
 
@@ -90,7 +90,7 @@ Source: tasks 5.3 and 5.4; sections 4 (rule 5), 5, 9 (Fail fast); decisions Q2, 
 
 **User story:** As a user, I want to create a draft, merge it, and when a field clashes, choose which value to keep, so that I can finish the merge.
 
-Source: tasks 5.4; sections 4 (Rules between components in web), 6, 7, 11; Part 4a rules for layout and controls; decisions Q1, Q4, Q7, Q8.
+Source: tasks 5.4; sections 4 (Rules between components in web), 6, 7, 11; Part 4a rules for layout and controls; user decisions on web controls, resolutions, demo mode and optimistic updates.
 
 #### Acceptance criteria
 
@@ -117,7 +117,7 @@ Source: tasks 5.4; sections 4 (Rules between components in web), 6, 7, 11; Part 
 
 **User story:** As the owner of `history`, I want every new write to be checked as strictly as the existing ones, so that drafts and merges cannot be used to get around a rule.
 
-Source: tasks 5.1-5.3; sections 4, 5 (error table, check order), 7; decisions Q3, Q9.
+Source: tasks 5.1-5.3; sections 4, 5 (error table, check order), 7; user decisions on error codes and the Authorization header.
 
 #### Acceptance criteria
 
@@ -135,7 +135,7 @@ Source: tasks 5.1-5.3; sections 4, 5 (error table, check order), 7; decisions Q3
 
 **User story:** As the project owner, I want this optional part kept to its four tasks, so that it does not grow into new features.
 
-Source: section 1 (Spec changes), section 2 (Part 5), section 3 (Microservice rules), sections 14, 15, 16; decisions Q5, Q7.
+Source: section 1 (Spec changes), section 2 (Part 5), section 3 (Microservice rules), sections 14, 15, 16; user decisions on storage and demo mode.
 
 #### Acceptance criteria
 
@@ -152,7 +152,7 @@ Source: section 1 (Spec changes), section 2 (Part 5), section 3 (Microservice ru
 
 **User story:** As the project owner, I want a clear end to Part 5, so that I know when it is finished.
 
-Source: decision Q10; sections 8, 13, 14 (Honesty).
+Source: user decision on completion; sections 8, 13, 14 (Honesty).
 
 #### Acceptance criteria
 
