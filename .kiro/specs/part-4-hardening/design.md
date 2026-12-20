@@ -377,6 +377,8 @@ jobs:
           restore-keys: next-${{ hashFiles('package-lock.json') }}-
       - name: Build web
         run: npm run build:e2e -w tests
+      - name: Integration tests
+        run: npm run test:integration -w tests
       - name: End-to-end tests
         run: npm run test:e2e -w tests
       - name: Fail on skipped tests
@@ -410,7 +412,7 @@ How each choice keeps the run short:
 | `workers: 1` with about 7 tests, each waiting on conditions | Expected test time is under 2 minutes. 4.11 is the longest, at about 30 s |
 | `retries: 0` and `timeout-minutes: 10` | A failure is reported once, and a hang stops at 10 minutes |
 | `concurrency` with `cancel-in-progress` | A new push stops the run it replaces |
-| Integration tests run locally, not in CI | Saves a second set of service starts per run (section 1) |
+| Integration tests run in the same job, in their own step before Playwright | Their fixed ports never overlap with the end-to-end run, and no second job repeats the install |
 
 The expected `e2e` job time is about 4 minutes: about 1 minute for install, 1 for the browser and build, and 2 for the tests. The first B13 pull request reports the real time.
 

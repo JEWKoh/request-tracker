@@ -75,6 +75,8 @@ jobs:
           restore-keys: next-${{ hashFiles('package-lock.json') }}-
       - name: Build web
         run: npm run build:e2e -w tests
+      - name: Integration tests
+        run: npm run test:integration -w tests
       - name: End-to-end tests
         run: npm run test:e2e -w tests
       - name: Fail on skipped tests
