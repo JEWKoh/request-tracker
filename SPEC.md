@@ -307,7 +307,11 @@ The accessibility checks in task 4.12 then run on this UI.
 **Part 4 is done when** all tests pass, coverage is reported against section 8, and the junior review is complete.
 
 ### Part 5: Branch and merge (optional)
-This part has no API contract yet. Its `design.md` must define the endpoints and event types, and be approved before any code is written.
+Its endpoints are in section 5, and it adds no event type. Its `design.md` must be approved before any code is written.
+
+Known limits:
+- There is no endpoint to list drafts. After a reload, `web` cannot offer to merge a draft that it created. The API still can.
+- In a merge, `theirs` takes the live value at merge time. If the live value changes after the conflict screen was shown and before it is completed, a field that already has a choice takes the newer value.
 
 **B14: Branch and merge logic**
 - [ ] 5.1 `history`: branch a draft from any past event
@@ -316,6 +320,8 @@ This part has no API contract yet. Its `design.md` must define the endpoints and
 
 **B15: Conflict UI**
 - [ ] 5.4 `web`: conflict resolution screen
+
+**Part 5 is done when** all tests pass, coverage meets section 8, and the senior review is done. There is no junior review for Part 5.
 
 ## 3. Architecture
 
@@ -416,7 +422,13 @@ type Run = {
   attempts: number
 }
 
-type ApiError = { error: { code: string; message: string } }
+type ApiError = {
+  error: {
+    code: string
+    message: string
+    conflicts?: { field: 'title' | 'priority' | 'status' | 'assignee'; mine: string | null; theirs: string | null }[]  // only on 409 conflict, Part 5
+  }
+}
 ```
 
 All non-2xx responses use `ApiError`, including errors raised before a route runs, such as malformed JSON or an oversized body.
@@ -428,12 +440,13 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 | 403 | `forbidden` | The `workflow` token is used to change a field or value it is not permitted to, or on an endpoint it may not use |
 | 404 | `not_found` | Unknown request id, unmatched route or unsupported method. The message does not repeat the requested path |
 | 409 | `nothing_to_undo` | Undo when the request has no update left to undo |
+| 409 | `conflict` | Part 5. A merge with conflicting fields that have no resolution, with `conflicts` in the body. Or an edit or merge of a draft that is already merged, with no `conflicts` |
 | 409 | `precondition_failed` | A `workflow` write when the request is no longer `high` priority or no longer unassigned |
 | 413 | `payload_too_large` | Body over 10 KB |
 | 429 | `rate_limited` | Write rate limit exceeded |
 | 500 | `internal_error` | Unexpected server error. The message is generic, and the body has no stack trace, file path or error text. The real error is logged on the server only |
 
-`history` checks in this order: rate limit (429), `Authorization` header on `PATCH` (401), body size (413), body validation (400), lookup (404), state check (409). The 401 comes before the body is read.
+`history` checks in this order: rate limit (429), `Authorization` header on `PATCH` and on the Part 5 `POST` endpoints (401), body size (413), body validation (400), lookup (404), state check (409). The 401 comes before the body is read.
 
 ### history (:3001)
 
@@ -445,18 +458,21 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 | `PATCH /requests/:id` | `{ actor, changes }` from a browser, `{ changes }` with the workflow token | 200 `Event` | 400 invalid or empty `changes`, 401 bad token, 403 not permitted, 404 unknown id, 409 workflow precondition failed |
 | `GET /requests/:id/events` | | 200 `Event[]` in `seq` order | 400 invalid id, 404 unknown id |
 | `POST /requests/:id/undo` | `{ actor }` | 200 `Event` of type `request.undone` | 400 invalid, 404 unknown id, 409 nothing to undo |
+| `POST /requests/:id/drafts` (Part 5) | `{ actor, eventId }` | 201 `Draft` | 400 invalid, 401 header, 403 workflow token, 404 unknown request or event |
+| `PATCH /drafts/:draftId` (Part 5) | `{ actor, changes }`, as for `PATCH /requests/:id` | 200 `Draft` | 400 invalid, 401 header, 403 workflow token, 404 unknown draft, 409 conflict (already merged) |
+| `POST /drafts/:draftId/merge` (Part 5) | `{ actor, resolutions? }`, each resolution `mine` or `theirs` | 200 `{ draft, event }`, with `event` `null` when nothing changes | 400 invalid, 401 header, 403 workflow token, 404 unknown draft, 409 conflict |
 
 - `priority` defaults to `normal`, `status` to `open`, `assignee` to `null`.
 - A `request.created` event has all four fields in `changes`.
 - **Browser edits:** `changes` may contain any of `title`, `priority`, `status` and `assignee`. `assignee` is `null` or a string of 1-50 characters after trimming, with no allowlist. `title` and `assignee` are stored trimmed. If every field in `changes` equals its current value, the edit is a no-op and is rejected with 400 `invalid_request`.
-- **Part 1 scope:** all `history` endpoints above are built in Part 1, except the workflow token path. In Part 1, `PATCH` accepts only the browser shape, and a `PATCH` with an `Authorization` header is rejected with 401 `unauthorized` before the body is read. The token path, 403 and the `PATCH` 409 arrive in task 3.5, where the token check replaces this rejection at the same point in the check order. The outbox arrives in task 3.7.
+- **Part 1 scope:** all `history` endpoints above are built in Part 1, except the workflow token path and the three Part 5 draft endpoints. In Part 1, `PATCH` accepts only the browser shape, and a `PATCH` with an `Authorization` header is rejected with 401 `unauthorized` before the body is read. The token path, 403 and the `PATCH` 409 arrive in task 3.5, where the token check replaces this rejection at the same point in the check order. The outbox arrives in task 3.7.
 - **Persistence:** writes are serialised, one at a time, and `history` responds only after the append completes. On startup, a truncated last line is removed and the number of bytes removed is logged, and a corrupt line anywhere else stops startup. When `history` opens the log, it removes a truncated last line, which was never acknowledged to a client, and logs how many bytes it removed; if the last line is complete but has no newline, it adds one. "State is identical after a restart" means after a clean restart.
 - **Undo** targets the most recent `request.updated` event for that request that has not already been undone, by any actor. It appends a `request.undone` event whose `changes` are the values those fields had immediately before the target event. The target and those values come from the pure domain function `buildUndo` (B2). Events are never deleted or edited. Creation and undo events cannot be undone.
 - **Outbox** (Part 3, task 3.7): a `request.created` event is pending delivery until `workflow` answers 202. Pending deliveries survive a restart, including a crash straight after the event was persisted. Retry every 5 seconds.
 
 ### TrackerClient (web)
 
-`TrackerClient` has one method per `history` endpoint: `listRequests`, `createRequest`, `updateRequest`, `listEvents` and `undo`.
+`TrackerClient` has one method per `history` endpoint: `listRequests`, `createRequest`, `updateRequest`, `listEvents` and `undo`. The Part 5 draft calls, `createDraft` and `mergeDraft`, are in a separate `DraftClient`, so `TrackerClient` and `DemoClient` do not change. Demo mode has no `DraftClient`, and `web` does not show the draft controls. The draft edit has no client method.
 
 Its contract tests are one shared test function in `web` that takes a client factory. The HTTP client runs it against an injected fake `fetch` that returns the `history` responses defined in this section. `DemoClient` runs it against jsdom's `localStorage`.
 
@@ -501,8 +517,8 @@ A service requires a variable only from the part that introduces its use. For ex
 
 - Each package has its own `.env.example`. The README explains how to copy each one to `.env`.
 - `WEB_ORIGIN` is required. `history` refuses to start without it.
-- The `history` data file path and rate limit are passed to the app factory, not read from environment variables. The default data file is `services/history/data/events.jsonl`, which is gitignored.
-- `history` and `workflow` accept one optional command-line argument, `--data-dir <dir>`, never an environment variable, which puts their data files in that directory, and without it the default paths are unchanged.
+- The `history` data file path and rate limit are passed to the app factory, not read from environment variables. The default data file is `services/history/data/events.jsonl`, which is gitignored. From Part 5, `history` also keeps drafts in `drafts.jsonl` next to it, with its path passed to the app factory in the same way.
+- `history` and `workflow` accept one optional command-line argument, `--data-dir <dir>`, never an environment variable, which puts their data files in that directory (for `history`: `events.jsonl`, `delivered.jsonl` and, from Part 5, `drafts.jsonl`), and without it the default paths are unchanged.
 
 ## 6. State management
 
@@ -568,6 +584,9 @@ Run the scans at the end of each part and report the results. Do not auto-upgrad
 | 1 | `web` | 70% coverage, including create, edit, undo and error states |
 | 2-3 | `realtime` and `workflow` | 80% coverage, including bad tokens, duplicates, retries and restarts |
 | 4 | Playwright | All flows in 4.8-4.11 pass |
+| 5 | `history` domain | 90% coverage |
+| 5 | `history` API | 80% coverage, including 400, 404 and 409 |
+| 5 | `web` | 70% coverage, including the create and merge controls and the conflict screen |
 
 Areas map to folders. "`history` reducer and undo" is `services/history/src/domain/`. "`history` API" is `routes/`, `services/` and `repositories/` in `services/history/src/`.
 
