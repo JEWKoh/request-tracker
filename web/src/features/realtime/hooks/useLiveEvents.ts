@@ -24,6 +24,8 @@ export function useLiveEvents(): string {
 
     return source.subscribe({
       onMessage: (data) => {
+        // BREAK CHECK, never merged: ignore every message.
+        if (data !== undefined) return
         const list = queryClient.getQueryData<ListRequestsResponse>(requestsQueryKey)
         const result = handleLiveMessage(data, list?.lastSeq)
         if (result.kind === 'gap') return refetch()
