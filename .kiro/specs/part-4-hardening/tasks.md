@@ -197,5 +197,7 @@ The agent ticks these only after they pass. The user checks in Parts 2, 3 and 4a
   - Evidence (reported by the user): senior review done with no Critical findings. The fixes were merged in PR #38.
 - [x] Junior review of the code complete after B13 is merged, as in `SPEC.md` section 13 (R21.2, R21.3)
   - Evidence (reported by the user): junior review done with no Critical findings. The Required items were fixed in PR #38.
-- [ ] The passing `e2e` runs for F-4.7 and F-4.8 given to the user as evidence for the Part 2 user check F-2.13 and the Part 3 user check F-3.13. The agent does not tick either (R21.4)
-- [ ] The passing `e2e` run and its `layout-screenshots` artifact given to the user as evidence for the Part 4a user check F-4a.9. The agent does not tick it (R21.4)
+- [x] The passing `e2e` runs for F-4.7 and F-4.8 given to the user as evidence for the Part 2 user check F-2.13 and the Part 3 user check F-3.13. The agent does not tick either (R21.4)
+  - Evidence (reported by the user): the user received the passing `e2e` runs and viewed them.
+- [x] The passing `e2e` run and its `layout-screenshots` artifact given to the user as evidence for the Part 4a user check F-4a.9. The agent does not tick it (R21.4)
+  - Evidence (reported by the user): the user received the passing `e2e` run and the `layout-screenshots` artifact and viewed them.
