@@ -74,10 +74,18 @@ B15 is done when its tests, `npm test --workspaces --if-present` and `npm run ty
 
 Part 5 is done when all tests pass, coverage meets `SPEC.md` section 8, and the senior review is done. There is no junior review (R7.2). The agent ticks an item only after it passes.
 
-- [ ] All unit, component and API tests pass, with none skipped (R7.1)
-- [ ] Coverage reported per area: `history` domain (`services/history/src/domain/`) against 90%, `history` API against 80%, `web` against 70%. If an area is below target, list the important untested behavior and ask before writing more tests (R7.1, R7.3)
-- [ ] Senior review of the B14 and B15 pull requests complete, as in `SPEC.md` section 13 (R7.1)
-- [ ] `npm audit` run and reported, as at the end of every part (`SPEC.md` section 7). Not a done condition
+- [x] All unit, component and API tests pass, with none skipped (R7.1)
+  - Evidence (checked by the agent on `main` at `523de7c`, which has the same tree as the PR #44 head `5221bfb`): `history` 418 tests, `realtime` 98, `web` 555, none skipped. The counts match the ones reported by the user.
+  - Evidence (checked by the agent in GitHub Actions): CI run [50618488594](https://github.com/JEWKoh/request-tracker/actions/runs/50618488594) on `5221bfb`: job `e2e` succeeded, and job `test` (typecheck, unit tests and `workflow` pytest) succeeded. CI runs on pull requests only, so no run exists for the merge commit itself.
+- [x] Coverage reported per area: `history` domain (`services/history/src/domain/`) against 90%, `history` API against 80%, `web` against 70%. If an area is below target, list the important untested behavior and ask before writing more tests (R7.1, R7.3)
+  - Evidence (reported by the user): `history` domain 98.59%, `history` API 97.37%, `web` 98.12% (measured before the last fix round).
+  - Evidence (checked by the agent, statements, `main` at `523de7c`): `history` domain 98.59% (matches). `web` 98.14%, which replaces the 98.12% above. `history` API (`routes/`, `services/` and `repositories/` together) 97.98%, which does not match the reported 97.37%; the agent could not reproduce that number, and both are above the 80% target.
+  - No area is below target.
+- [x] Senior review of the B14 and B15 pull requests complete, as in `SPEC.md` section 13 (R7.1)
+  - Evidence (reported by the user): senior review done with no Critical findings. The Required item, a design update for focus and Cancel, was fixed in PR #44.
+  - Checked by the agent: PR #44 changed `design.md` for T-5.56 (focus goes to the "Drafts" heading, "Complete merge" and "Cancel" are disabled while the call is pending). The review findings themselves were not checked.
+- [x] `npm audit` run and reported, as at the end of every part (`SPEC.md` section 7). Not a done condition
+  - Evidence (checked by the agent on `main` at `523de7c`, nothing upgraded): `npm audit` found 0 vulnerabilities in the root, `services/history`, `services/realtime`, `web` and `tests`. All five share the root `package-lock.json`. `pip-audit` 2.10.1 on `services/workflow/requirements.txt` and `requirements-dev.txt` found no known vulnerabilities.
 
 ## Mismatches with `SPEC.md`
 
