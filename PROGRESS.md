@@ -1,6 +1,6 @@
 # Progress
 
-- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37), B13 (#38), B14 (#43) and B15 (#44). Part 5 is built, and its completion items in `tasks.md` are ticked. Open user checks: F-2.13 (Part 2), F-3.13 (Part 3), F-4a.9 and F-4a.10 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
+- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37), B13 (#38), B14 (#43) and B15 (#44). Part 5 is built, and its completion items in `tasks.md` are ticked. All user checks are ticked. Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
 - Current: Part 5 completion, on `main` at `523de7c`: history 418 tests, realtime 98, web 555, none skipped, and CI `e2e` and `test` succeeded on the PR #44 head (run 50618488594). Coverage: history domain 98.59%, history API 97.37% (reported by the user; the agent measured 97.98%), web 98.14% (remeasured). `npm audit` found 0 vulnerabilities in every package, and `pip-audit` found none in `services/workflow`. Senior review done with no Critical findings, and the Required item was fixed in PR #44 (reported by the user).
 - Next: The user ticks F-2.13, F-3.13, F-4a.9 and F-4a.10. Open from Part 4: tick "All tests pass" in Part 4 and Part 4a, and "flows 4.8-4.11 pass in GitHub Actions" (needs a linked run). Nothing is planned beyond Part 5.
 

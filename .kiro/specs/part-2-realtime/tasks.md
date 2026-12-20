@@ -112,5 +112,6 @@ The agent ticks these only after they pass. The user checks are ticked only by t
   - Evidence: Part 2 senior review report, given by the user (the report is not in the repo). `npm audit` reported 0 vulnerabilities in `history`, `realtime` and `web`, with and without dev dependencies.
 - [x] Senior review of the B7 and B8 pull requests complete, as in `SPEC.md` section 13 (R13.1)
   - Evidence: Part 2 senior review report, given by the user (the report is not in the repo). It covered `services/realtime` (B7) and PR #18 (B8).
-- [ ] User check: with `history`, `realtime` and `web` running, a change in one window appears in another without refreshing (F-2.13, R13.2)
+- [x] User check: with `history`, `realtime` and `web` running, a change in one window appears in another without refreshing (F-2.13, R13.2)
+  - Evidence (reported by the user): covered by the CI end-to-end test F-4.7, which passes in the `e2e` job. The user confirmed the green run.
 - [x] User check: on the live demo link, two tabs show each other's changes and nothing is lost after a refresh (F-2.14)

@@ -121,8 +121,10 @@ Part 4a is done when all tests pass, coverage in `web` is at or above 70%, and t
 - [ ] All unit and component tests pass, with none skipped (R14.1)
 - [x] `web` coverage is at or above 70%. If it is below, list the important untested behavior and ask before writing more tests (R14.2)
   - Evidence (reported by the user): `web` coverage is 98.7%.
-- [ ] F-4a.9 User check: at 320, 768 and 1280 px wide there is no horizontal scrolling and the layout matches the rules above.
+- [x] F-4a.9 User check: at 320, 768 and 1280 px wide there is no horizontal scrolling and the layout matches the rules above.
   - Evidence: Part 4 task 4.12 saves one screenshot per width as the `layout-screenshots` artifact of the `e2e` run. Only the user ticks this item.
-- [ ] F-4a.10 User check: submitting an empty title shows the message and moves focus to the title.
+  - Evidence (reported by the user): the user viewed the layout screenshots at 320, 768 and 1280 px.
+- [x] F-4a.10 User check: submitting an empty title shows the message and moves focus to the title.
+  - Evidence (reported by the user): tested on the create form (typing after an empty submit went into the title field) and on the edit form (the message shows and the keyboard opens after one tap of Save).
 
 The accessibility checks in task 4.12 then run on this UI. `PROGRESS.md` then moves to B12.

@@ -144,6 +144,7 @@ The agent ticks these only after they pass. The user checks are ticked only by t
   - Evidence: Part 3 senior review report, given by the user (the report is not in the repo). `npm audit` found 0 vulnerabilities in `history`, `realtime`, `web` and the root. `pip-audit` found none.
 - [x] Senior review of the B9, B10 and B11 pull requests complete, as in `SPEC.md` section 13 (R16.1)
   - Evidence: Part 3 senior review report, given by the user (the report is not in the repo). The review covered B9, B10 and B11. Its findings were fixed in PR #25.
-- [ ] User check: with all four processes running, a new high priority request is assigned to `on-call` with no user action (F-3.13, R16.2)
+- [x] User check: with all four processes running, a new high priority request is assigned to `on-call` with no user action (F-3.13, R16.2)
+  - Evidence (reported by the user): covered by the CI end-to-end test F-4.8, which passes in the `e2e` job. The user confirmed the green run.
 - [x] User check: on the live demo link, a high priority request is assigned to `on-call` and its run shows succeeded (F-3.14)
   - Evidence: Checked by the user on the live demo link: a high priority request was assigned to `on-call` and its run showed succeeded.
