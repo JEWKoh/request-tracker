@@ -23,6 +23,13 @@ export const undoButton = (page: Page): Locator => page.getByRole('button', { na
 export const requestItem = (page: Page, title: string): Locator =>
   page.getByRole('region', { name: 'Requests' }).getByRole('button', { name: title })
 
+// The whole list row of a request: its button and the run status next to it.
+export const requestRow = (page: Page, title: string): Locator =>
+  page
+    .getByRole('region', { name: 'Requests' })
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: title }) })
+
 // Opens a new browser context on web, as a second window.
 export async function openWindow(browser: Browser): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext({ baseURL: WEB_ORIGIN })
