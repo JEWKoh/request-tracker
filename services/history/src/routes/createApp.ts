@@ -102,6 +102,9 @@ export async function createApp(options: AppOptions): Promise<Express> {
   // The Part 5 POST endpoints accept no Authorization header except the workflow token, which the middleware above has
   // already answered with 403. Any other header is a 401, before the body is read.
   app.post(['/requests/:id/drafts', '/drafts/:draftId/merge'], (req, _res, next) => next(req.headers.authorization === undefined ? undefined : unauthorized()))
+  // A workflow caller may not edit a draft. This is answered before the body is read, so a malformed or an
+  // oversized body gets 403, as on the two POST endpoints above. Any other caller goes on to the body.
+  app.patch('/drafts/:draftId', (_req, res, next) => next(res.locals.caller === 'workflow' ? forbidden() : undefined))
   app.use(express.json({ limit: '10kb' }))
 
   app.get('/requests', (_req, res) => {
@@ -147,8 +150,6 @@ export async function createApp(options: AppOptions): Promise<Express> {
   })
 
   app.patch('/drafts/:draftId', async (req, res) => {
-    // A workflow caller may not edit a draft. This is answered before the id and the body are read.
-    if (res.locals.caller === 'workflow') throw forbidden()
     const id = parse(draftId, req.params.draftId)
     const body = parse(updateDraftBody, req.body)
     res.json(await drafts.edit(id, body))
