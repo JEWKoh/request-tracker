@@ -226,7 +226,6 @@ Nothing is planned beyond Part 5. The full plan is in [`SPEC.md`](SPEC.md).
 - **There is no TLS or mTLS.** Everything is meant to run on one machine.
 - Both are required before any real deployment. Do not expose `history` to a network you do not control.
 - **Demo mode gives no security guarantees.** It runs in the browser, and its data can be read and changed by anyone using that browser.
-- **Integration tests run in CI.** The `e2e` job runs them in one step before the Playwright step, so they never run at the same time as the end-to-end tests. They use the fixed ports 3001, 3002 and 8000, so they cannot run beside `npm run dev` or any other process on those ports.
 - Demo data belongs to one browser. It is not shared between browsers or devices. If the browser refuses to save, the demo keeps working in memory, shows a notice, and loses the changes on refresh.
 - Demo runs are kept in memory only. After a refresh, earlier requests have no run and show no run status, and a run that was still going is lost.
 - Other demo tabs do not show run status. Only the tab where a request was created has its run. The other tabs still show the `on-call` assignment.
