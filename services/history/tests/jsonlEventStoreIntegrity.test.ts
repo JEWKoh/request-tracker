@@ -80,7 +80,7 @@ describe('JsonlEventStore failed append', () => {
 })
 
 describe('JsonlEventStore failed append after earlier writes', () => {
-  it('T-4.53 cuts a failed write back to the end of the writes that succeeded before it', async () => {
+  it('T-4.61 cuts a failed write back to the end of the writes that succeeded before it', async () => {
     const file = join(await makeTempDir(), 'events.jsonl')
     const [first, second, third, fourth] = [
       created(1, REQUEST_A, 'Fix printer'),
@@ -100,7 +100,7 @@ describe('JsonlEventStore failed append after earlier writes', () => {
     expect(await readFile(file, 'utf8')).toBe(line(first) + line(second) + line(fourth))
   })
 
-  it('T-4.54 counts bytes, not characters, when the titles are not ASCII', async () => {
+  it('T-4.62 counts bytes, not characters, when the titles are not ASCII', async () => {
     const earlier = created(1, REQUEST_A, 'Réparer l’imprimante 🖨️')
     const file = await logWith(line(earlier))
     const store = await JsonlEventStore.open(file, recordingLogger(), faultyFiles({ failFrom: 2, failCount: 1 }))
@@ -113,7 +113,7 @@ describe('JsonlEventStore failed append after earlier writes', () => {
     expect((await JsonlEventStore.open(file, recordingLogger())).readAll()).toEqual([earlier, second])
   })
 
-  it('T-4.55 cuts a failed write back to the newline that open added to a log with no final newline', async () => {
+  it('T-4.63 cuts a failed write back to the newline that open added to a log with no final newline', async () => {
     const first = created(1, REQUEST_A, 'Fix printer')
     const file = await logWith(JSON.stringify(first))
     const store = await JsonlEventStore.open(file, recordingLogger(), faultyFiles({ failFrom: 1, failCount: 1 }))
@@ -231,7 +231,7 @@ describe('JsonlEventStore.open integrity checks', () => {
     await expect(JsonlEventStore.open(file, recordingLogger())).rejects.toThrow('Event log line 1 is corrupt.')
   })
 
-  it('T-4.58 throws for an event with no at', async () => {
+  it('T-4.64 throws for an event with no at', async () => {
     const { at: _at, ...withoutAt } = created(1, REQUEST_A, 'Fix printer')
     const file = await logWith(line(withoutAt))
 
