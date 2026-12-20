@@ -1,6 +1,7 @@
 import { expect, test } from './fixtures.js'
 import {
   createRequest,
+  historyPanel,
   requestItem,
   requestRow,
   saveEdit,
@@ -15,12 +16,18 @@ const UNAVAILABLE = 'Run status unavailable'
 test('F-4.9, F-4.10 and F-4.11 the app works with workflow stopped and catches up when it starts again', async ({ page, system }) => {
   test.setTimeout(90_000)
   try {
+    // A request that exists before workflow stops, so the list has a row to show, also when this test runs alone.
+    const existing = uniqueTitle('workflow down existing')
+    await page.goto('/')
+    await createRequest(page, existing)
+
     await system.stopWorkflow()
     await page.goto('/')
 
-    // F-4.9: the notice shows once, and the list loads.
+    // F-4.9: the notice shows once, and the list loads: the request is shown and the list has no error.
     await expect(page.getByText(UNAVAILABLE)).toHaveCount(1, { timeout: SERVICE_STEP_MS })
-    await expect(page.getByRole('region', { name: 'Requests' }).getByText('Loading requests…')).toHaveCount(0)
+    await expect(requestItem(page, existing)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Requests' }).getByRole('alert')).toHaveCount(0)
 
     // F-4.10: create, edit and undo work, and a high priority request stays unassigned.
     const normal = uniqueTitle('workflow down normal')
@@ -28,6 +35,7 @@ test('F-4.9, F-4.10 and F-4.11 the app works with workflow stopped and catches u
     await selectRequest(page, normal)
     await saveEdit(page, { priority: 'Low' })
     await expect(requestItem(page, normal)).toContainText('Low')
+    await expect(historyPanel(page).getByRole('listitem').filter({ hasText: /updated/ }).filter({ hasText: 'priority: Low' })).toHaveCount(1)
     await undoButton(page).click()
     await expect(requestItem(page, normal)).toContainText('Normal')
 
