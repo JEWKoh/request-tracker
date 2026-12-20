@@ -1,5 +1,8 @@
 export class NotFoundError extends Error {}
 
+// A draft, or the event that a draft is branched from, does not exist.
+export class DraftNotFoundError extends NotFoundError {}
+
 // Every field in an edit already has the requested value.
 export class NoOpChangeError extends Error {}
 

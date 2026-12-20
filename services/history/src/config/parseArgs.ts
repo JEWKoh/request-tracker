@@ -3,7 +3,7 @@ import { isAbsolute, join } from 'node:path'
 import { parseArgs as parseNodeArgs } from 'node:util'
 
 // Empty when --data-dir is not given, so createApp uses its default files.
-export type DataPaths = { dataFile?: string; deliveredFile?: string }
+export type DataPaths = { dataFile?: string; deliveredFile?: string; draftsFile?: string }
 
 function isDirectory(path: string): boolean {
   try {
@@ -20,5 +20,5 @@ export function parseArgs(argv: readonly string[]): DataPaths {
   const dir = values['data-dir']
   if (dir === undefined) return {}
   if (!isAbsolute(dir) || !isDirectory(dir)) throw new Error('--data-dir must be an absolute path to an existing directory.')
-  return { dataFile: join(dir, 'events.jsonl'), deliveredFile: join(dir, 'delivered.jsonl') }
+  return { dataFile: join(dir, 'events.jsonl'), deliveredFile: join(dir, 'delivered.jsonl'), draftsFile: join(dir, 'drafts.jsonl') }
 }
