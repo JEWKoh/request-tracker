@@ -567,6 +567,8 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.26 | Hook | `useLiveConnection` | A source with connection state that changes, and a source without it | Follows the source's state. `'checking'` for the source without it | 4.6 |
 | T-4.27 | Component | `page.tsx` with failing health clients | Both health checks fail | The request list and create form work as before | 4.6 |
 | T-4.48 | Component | `StatusBar` | Both health checks unanswered, `realtime` `'checking'` | `history: checking`, `realtime: checking` and `workflow: checking` | 4.6 |
+| T-4.59 | Unit | `HttpHealthClient` | `fetch` never answers until its signal aborts (fake timers) | Still waiting at 1.999 seconds. `false` at 2 seconds | 4.6 |
+| T-4.60 | Unit | `HttpHealthClient` | The service answers 200 `{ "status": "ok" }` (fake timers) | `true`, and no timer is left running | 4.6 |
 
 ### history: hardening (H2-H4)
 
@@ -588,6 +590,12 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.41 | API | `GET /health` | The workflow token, on `/health`, `/HEALTH` and `/health/` | 200 `{ "status": "ok" }` for each | H4 |
 | T-4.42 | API | `GET /requests` | The workflow token | 403 `forbidden`, as before | H4 |
 | T-4.49 | API | `history` after a failed rollback | Two `POST /requests` and one `GET /requests` | Each write gets 500 `internal_error` with the generic body, and the logger has one error in total for the refused writes. `GET /requests` returns 200 with the earlier requests | H2 |
+| T-4.53 | Unit | `JsonlEventStore.append` | One write succeeds, then the next fails half way | The file is cut back to the end of the first write, not to its length when opened. `readAll` is unchanged, and the next append succeeds | H2 |
+| T-4.54 | Unit | `JsonlEventStore.append` | A log with a non-ASCII title is opened, a write with a non-ASCII title succeeds, then one fails half way | The file is cut back to the end of the successful write. Sizes are in bytes, not characters | H2 |
+| T-4.55 | Unit | `JsonlEventStore.append` | A log with a complete last line and no final newline is opened, then a write fails half way | The file is cut back to the newline that `open` added | H2 |
+| T-4.56 | Unit | `JsonlEventStore.append` | A log with a truncated last line is opened, then a write fails half way | The file is cut back to the end of the last complete line | H2 |
+| T-4.57 | Unit | `JsonlEventStore.open` | An unknown field on each event type, and in the `changes` of each | Throws `Event log line N is corrupt.` for that line, for each | H2 |
+| T-4.58 | Unit | `JsonlEventStore.open` | `at` that is text that is not a date, a date with no time, a month of 13, an hour of 25, a number, `null`, an empty string, and no `at` | Throws for that line, for each | H2 |
 
 The existing tests for a truncated last line, a missing final newline and a corrupt middle line keep passing unchanged (R16.4).
 
