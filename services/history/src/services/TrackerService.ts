@@ -85,13 +85,13 @@ export class TrackerService {
     return request
   }
 
-  private runExclusive<T>(write: () => Promise<T>): Promise<T> {
+  runExclusive<T>(write: () => Promise<T>): Promise<T> {
     const result = this.writeQueue.then(write)
     this.writeQueue = result.catch(() => undefined)
     return result
   }
 
-  private async append(
+  async append(
     requestId: string,
     type: Event['type'],
     actor: Actor,

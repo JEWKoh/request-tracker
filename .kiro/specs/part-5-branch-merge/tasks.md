@@ -26,7 +26,7 @@ These steps come from `SPEC.md` sections 1, 13 and 14.
 
 Branch: `b14-branch-merge`. All code is in `services/history/`. Order: 5.1, 5.2, 5.3. B14 is one pull request, so the gap noted in 5.2 is never on `main`.
 
-- [ ] 5.1 `history`: branch a draft from any past event
+- [x] 5.1 `history`: branch a draft from any past event
   - `domain/draft.ts` (`fieldsAt`, `foldDrafts`, types), `repositories/` draft store and schema, `DraftService` create and edit, the routes `POST /requests/:id/drafts` and `PATCH /drafts/:draftId`, the 401 middleware for the new `POST` routes, `draftsFile` in `createApp` and `parseArgs`, and the startup check of drafts against the log. As in design 2.1-2.6.
   - `TrackerService`: make `runExclusive` and `append` public. No other change.
   - The edit endpoint is built here because it has no task of its own. See "Mismatches".
@@ -35,7 +35,7 @@ Branch: `b14-branch-merge`. All code is in `services/history/`. Order: 5.1, 5.2,
   - Tests: F-5.1, F-5.2, T-5.1, T-5.2, T-5.3, T-5.4, T-5.5, T-5.6, T-5.7, T-5.8, T-5.9, T-5.10, T-5.11, T-5.12, T-5.13, T-5.14, T-5.15, T-5.16, T-5.17, T-5.18, T-5.19, T-5.20
   - Req: R1.1-R1.11, R5.1-R5.8
 
-- [ ] 5.2 `history`: merge with no conflicts
+- [x] 5.2 `history`: merge with no conflicts
   - `domain/merge.ts` `planMerge` for the cases without a conflict, `DraftService.merge`, the route `POST /drafts/:draftId/merge`, the `conflict` error code for a merged draft, and the check in edit that refuses a merged draft.
   - `planMerge` leaves the case "both sides changed a field to different values" to 5.3. No test covers it here.
   - No change to `buildUndo`, the reducer or the publisher.
@@ -44,7 +44,7 @@ Branch: `b14-branch-merge`. All code is in `services/history/`. Order: 5.1, 5.2,
   - Tests: F-5.3, F-5.4, F-5.5, F-5.6, T-5.21, T-5.22, T-5.23, T-5.24, T-5.25, T-5.26, T-5.27, T-5.28, T-5.29, T-5.30, T-5.31, T-5.32, T-5.33, T-5.34
   - Req: R2.1-R2.10, R5.1-R5.9
 
-- [ ] 5.3 `history`: detect a conflict when both sides changed the same field
+- [x] 5.3 `history`: detect a conflict when both sides changed the same field
   - `planMerge` conflict and resolution cases, `MergeConflictError`, the optional `conflicts` list in the 409 body (`ApiError` carries it), and `resolutions` in the merge body.
   - Existing tests: none.
   - Commits: `test(history)`, `feat(history)`

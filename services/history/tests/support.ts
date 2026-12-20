@@ -82,7 +82,7 @@ export async function removeTempDirs(): Promise<void> {
   await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })))
 }
 
-// Builds the app on a data file, with the delivered log next to it. A restarted app gets a new
+// Builds the app on a data file, with the delivered log and the drafts file next to it. A restarted app gets a new
 // id generator, so tests that write after a restart must pass their own `newId` to avoid
 // repeating earlier ids.
 export async function buildApp(dataFile: string, overrides: Partial<Parameters<typeof createApp>[0]> = {}) {
@@ -91,6 +91,7 @@ export async function buildApp(dataFile: string, overrides: Partial<Parameters<t
     workflowToHistoryToken: WORKFLOW_TOKEN,
     dataFile,
     deliveredFile: join(dirname(dataFile), 'delivered.jsonl'),
+    draftsFile: join(dirname(dataFile), 'drafts.jsonl'),
     delivery: recordingDelivery(),
     clock: { now: () => FIXED_NOW },
     newId: counterIds(),

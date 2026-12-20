@@ -17,7 +17,15 @@ describe('parseArgs', () => {
     expect(parseArgs(['--data-dir', dir])).toEqual({
       dataFile: join(dir, 'events.jsonl'),
       deliveredFile: join(dir, 'delivered.jsonl'),
+      draftsFile: join(dir, 'drafts.jsonl'),
     })
+  })
+
+  it('T-5.20 sets draftsFile to drafts.jsonl in --data-dir, and sets nothing without an argument', async () => {
+    const dir = await makeTempDir()
+
+    expect(parseArgs(['--data-dir', dir]).draftsFile).toBe(join(dir, 'drafts.jsonl'))
+    expect(parseArgs([])).toEqual({})
   })
 
   it.each([
