@@ -63,7 +63,7 @@ Branch: `b15-conflict-ui`. All code is in `web/`.
   - `globals.css`: the new rules.
   - The create and merge controls are built here because no other task has them. See "Mismatches".
   - Existing tests: none. The `TrackerClient` contract tests and the `DemoClient` tests are not edited.
-  - Commits: `test(web)`, `feat(web)`
+  - Commits: `test(web)`, `feat(web)`, `docs(repo)`
   - Tests: F-5.10, F-5.11, F-5.12, F-5.13, F-5.14, F-5.15, F-5.16, T-5.44, T-5.45, T-5.46, T-5.47, T-5.48, T-5.49, T-5.50, T-5.51, T-5.52, T-5.53, T-5.54, T-5.55, T-5.56, T-5.57, T-5.58, T-5.59, T-5.60, T-5.61, T-5.62
   - Req: R4.1-R4.18
   - Final step: Update the README: the draft and merge behaviour, drafts.jsonl in the data-files paragraph, and the two known limits (no list endpoint, so after a reload web can't offer to merge a draft; and 'theirs' takes the live value at merge time).
