@@ -5,7 +5,7 @@ import { useUiStore, type DraftRef } from '../../../shared/hooks/useUiStore'
 import { Button } from '../../../shared/ui/Button'
 import { errorMessage, useDraftClient, type Event, type Resolutions } from '../../requests'
 import { useEvents } from '../hooks/useEvents'
-import { useConflictState, useMergeDraft } from '../hooks/useMergeDraft'
+import { useConflictState, useIsAnyConflictOpen, useMergeDraft } from '../hooks/useMergeDraft'
 import { eventLabel } from '../lib/eventLabel'
 import { ConflictScreen } from './ConflictScreen'
 
@@ -23,6 +23,9 @@ function Drafts({ requestId }: { requestId: string }) {
   const drafts = allDrafts.filter((draft) => draft.requestId === requestId)
   const { data: events } = useEvents(requestId)
   const merge = useMergeDraft()
+  // One conflict screen at a time: while one is open, or a merge call is pending, no draft can start a merge.
+  const conflictOpen = useIsAnyConflictOpen(drafts.map((draft) => draft.draftId))
+  const busy = merge.isPending || conflictOpen
   const heading = useRef<HTMLHeadingElement>(null)
 
   // A merged draft is removed from the list, and its Merge button with it. Focus goes to the heading
@@ -44,7 +47,7 @@ function Drafts({ requestId }: { requestId: string }) {
       ) : (
         <ul className="draft-list">
           {drafts.map((draft) => (
-            <DraftItem key={draft.draftId} draft={draft} event={events?.find((event) => event.id === draft.branchEventId)} merge={merge} />
+            <DraftItem key={draft.draftId} draft={draft} event={events?.find((event) => event.id === draft.branchEventId)} merge={merge} busy={busy} />
           ))}
         </ul>
       )}
@@ -53,7 +56,7 @@ function Drafts({ requestId }: { requestId: string }) {
   )
 }
 
-function DraftItem({ draft, event, merge }: { draft: DraftRef; event: Event | undefined; merge: Merge }) {
+function DraftItem({ draft, event, merge, busy }: { draft: DraftRef; event: Event | undefined; merge: Merge; busy: boolean }) {
   const { state, close } = useConflictState(draft.draftId)
   const button = useRef<HTMLButtonElement>(null)
   const wasOpen = useRef(false)
@@ -72,7 +75,7 @@ function DraftItem({ draft, event, merge }: { draft: DraftRef; event: Event | un
         ref={button}
         variant="secondary"
         aria-label={event ? `Merge draft branched from ${eventLabel(event)}` : undefined}
-        disabled={merge.isPending || isOpen}
+        disabled={busy}
         onClick={() => merge.mutate({ draft })}
       >
         Merge draft

@@ -1,4 +1,4 @@
-import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { queryOptions, skipToken, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useUiStore, type DraftRef } from '../../../shared/hooks/useUiStore'
 import { requestsQueryKey, useDraftClient, type Conflict, type Resolutions } from '../../requests'
 import { eventsQueryKey } from './useEvents'
@@ -10,16 +10,24 @@ export type ConflictState = { round: number; conflicts: Conflict[] }
 
 export const conflictsQueryKey = (draftId: string) => ['draft-conflicts', draftId] as const
 
-export function useConflictState(draftId: string) {
-  const queryClient = useQueryClient()
-  const { data } = useQuery<ConflictState | null>({
+const conflictQuery = (draftId: string) =>
+  queryOptions<ConflictState | null>({
     queryKey: conflictsQueryKey(draftId),
     queryFn: skipToken,
     initialData: null,
     staleTime: Infinity,
     gcTime: Infinity,
   })
+
+export function useConflictState(draftId: string) {
+  const queryClient = useQueryClient()
+  const { data } = useQuery(conflictQuery(draftId))
   return { state: data, close: () => queryClient.setQueryData<ConflictState | null>(conflictsQueryKey(draftId), null) }
+}
+
+// True while a conflict screen is open for any of the drafts. The panel uses it to keep a second screen from opening.
+export function useIsAnyConflictOpen(draftIds: string[]): boolean {
+  return useQueries({ queries: draftIds.map(conflictQuery), combine: (results) => results.some((result) => result.data != null) })
 }
 
 export type MergeVariables = { draft: DraftRef; resolutions?: Resolutions }
