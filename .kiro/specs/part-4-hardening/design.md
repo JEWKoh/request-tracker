@@ -161,7 +161,8 @@ The wrong token is a fresh 64-character random value. Every rejection body is ch
 ### 2.7 Services fail visibly at startup (H1)
 
 - `history` `server.ts`: Express 5 calls the `app.listen` callback with an error when listening fails. Today the callback ignores it and logs "listening". The callback becomes `(error) => error ? fail(error) : console.log(...)`, where `fail` logs `history failed to start: <message>` and exits 1, as the existing `catch` does (R15.1, R15.2).
-- `realtime` already handles the server `error` event with `fail`. `workflow` runs Uvicorn, which logs the bind error and exits 1. Neither changes. Their tests confirm the behavior and are expected to pass at once.
+- `realtime` already handles the server `error` event with `fail`, so it does not change. Its test confirms the behavior and is expected to pass at once.
+- `workflow` runs Uvicorn, which logs the bind error and then exits with its own startup failure code, 3, not 1. `__main__.py` therefore catches the `SystemExit` from `uvicorn.run` only when its code is 3 (`uvicorn.config.STARTUP_FAILURE`) and exits 1 (R15.1). It logs nothing more, because Uvicorn has already logged the error. Any other exit code and any exception pass through unchanged, and a clean shutdown still exits 0. T-4.53 to T-4.55 test this mapping with a fake `uvicorn.run`.
 - `tests/integration/startup.test.ts` holds each port with a `net` server, starts the service with valid generated tokens and a temp `--data-dir`, and expects exit code 1 within 10 s. The output contains the bind error, does not contain "listening" or "Uvicorn running", and contains no token (R15.3).
 
 ### 2.8 Status bar (task 4.6)
@@ -218,6 +219,7 @@ export interface LiveConnection {
 ### 2.9 Event log integrity (H2)
 
 **Failed append (R16.1, R16.2).** `JsonlEventStore` keeps `size`, the byte length of the file after `open`, and adds each appended line's byte length after a successful write. `open(path, logger, files = nodeFiles)` takes `files: { appendFile, truncate }`, so tests can make a write fail part way.
+`createApp` takes the same optional `files` in its options and passes it to `open`. It is a test seam for the API tests T-4.32 and T-4.49, which make a write fail through HTTP. Without it the real file operations are used, so the default does not change.
 
 ```
 append(event):
@@ -464,7 +466,7 @@ Versions on npm at the time of writing: `@playwright/test` 1.66.1 (Apache-2.0), 
   2. Undo that break, and break the rule in `workflow`: `HighPriorityHandler` returns without calling `history`. Expected: F-4.8 (4.10) fails. Every test that fails in the run is recorded.
   
   After both runs, the agent closes the draft pull request without merging and deletes the branch. The B13 pull request records the two run links, which tests failed in each, and that the branch was deleted. The tests use no fixed sleeps, so a failure comes from an assertion's time limit, not a sleep.
-- The H1 tests for `realtime` and `workflow` also protect existing behavior and are expected to pass at once. The `history` one fails first.
+- The H1 test for `realtime` also protects existing behavior and is expected to pass at once. The `history` one and the `workflow` one (T-4.17) fail first, because `history` ignores the listen error and Uvicorn exits with 3.
 - At the end of Part 4: coverage per area in `SPEC.md` section 8, `npm audit` in the root and in each Node package including `tests`, and `.venv/bin/pip-audit -r requirements.txt` in `services/workflow`. Nothing is upgraded (R20.2, R20.4).
 
 ### 2.20 Verification for items without tests
@@ -546,6 +548,9 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.15 | Integration | `history` startup | Port 3001 is held | Exit code 1. Output has the bind error, no "listening" and no token | H1 |
 | T-4.16 | Integration | `realtime` startup | Port 3002 is held | Exit code 1. Output has the bind error, no "listening" and no token | H1 |
 | T-4.17 | Integration | `workflow` startup | Port 8000 is held | Exit code 1. Output has the bind error, no "Uvicorn running" and no token | H1 |
+| T-4.53 | Unit | `workflow` `main` | A fake `uvicorn.run` raises `SystemExit(3)` | `main` exits with code 1 and writes nothing to stdout or stderr | H1 |
+| T-4.54 | Unit | `workflow` `main` | A fake `uvicorn.run` raises `SystemExit` with code 1, 2 or 4, or a `RuntimeError` | The same exit code, or the same exception, passes through unchanged | H1 |
+| T-4.55 | Unit | `workflow` `main` | A fake `uvicorn.run` returns, or raises `SystemExit(0)` | `main` returns, or exits with code 0 | H1 |
 
 ### web: status bar (task 4.6)
 
