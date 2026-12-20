@@ -194,6 +194,7 @@ StatusBar({ realtime }: { realtime: ServiceState })
 ```
 
 - `HttpHealthClient` sends no headers and no token. A network error, a non-200 answer, a body that is not JSON or a body that fails `healthSchema` gives `false` (R7.2). It reads the URLs from `NEXT_PUBLIC_HISTORY_URL` and `NEXT_PUBLIC_WORKFLOW_URL` (R7.6). Both services already send CORS headers for `WEB_ORIGIN` on every route.
+- `HttpHealthClient` aborts the request after 2 seconds with an `AbortController` and gives `false`, so a service that never answers shows as down and not with its last state (R7.11). The abort covers reading the body, and the timer is cleared when the call ends. The user approved the 2 seconds after the senior review found that a hung service kept its last state.
 - Health status is server state in TanStack Query under `['health', name]`. Nothing is copied into Zustand or `useState` (R7.4). TanStack Query does not poll in background tabs by default.
 - The interval is 5 seconds. A stopped service shows as down within about 5 seconds, and the cost is two small requests per window every 5 seconds.
 - `StatusBar` renders `<section aria-label="Service status">` with a list of three `Badge`s whose text is `history: checking`, `history: up`, `realtime: down` and so on. There are three states, each shown as text. Tone `neutral` for checking, `success` for up and `danger` for down, with the text always present (R7.3). It renders nothing when `createHealthClients()` returned `null`, because no service runs in demo mode and the demo banner already says so.
@@ -348,8 +349,12 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
@@ -389,7 +394,7 @@ jobs:
         with:
           name: layout-screenshots
           path: tests/layout-screenshots
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 3
 ```
 
@@ -567,8 +572,8 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.26 | Hook | `useLiveConnection` | A source with connection state that changes, and a source without it | Follows the source's state. `'checking'` for the source without it | 4.6 |
 | T-4.27 | Component | `page.tsx` with failing health clients | Both health checks fail | The request list and create form work as before | 4.6 |
 | T-4.48 | Component | `StatusBar` | Both health checks unanswered, `realtime` `'checking'` | `history: checking`, `realtime: checking` and `workflow: checking` | 4.6 |
-| T-4.59 | Unit | `HttpHealthClient` | `fetch` never answers until its signal aborts (fake timers) | Still waiting at 1.999 seconds. `false` at 2 seconds | 4.6 |
-| T-4.60 | Unit | `HttpHealthClient` | The service answers 200 `{ "status": "ok" }` (fake timers) | `true`, and no timer is left running | 4.6 |
+| T-4.59 | Unit | `HttpHealthClient` | `fetch` never answers until its signal aborts (fake timers) | Still waiting at 1.999 seconds. `false` at 2 seconds (R7.11) | 4.6 |
+| T-4.60 | Unit | `HttpHealthClient` | The service answers 200 `{ "status": "ok" }` (fake timers) | `true`, and no timer is left running (R7.11) | 4.6 |
 
 ### history: hardening (H2-H4)
 
@@ -590,12 +595,13 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.41 | API | `GET /health` | The workflow token, on `/health`, `/HEALTH` and `/health/` | 200 `{ "status": "ok" }` for each | H4 |
 | T-4.42 | API | `GET /requests` | The workflow token | 403 `forbidden`, as before | H4 |
 | T-4.49 | API | `history` after a failed rollback | Two `POST /requests` and one `GET /requests` | Each write gets 500 `internal_error` with the generic body, and the logger has one error in total for the refused writes. `GET /requests` returns 200 with the earlier requests | H2 |
-| T-4.53 | Unit | `JsonlEventStore.append` | One write succeeds, then the next fails half way | The file is cut back to the end of the first write, not to its length when opened. `readAll` is unchanged, and the next append succeeds | H2 |
-| T-4.54 | Unit | `JsonlEventStore.append` | A log with a non-ASCII title is opened, a write with a non-ASCII title succeeds, then one fails half way | The file is cut back to the end of the successful write. Sizes are in bytes, not characters | H2 |
-| T-4.55 | Unit | `JsonlEventStore.append` | A log with a complete last line and no final newline is opened, then a write fails half way | The file is cut back to the newline that `open` added | H2 |
+| T-4.61 | Unit | `JsonlEventStore.append` | One write succeeds, then the next fails half way | The file is cut back to the end of the first write, not to its length when opened. `readAll` is unchanged, and the next append succeeds | H2 |
+| T-4.62 | Unit | `JsonlEventStore.append` | A log with a non-ASCII title is opened, a write with a non-ASCII title succeeds, then one fails half way | The file is cut back to the end of the successful write. Sizes are in bytes, not characters | H2 |
+| T-4.63 | Unit | `JsonlEventStore.append` | A log with a complete last line and no final newline is opened, then a write fails half way | The file is cut back to the newline that `open` added | H2 |
 | T-4.56 | Unit | `JsonlEventStore.append` | A log with a truncated last line is opened, then a write fails half way | The file is cut back to the end of the last complete line | H2 |
 | T-4.57 | Unit | `JsonlEventStore.open` | An unknown field on each event type, and in the `changes` of each | Throws `Event log line N is corrupt.` for that line, for each | H2 |
-| T-4.58 | Unit | `JsonlEventStore.open` | `at` that is text that is not a date, a date with no time, a month of 13, an hour of 25, a number, `null`, an empty string, and no `at` | Throws for that line, for each | H2 |
+| T-4.58 | Unit | `JsonlEventStore.open` | `at` that is text that is not a date, a date with no time, a month of 13, an hour of 25, a number, `null`, an empty string | Throws for that line, for each | H2 |
+| T-4.64 | Unit | `JsonlEventStore.open` | An event with no `at` | Throws for that line | H2 |
 
 The existing tests for a truncated last line, a missing final newline and a corrupt middle line keep passing unchanged (R16.4).
 
@@ -603,7 +609,8 @@ The existing tests for a truncated last line, a missing final newline and a corr
 
 | ID | Level | Component | Case | Expected | Task |
 |---|---|---|---|---|---|
-| T-4.43 | E2E | Fixture | A run starts | Services answer `GET /health` before the first test. The temp data dir is new, and it is removed after the last test | 4.7 |
+| T-4.43 | E2E | Fixture | A run starts | Services answer `GET /health`. The temp data dir is removed after the last test | 4.7 |
+| T-4.65 | E2E | Fixture | The fixture has started the services, before its first test | `GET /requests` on `history` returns no requests. The fixture throws if it returns any. This check is in `fixtures.ts`, not in a test | 4.7 |
 | T-4.44 | E2E | Accessibility | Request list | No axe violations for the WCAG 2.0-2.2 A and AA tags | 4.12 |
 | T-4.45 | E2E | Accessibility | Create form with an empty-title error | No violations | 4.12 |
 | T-4.46 | E2E | Accessibility | Selected request with edit form, Undo and history | No violations | 4.12 |
