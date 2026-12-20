@@ -62,3 +62,37 @@ export async function saveEdit(page: Page, changes: { title?: string; priority?:
   if (changes.priority) await form.getByLabel('Priority').selectOption({ label: changes.priority })
   await form.getByRole('button', { name: 'Save' }).click()
 }
+
+// The main screens of web, which is one page. Each is a state of it.
+export const SCREENS = ['Request list', 'Create form with an error', 'Selected request', 'Edit form with an error'] as const
+export type Screen = (typeof SCREENS)[number]
+
+// Loads the page again, so each screen starts from a clean page, and shows one screen for the request `title`.
+// It waits until the status bar has settled, so a screen is never checked while a service shows "checking".
+export async function showScreen(page: Page, screen: Screen, title: string): Promise<void> {
+  await page.goto('/')
+  await expect(requestItem(page, title)).toBeVisible()
+  const bar = statusBar(page)
+  for (const state of ['history: up', 'realtime: up', 'workflow: up']) {
+    await expect(bar.getByText(state)).toBeVisible({ timeout: SERVICE_STEP_MS })
+  }
+
+  switch (screen) {
+    case 'Request list':
+      return
+    case 'Create form with an error':
+      await createForm(page).getByRole('button', { name: 'Create request' }).click()
+      await expect(createForm(page).getByText('Enter a title.')).toBeVisible()
+      return
+    case 'Selected request':
+      await selectRequest(page, title)
+      await expect(historyPanel(page).getByRole('listitem').first()).toBeVisible()
+      return
+    case 'Edit form with an error':
+      await selectRequest(page, title)
+      await editForm(page).getByLabel('Title').fill('')
+      await editForm(page).getByRole('button', { name: 'Save' }).click()
+      await expect(editForm(page).getByText('Enter a title.')).toBeVisible()
+      return
+  }
+}
