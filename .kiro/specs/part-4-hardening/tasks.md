@@ -136,15 +136,16 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
   - Req: R9.1-R9.4
   - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50599014781 (F-4.6).
 
-- [ ] 4.9 A change in one browser context appears in another
+- [x] 4.9 A change in one browser context appears in another
   - `tests/e2e/live.spec.ts`, the 4.9 row of design 2.13: create, edit and undo in A, each seen in B without a reload. It covers the scenario of F-2.13. Expected to pass on the first run.
   - Break check (design 2.19): on the throwaway branch `e2e-break-check` and its draft pull request marked "Do not merge", push one commit in which `useLiveEvents` ignores every message. Confirm the `e2e` job fails on F-4.7. Record the run link and every test that failed.
   - Verify: the passing `e2e` run on the B13 pull request, and the failing run from the break check.
   - Commits: `test(e2e)` on the batch branch. The break commit stays on the throwaway branch only.
   - Tests: F-4.7
   - Req: R10.1-R10.5
+  - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50600331279 (F-4.7). Break check: https://github.com/JEWKoh/request-tracker/actions/runs/50599826438 failed F-4.7, F-4.8 and F-4.9/F-4.10/F-4.11.
 
-- [ ] 4.10 A high priority request assigns itself to `on-call`
+- [x] 4.10 A high priority request assigns itself to `on-call`
   - `tests/e2e/automation.spec.ts`, the 4.10 row of design 2.13. It covers the scenario of F-3.13. Expected to pass on the first run.
   - Break check (design 2.19): after the 4.9 break run has finished, push a second commit to `e2e-break-check` that undoes the 4.9 break and makes `HighPriorityHandler` return without calling `history`. Confirm the `e2e` job fails on F-4.8. Record the run link and every test that failed.
   - Then close the draft pull request without merging and delete `e2e-break-check`, locally and on GitHub. The B13 pull request records both run links, the failed tests in each, and that the branch was deleted.
@@ -152,6 +153,7 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
   - Commits: `test(e2e)` on the batch branch. The break commit stays on the throwaway branch only.
   - Tests: F-4.8
   - Req: R11.1, R11.2
+  - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50600331279 (F-4.8). Break check: https://github.com/JEWKoh/request-tracker/actions/runs/50600076900 failed F-4.8 and F-4.9/F-4.10/F-4.11. Draft PR #39 closed unmerged, branch `e2e-break-check` deleted locally and on GitHub.
 
 - [x] 4.11 The app works with `workflow` stopped, and the waiting request is processed after it restarts
   - `tests/e2e/workflow-down.spec.ts`, the 4.11 row of design 2.13, with `test.setTimeout(90_000)` and a `finally` that starts `workflow` again. It covers F-3.8 and F-3.15, and no other Part 3 scenario. Expected to pass on the first run.
@@ -160,7 +162,7 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
   - Req: R12.1-R12.7
   - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50599464298 (F-4.9, F-4.10 and F-4.11 in one test, 7.6 s).
 
-- [ ] 4.12 Automated accessibility checks on the main screens with `@axe-core/playwright`
+- [x] 4.12 Automated accessibility checks on the main screens with `@axe-core/playwright`
   - `tests/e2e/accessibility.spec.ts` for the four screens in design 2.14, with the WCAG 2.0-2.2 A and AA tags, failing on any violation.
   - `tests/e2e/layout.spec.ts`, one test per width (320, 768 and 1280 px) on the same four screens, as in the layout check in design 2.14: `scrollWidth` no larger than `clientWidth` with `expect.soft`, and one full-page screenshot per width saved to `tests/layout-screenshots/`. No new package.
   - `chore(repo)`: in the `e2e` job, after the existing upload step, an `actions/upload-artifact` step named `layout-screenshots` with `if: ${{ !cancelled() }}` and `retention-days: 3`, as in design 2.15. The same commit adds `tests/layout-screenshots/` to `.gitignore`. Use the major tag already checked in 4.7.
@@ -171,13 +173,15 @@ The sandbox cannot run Playwright. Every end-to-end result comes from the `e2e` 
   - Commits: `test(e2e)`, `chore(repo)`, then `feat(web)` only if there are violations or overflow to fix
   - Tests: F-4.12, T-4.44, T-4.45, T-4.46, T-4.47, F-4.16, T-4.50, T-4.51, T-4.52
   - Req: R13.1-R13.8
+  - Passed: https://github.com/JEWKoh/request-tracker/actions/runs/50600331279 (T-4.44 to T-4.47, T-4.50 to T-4.52). No axe violations and no overflow, so no `web` change. The `layout-screenshots` artifact holds 3 images and expires 2026-12-23.
 
-- [ ] 4.13 Final README with architecture diagram, zero trust model and limitations *(no test)*
+- [x] 4.13 Final README with architecture diagram, zero trust model and limitations *(no test)*
   - Rewrite the README as in design 2.16. It says that CI does not run the integration tests yet, and makes no WCAG compliance claim.
   - Verify: the 4.13 row of design 2.20 (F-4.14).
   - Commits: `docs(repo)`
   - Tests: F-4.14
   - Req: R13.4, R14.1-R14.8
+  - Passed: Checked against behavior that exists, with `npm run dev` run from a clean `.env` setup: all three `/health` answers, the page, CORS for `WEB_ORIGIN`, a high priority request assigned to `on-call`, `--data-dir`, and the missing `.venv` line with the other three processes still running. Typecheck, unit tests of every package (history 256, realtime 98, web 467, workflow 230) and 21 integration tests pass locally.
 
 ## Part 4 completion
 

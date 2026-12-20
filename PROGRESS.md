@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b and B12 (#37). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3) and F-4a.9 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
-- Current: B13 (`b13-e2e`, draft pull request #38). Done: 4.7, H5, 4.8 and 4.11. 4.9 and 4.10 have passing runs and wait for their break checks.
-- Next: 4.12 and the break checks on `e2e-break-check`, then 4.13.
+- Current: B13 (`b13-e2e`) is done: 4.7 to 4.13 and H5 are ticked. Draft pull request #38 is open for the user to mark ready.
+- Next: The Part 4 completion list in tasks.md (coverage, audits, reviews). The user ticks F-2.13, F-3.13 and F-4a.9.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
