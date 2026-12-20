@@ -24,9 +24,9 @@ describe('createHealthClients', () => {
 
     expect(clients).not.toBeNull()
     expect(await clients?.history.isUp()).toBe(true)
-    expect(fetchSpy).toHaveBeenLastCalledWith('http://history.test/health')
+    expect(fetchSpy).toHaveBeenLastCalledWith('http://history.test/health', { signal: expect.any(AbortSignal) })
     expect(await clients?.workflow.isUp()).toBe(true)
-    expect(fetchSpy).toHaveBeenLastCalledWith('http://workflow.test/health')
+    expect(fetchSpy).toHaveBeenLastCalledWith('http://workflow.test/health', { signal: expect.any(AbortSignal) })
   })
 
   it.each(['NEXT_PUBLIC_HISTORY_URL', 'NEXT_PUBLIC_WORKFLOW_URL'])('T-4.20 throws an error that names %s when it is not set', (name) => {
