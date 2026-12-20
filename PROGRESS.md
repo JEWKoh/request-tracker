@@ -1,8 +1,8 @@
 # Progress
 
-- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37) and B13 (#38). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3), F-4a.9 and F-4a.10 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
-- Current: Batch B14 (5.1, 5.2, 5.3) is done on branch `b14-branch-merge` and its pull request is open for the senior review. history 415 tests, realtime 98, web 471, typecheck clean.
-- Next: The user reviews and merges the B14 pull request. B15 (task 5.4, `web`) starts only when the user asks. Open from Part 4: tick "All tests pass" in Part 4 and Part 4a, and "flows 4.8-4.11 pass in GitHub Actions" (needs a linked run). The user ticks F-2.13, F-3.13, F-4a.9 and F-4a.10.
+- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37), B13 (#38) and B14 (#43). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3), F-4a.9 and F-4a.10 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
+- Current: Batch B15 (task 5.4, `web`) is done on branch `b15-conflict-ui` and its pull request is open for the senior review. history 415 tests, realtime 98, web 553 (471 before), web coverage 98%, typecheck clean. Design 2.8 and T-5.56 disagree: a merged draft's reference is removed, so no Merge control is left to focus. Focus goes to the Drafts heading.
+- Next: The user reviews and merges the B15 pull request. Then the Part 5 completion items in `tasks.md`: coverage per area, senior review of B14 and B15, `npm audit`. Open from Part 4: tick "All tests pass" in Part 4 and Part 4a, and "flows 4.8-4.11 pass in GitHub Actions" (needs a linked run). The user ticks F-2.13, F-3.13, F-4a.9 and F-4a.10.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.

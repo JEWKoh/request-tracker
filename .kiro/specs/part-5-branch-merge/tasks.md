@@ -57,7 +57,7 @@ B14 is done when its tests, `npm test --workspaces --if-present` and `npm run ty
 
 Branch: `b15-conflict-ui`. All code is in `web/`.
 
-- [ ] 5.4 `web`: conflict resolution screen
+- [x] 5.4 `web`: conflict resolution screen
   - `requests/api`: draft and conflict schemas, `createDraft` and `mergeDraft` on `HttpClient`, `DraftClient`, `createDraftClient`, `DraftClientProvider`. As in design 2.8.
   - `history`: the "Create draft" button in `HistoryPanel`, `DraftsPanel`, `ConflictScreen`, their hooks. `useUiStore`: draft references only.
   - `globals.css`: the new rules.

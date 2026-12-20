@@ -1,6 +1,6 @@
 # request-tracker
 
-An internal request tracker with change history and undo, built with Next.js, TypeScript, Node and Python using spec-driven development and TDD. Parts 1 to 4 are built: the MVP, live updates, automation, UI polish and hardening. The reviews, coverage and audits for Part 4 are done. The user checks F-2.13, F-3.13, F-4a.9 and F-4a.10 are still open. Part 5 is optional. Its requirements, design and tasks are written and live in `.kiro/specs/part-5-branch-merge/`, and no code is written.
+An internal request tracker with change history and undo, built with Next.js, TypeScript, Node and Python using spec-driven development and TDD. Parts 1 to 4 are built: the MVP, live updates, automation, UI polish and hardening. The reviews, coverage and audits for Part 4 are done. The user checks F-2.13, F-3.13, F-4a.9 and F-4a.10 are still open. Part 5, drafts with conflict resolution, is optional and is built, and its senior review is still to do. Its requirements, design and tasks live in `.kiro/specs/part-5-branch-merge/`.
 
 **Demo:** https://jewkoh.github.io/request-tracker/
 
@@ -88,6 +88,14 @@ Part 4a polishes the interface:
 - The list shows a loading message, an empty-list message, and an error with a Retry button.
 - The page uses one layout from 768 px wide and a single column below that. Buttons and fields are at least 44 px high, and priority, status and run status always show as text.
 
+Part 5 adds draft branches. It is optional, and it is not in demo mode:
+
+- Each event in a request's history has a "Create draft" button. It starts a draft, a copy of the request's title, priority, status and assignee as they were right after that event. The draft is stored in `history` and the live request does not change. A request can have several drafts. The app has no control to edit a draft. The `history` API accepts edits to one (`PATCH /drafts/:draftId`), with the same rules as `PATCH /requests/:id`.
+- A "Drafts" section under the history lists the drafts that this page created for the selected request. "Merge draft" applies a draft to the live request. A field that only the draft changed takes the draft's value, and a field that only the live request changed keeps its value. The merge is recorded as one ordinary update by the person chosen in "Viewing as", so it shows in the history, other windows receive it live, and Undo reverses it. A merge with nothing to apply adds no event and the app says "Nothing to merge."
+- If the draft and the live request changed the same field to different values, `history` refuses the merge with a 409 `conflict` that lists those fields. The page then shows "Resolve conflicts" with one choice per field, "My draft" or "Current request", as text. "Complete merge" stays disabled until every field has a choice. "Cancel" leaves nothing changed. If the request changed again in the meantime, the screen shows the new list and clears the choices.
+- Nothing is optimistic. The buttons are disabled while `history` answers, and the request list changes only after the answer. A merged draft cannot be merged or edited again.
+- The new `history` endpoints are `POST /requests/:id/drafts`, `PATCH /drafts/:draftId` and `POST /drafts/:draftId/merge`. They follow the same checks as the other writes: rate limit, actor allowlist, strict bodies, a 10 KB limit, and 401 for an `Authorization` header that is not the `workflow` token. The `workflow` token gets 403 on all three. `web` validates every draft and conflict response with zod.
+
 Part 4 hardens the system:
 
 - `npm run dev` starts all four processes.
@@ -167,7 +175,7 @@ PYTHONPATH=src .venv/bin/python -m workflow   # http://127.0.0.1:8000
 
 The `workflow` start command is for macOS and Linux. `workflow` reads `services/workflow/.env`. A variable that is already set in the environment wins over the file.
 
-To use another data directory, pass `--data-dir` with an absolute path to a directory that exists, for example `npm run dev -w history -- --data-dir /tmp/tracker-data` or, from `services/workflow`, `PYTHONPATH=src .venv/bin/python -m workflow --data-dir /tmp/tracker-data`. `history` then uses `events.jsonl` and `delivered.jsonl` in it, and `workflow` uses `runs.sqlite3`. A relative path, a missing directory or an unknown argument stops the start with exit code 1.
+To use another data directory, pass `--data-dir` with an absolute path to a directory that exists, for example `npm run dev -w history -- --data-dir /tmp/tracker-data` or, from `services/workflow`, `PYTHONPATH=src .venv/bin/python -m workflow --data-dir /tmp/tracker-data`. `history` then uses `events.jsonl`, `delivered.jsonl` and `drafts.jsonl` in it, and `workflow` uses `runs.sqlite3`. A relative path, a missing directory or an unknown argument stops the start with exit code 1.
 
 Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
 
@@ -175,7 +183,7 @@ Saving also works when `workflow` is not running. `history` keeps each new reque
 
 The first time `history` starts with this outbox, it sends every request already in its event log to `workflow`. Older requests that are still high priority and unassigned are then assigned to `on-call`.
 
-By default `history` saves its data in `services/history/data/`, and `workflow` in `services/workflow/data/runs.sqlite3`. Git ignores both. `events.jsonl` holds the requests and their changes, and `delivered.jsonl` records which requests `workflow` has accepted. To start again with no requests, stop the services and delete these files, and also delete `workflow`'s `runs.sqlite3`. If you delete only the `history` files, `workflow` keeps its runs for requests that no longer exist.
+By default `history` saves its data in `services/history/data/`, and `workflow` in `services/workflow/data/runs.sqlite3`. Git ignores both. `events.jsonl` holds the requests and their changes, `delivered.jsonl` records which requests `workflow` has accepted, and `drafts.jsonl` holds the drafts and records of their merges. `history` checks each line of `drafts.jsonl` when it starts, as it does for `events.jsonl`, and it stops if a draft refers to a request or an event that is not in the event log. To start again with no requests, stop the services and delete these files, and also delete `workflow`'s `runs.sqlite3`. Delete `drafts.jsonl` together with `events.jsonl`, because `history` will not start with a draft whose request is gone. If you delete only the `history` files, `workflow` keeps its runs for requests that no longer exist.
 
 ### Demo mode locally
 
@@ -210,7 +218,7 @@ Every build of `web` is a static export. A GitHub Actions workflow (`.github/wor
 
 ## Planned
 
-- **Part 5, optional:** draft branches with conflict resolution. Its requirements, design and tasks are written and live in `.kiro/specs/part-5-branch-merge/`, and no code is written. The full plan is in [`SPEC.md`](SPEC.md).
+Nothing is planned beyond Part 5. The full plan is in [`SPEC.md`](SPEC.md).
 
 ## Known limitations
 
@@ -229,6 +237,9 @@ Every build of `web` is a static export. A GitHub Actions workflow (`.github/wor
 - If two live updates in a row have the same text, such as two updates by Bob, some screen readers announce it only once.
 - Demo tabs share `localStorage`, and browsers do not lock it. Two tabs saving in the same few milliseconds can still lose one change.
 - If `history` cannot remove a partly written line after a failed write, it refuses writes until it is restarted.
+- **After a reload, the page cannot offer to merge a draft.** `history` has no endpoint that lists drafts, so `web` knows only the drafts that the current page created and forgets them on reload. The draft is still stored, and it can be merged through `POST /drafts/:draftId/merge`.
+- **"Current request" means the value at the moment of the merge.** If the live request changes after the conflict screen was shown and before "Complete merge", a field that already has a choice uses the newer live value. A field that became a conflict in that time comes back as a new list of conflicts.
+- A merge cannot be told apart from an ordinary edit in the history panel, and a draft cannot be discarded.
 - There are no filters, search or sorting.
 - **Accessibility has not been audited, and this project does not claim WCAG compliance.** It was built with keyboard use, labelled inputs and text as well as colour in mind, and the automated axe and layout checks above run on four screens. Those checks do not cover every screen state, and no screen reader or manual review has been done.
 
