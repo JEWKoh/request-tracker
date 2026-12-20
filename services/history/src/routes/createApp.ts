@@ -143,7 +143,7 @@ export async function createApp(options: AppOptions): Promise<Express> {
   app.post('/drafts/:draftId/merge', async (req, res) => {
     const id = parse(draftId, req.params.draftId)
     const body = parse(mergeDraftBody, req.body)
-    res.json(await drafts.merge(id, body.actor))
+    res.json(await drafts.merge(id, body))
   })
 
   app.patch('/drafts/:draftId', async (req, res) => {

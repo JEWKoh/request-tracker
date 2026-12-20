@@ -1,6 +1,16 @@
 import type { ErrorRequestHandler } from 'express'
 import type { Logger } from '../config/logger.js'
-import { DraftConflictError, DraftNotFoundError, ForbiddenError, NoOpChangeError, NotFoundError, NothingToUndoError, PreconditionFailedError } from '../domain/errors.js'
+import type { Conflict } from '../domain/draft.js'
+import {
+  DraftConflictError,
+  DraftNotFoundError,
+  ForbiddenError,
+  MergeConflictError,
+  NoOpChangeError,
+  NotFoundError,
+  NothingToUndoError,
+  PreconditionFailedError,
+} from '../domain/errors.js'
 
 // The body of every non-2xx response (SPEC.md section 5).
 export class ApiError extends Error {
@@ -8,6 +18,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    // Only on a 409 conflict, for a merge with conflicting fields (SPEC.md section 5).
+    readonly conflicts?: Conflict[],
   ) {
     super(message)
   }
@@ -25,6 +37,7 @@ function toApiError(error: unknown): ApiError | null {
   if (error instanceof DraftNotFoundError) return notFound()
   if (error instanceof NotFoundError) return new ApiError(404, 'not_found', 'Request not found.')
   if (error instanceof NoOpChangeError) return invalidRequest()
+  if (error instanceof MergeConflictError) return new ApiError(409, 'conflict', error.message, error.conflicts)
   if (error instanceof DraftConflictError) return new ApiError(409, 'conflict', 'This draft is already merged.')
   if (error instanceof NothingToUndoError) return new ApiError(409, 'nothing_to_undo', 'There is nothing to undo.')
   if (error instanceof ForbiddenError) return forbidden()
@@ -48,6 +61,8 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
     const known = toApiError(error)
     if (!known) logger.error('Unexpected error', error)
     const apiError = known ?? new ApiError(500, 'internal_error', 'Something went wrong.')
-    res.status(apiError.status).json({ error: { code: apiError.code, message: apiError.message } })
+    res.status(apiError.status).json({
+      error: { code: apiError.code, message: apiError.message, ...(apiError.conflicts ? { conflicts: apiError.conflicts } : {}) },
+    })
   }
 }

@@ -33,7 +33,16 @@ export const createDraftBody = z.strictObject({ actor, eventId: z.uuid() })
 // A draft takes the same edits as a request.
 export const updateDraftBody = updateRequestBody
 
-export const mergeDraftBody = z.strictObject({ actor })
+// Only the choice per field. A value is never accepted, and neither is a list of conflicts.
+const resolution = z.enum(['mine', 'theirs'])
+const resolutions = z.strictObject({
+  title: resolution.optional(),
+  priority: resolution.optional(),
+  status: resolution.optional(),
+  assignee: resolution.optional(),
+})
+
+export const mergeDraftBody = z.strictObject({ actor, resolutions: resolutions.optional() })
 
 export const draftId = z.uuid()
 

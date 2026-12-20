@@ -7,6 +7,9 @@ export type Fields = Omit<Request, 'id'>
 // A field that both the draft (mine) and the live request (theirs) changed, to different values.
 export type Conflict = { field: keyof Fields; mine: Fields[keyof Fields]; theirs: Fields[keyof Fields] }
 
+// The user's choice for one conflicting field: the draft's value (mine) or the live request's value (theirs).
+export type Resolutions = Partial<Record<keyof Fields, 'mine' | 'theirs'>>
+
 export type Draft = {
   id: string
   requestId: string
