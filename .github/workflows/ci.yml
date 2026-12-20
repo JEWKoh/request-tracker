@@ -83,3 +83,10 @@ jobs:
             tests/playwright-report
             tests/test-results
           retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: layout-screenshots
+          path: tests/layout-screenshots
+          if-no-files-found: warn
+          retention-days: 3
