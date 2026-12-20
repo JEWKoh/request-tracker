@@ -88,14 +88,6 @@ Part 4a polishes the interface:
 - The list shows a loading message, an empty-list message, and an error with a Retry button.
 - The page uses one layout from 768 px wide and a single column below that. Buttons and fields are at least 44 px high, and priority, status and run status always show as text.
 
-Part 5 adds draft branches. It is optional, and it is not in demo mode:
-
-- Each event in a request's history has a "Create draft" button. It starts a draft, a copy of the request's title, priority, status and assignee as they were right after that event. The draft is stored in `history` and the live request does not change. A request can have several drafts. The app has no control to edit a draft. The `history` API accepts edits to one (`PATCH /drafts/:draftId`), with the same rules as `PATCH /requests/:id`.
-- A "Drafts" section under the history lists the drafts that this page created for the selected request. "Merge draft" applies a draft to the live request. A field that only the draft changed takes the draft's value, and a field that only the live request changed keeps its value. The merge is recorded as one ordinary update by the person chosen in "Viewing as", so it shows in the history, other windows receive it live, and Undo reverses it. A merge with nothing to apply adds no event and the app says "Nothing to merge."
-- If the draft and the live request changed the same field to different values, `history` refuses the merge with a 409 `conflict` that lists those fields. The page then shows "Resolve conflicts" with one choice per field, "My draft" or "Current request", as text. "Complete merge" stays disabled until every field has a choice. "Cancel" leaves nothing changed. If the request changed again in the meantime, the screen shows the new list and clears the choices.
-- Nothing is optimistic. The buttons are disabled while `history` answers, and the request list changes only after the answer. While a conflict screen is open or a merge call is pending, the "Merge draft" button of every draft is disabled. A merged draft cannot be merged or edited again.
-- The new `history` endpoints are `POST /requests/:id/drafts`, `PATCH /drafts/:draftId` and `POST /drafts/:draftId/merge`. They follow the same checks as the other writes: rate limit, actor allowlist, strict bodies, a 10 KB limit, and 401 for an `Authorization` header that is not the `workflow` token. The `workflow` token gets 403 on all three. `web` validates every draft and conflict response with zod.
-
 Part 4 hardens the system:
 
 - `npm run dev` starts all four processes.
@@ -104,6 +96,14 @@ Part 4 hardens the system:
 - `history`, `realtime` and `workflow` print why they cannot start and exit with code 1 when their port is taken.
 - If `history` fails to write an event, it removes the partly written line. If that also fails, it refuses further writes until it is restarted, and reads keep working. When it starts it checks each line of the event log. It removes a truncated last line and logs a warning, and it stops with the line number if any other line is corrupt.
 - Integration tests, end-to-end tests and automated accessibility checks, described under Tests.
+
+Part 5 adds draft branches. It is optional, and it is not in demo mode:
+
+- Each event in a request's history has a "Create draft" button. It starts a draft, a copy of the request's title, priority, status and assignee as they were right after that event. The draft is stored in `history` and the live request does not change. A request can have several drafts. The app has no control to edit a draft. The `history` API accepts edits to one (`PATCH /drafts/:draftId`), with the same rules as `PATCH /requests/:id`.
+- A "Drafts" section under the history lists the drafts that this page created for the selected request. "Merge draft" applies a draft to the live request. A field that only the draft changed takes the draft's value, and a field that only the live request changed keeps its value. The merge is recorded as one ordinary update by the person chosen in "Viewing as", so it shows in the history, other windows receive it live, and Undo reverses it. A merge with nothing to apply adds no event and the app says "Nothing to merge."
+- If the draft and the live request changed the same field to different values, `history` refuses the merge with a 409 `conflict` that lists those fields. The page then shows "Resolve conflicts" with one choice per field, "My draft" or "Current request", as text. "Complete merge" stays disabled until every field has a choice. "Cancel" leaves nothing changed. If the request changed again in the meantime, the screen shows the new list and clears the choices.
+- Nothing is optimistic. The buttons are disabled while `history` answers, and the request list changes only after the answer. While a conflict screen is open or a merge call is pending, the "Merge draft" button of every draft is disabled. A merged draft cannot be merged or edited again.
+- The new `history` endpoints are `POST /requests/:id/drafts`, `PATCH /drafts/:draftId` and `POST /drafts/:draftId/merge`. They follow the same checks as the other writes: rate limit, actor allowlist, strict bodies, a 10 KB limit, and 401 for an `Authorization` header that is not the `workflow` token. The `workflow` token gets 403 on all three. `web` validates every draft and conflict response with zod.
 
 ## Run it locally
 
