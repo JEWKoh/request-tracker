@@ -174,6 +174,7 @@ describe('DraftsPanel', () => {
     gate.release()
 
     expect(await within(row).findByText('Done')).toBeInTheDocument()
-    expect(within(drafts()).getByRole('status')).toHaveTextContent('Draft merged.')
+    // The merge call finishes just after the list is refetched, so the message follows the new value.
+    await waitFor(() => expect(within(drafts()).getByRole('status')).toHaveTextContent('Draft merged.'))
   })
 })

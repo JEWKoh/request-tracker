@@ -136,7 +136,7 @@ describe('ConflictScreen', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Drafts' })).toHaveFocus())
   })
 
-  it('T-5.56 disables Complete merge and the Merge draft button while the call is pending, and sends one call for a double click', async () => {
+  it('T-5.56 disables Complete merge and Cancel while the call is pending, and sends one call for a double click', async () => {
     const view = setup(conflicted(ASSIGNEE))
     await openScreen(view)
     const gate = deferred()
@@ -151,7 +151,8 @@ describe('ConflictScreen', () => {
 
     expect(view.draftClient.mergeDraft).toHaveBeenCalledTimes(2)
     expect(complete()).toBeDisabled()
-    expect(within(screenRegion()).getByRole('button', { name: 'Cancel' })).toBeEnabled()
+    // Leaving while a merge is in flight would not be leaving without merging.
+    expect(within(screenRegion()).getByRole('button', { name: 'Cancel' })).toBeDisabled()
     gate.release()
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Resolve conflicts' })).not.toBeInTheDocument())
   })
