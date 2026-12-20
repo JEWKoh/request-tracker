@@ -52,7 +52,7 @@ No caller is trusted because of where it is. Running on localhost, being one of 
 - **Validation on receipt.** Every service validates every request body, and `web` validates API responses, WebSocket messages and `localStorage` before it uses them. `history` also checks each line of its event log when it starts.
 - **Fail closed.** A service refuses to start if a required setting is missing or invalid. Tokens are compared in constant time, a missing or wrong token gets 401, and there is no bypass flag.
 - **Tokens live in environment variables.** They are not in Git, in logs, in error messages or in any `NEXT_PUBLIC_` variable. The browser never holds one. The tests generate their own tokens for each run.
-- **`history` does not follow redirects** when it publishes to `realtime`, so the token cannot be sent to another address.
+- **No service follows redirects** when it calls another service, so a token cannot be sent to another address. A redirect makes the call fail.
 
 ## What is built
 
@@ -94,7 +94,7 @@ Part 4 hardens the system:
 - A status bar shows `history`, `realtime` and `workflow` as `up`, `down` or `checking`, as text. `web` asks `GET /health` of `history` and `workflow` every 5 seconds, and shows `realtime` from the state of its WebSocket. A service that is down does not stop the rest of the page.
 - `history` and `workflow` accept `--data-dir <absolute path to an existing directory>`, so a test run can use clean data. Without it they use their default files.
 - `history`, `realtime` and `workflow` print why they cannot start and exit with code 1 when their port is taken.
-- If `history` fails to write an event, it removes the partly written line. If that also fails, it refuses further writes until it is restarted, and reads keep working. When it starts it checks each line of the event log and stops with the line number if one is corrupt.
+- If `history` fails to write an event, it removes the partly written line. If that also fails, it refuses further writes until it is restarted, and reads keep working. When it starts it checks each line of the event log. It removes a truncated last line and logs a warning, and it stops with the line number if any other line is corrupt.
 - Integration tests, end-to-end tests and automated accessibility checks, described under Tests.
 
 ## Run it locally
@@ -140,7 +140,7 @@ There are three tokens, one for each link between services. Each token must have
 | `HISTORY_TO_WORKFLOW_TOKEN` | `services/history/.env` and `services/workflow/.env` |
 | `WORKFLOW_TO_HISTORY_TOKEN` | `services/history/.env` and `services/workflow/.env` |
 
-The example files hold a placeholder, and a service will not start with it. Each token must be at least 32 ASCII characters and different from the other two. Make a new value for each one, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
+The example files hold a placeholder, and a service will not start with it. Each token should be ASCII, at least 32 characters long, and different from the other two. The services check the length and that the three differ, but not that the characters are ASCII. Make a new value for each one, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
 
 ### Start
 
@@ -192,7 +192,7 @@ NEXT_PUBLIC_DEMO=true npm run dev -w web   # http://localhost:3000/request-track
 | End-to-end tests | `npm run build:e2e -w tests`, then `npm run test:e2e -w tests` | GitHub Actions |
 
 - **Integration tests** start the real `history`, `realtime` and `workflow` processes with tokens generated for the run and a temporary data directory, and talk to them over HTTP and WebSocket. They check that an event reaches the WebSocket, that a high priority request is assigned to `on-call`, that a request created while `workflow` is stopped is processed after it restarts, that every internal endpoint rejects a missing, wrong or other service's token, and that each service exits with code 1 when its port is taken. They need `services/workflow/.venv`, and they fail at once if something already uses port 3001, 3002 or 8000, such as `npm run dev`. A `.env` file in `services/workflow` cannot replace their tokens, and they never touch your data directories.
-- **End-to-end tests** use Playwright with Chromium against the static build of `web` and the three real services, with no mocks. They cover create, edit, history and undo; a change in one browser window appearing in another; a high priority request assigning itself; and the app with `workflow` stopped and then restarted. The `e2e` job in `.github/workflows/ci.yml` runs them on every pull request to `main`, drafts included, in parallel with the `test` job. The job also runs `next build`, so a build that fails fails the job. The commands above are the ones the job runs after `npx playwright install chromium` in `tests`. They have not been run outside GitHub Actions.
+- **End-to-end tests** use Playwright with Chromium against the static build of `web` and the three real services, with no mocks. They cover create, edit, history and undo; a change in one browser window appearing in another; a high priority request assigning itself; and the app with `workflow` stopped and then restarted. The `e2e` job in `.github/workflows/ci.yml` runs them on every pull request to `main`, drafts included, in parallel with the `test` job. The job also runs `next build`, so a build that fails fails the job. The commands above are the ones the job runs after it installs the browser with `npx playwright install --with-deps --only-shell chromium` in `tests`. They have not been run outside GitHub Actions.
 - **Automated accessibility checks** run axe (`@axe-core/playwright`) with the WCAG 2.0 to 2.2 A and AA rule tags on four screens: the request list, the create form with an error, a selected request, and the edit form with an error. They fail on any violation. Axe finds only some faults, so passing is not proof of WCAG compliance.
 - **Layout check.** At 320, 768 and 1280 px wide the same four screens are checked for horizontal scrolling. The job saves one full-page screenshot per width and uploads them as the `layout-screenshots` artifact, which GitHub keeps for 3 days. The check measures overflow only. Whether the layout looks right is for a person to judge from the screenshots.
 
