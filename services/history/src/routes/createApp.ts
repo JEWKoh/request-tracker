@@ -7,7 +7,7 @@ import helmet from 'helmet'
 import type { z } from 'zod'
 import { consoleLogger, type Logger } from '../config/logger.js'
 import { JsonlDeliveredLog } from '../repositories/JsonlDeliveredLog.js'
-import { JsonlEventStore } from '../repositories/JsonlEventStore.js'
+import { type EventFiles, JsonlEventStore } from '../repositories/JsonlEventStore.js'
 import type { EventPublisher } from '../services/EventPublisher.js'
 import { Outbox, realTimers, type Timers } from '../services/Outbox.js'
 import type { WorkflowDelivery } from '../services/WorkflowDelivery.js'
@@ -23,6 +23,8 @@ export type AppOptions = {
   delivery: WorkflowDelivery
   dataFile?: string
   deliveredFile?: string
+  // The file operations of the event log. Tests pass their own, to make a write fail.
+  files?: EventFiles
   timers?: Timers
   rateLimit?: { limit: number; windowMs: number }
   clock?: Clock
@@ -46,7 +48,7 @@ function parse<T extends z.ZodType>(schema: T, body: unknown): z.output<T> {
 export async function createApp(options: AppOptions): Promise<Express> {
   const logger = options.logger ?? consoleLogger
   const limits = options.rateLimit ?? { limit: 60, windowMs: 60_000 }
-  const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, logger)
+  const store = await JsonlEventStore.open(options.dataFile ?? DEFAULT_DATA_FILE, logger, options.files)
   const delivered = await JsonlDeliveredLog.open(options.deliveredFile ?? DEFAULT_DELIVERED_FILE, logger)
   const outbox = new Outbox(store, delivered, options.delivery, options.timers ?? realTimers, logger)
   const service = new TrackerService(store, options.clock ?? { now: () => new Date() }, options.newId ?? randomUUID, options.publisher, outbox)
@@ -56,6 +58,11 @@ export async function createApp(options: AppOptions): Promise<Express> {
   // The order of these middleware is the check order in SPEC.md section 5.
   app.use(helmet())
   app.use(cors({ origin: (origin, callback) => callback(null, origin === options.webOrigin ? options.webOrigin : false) }))
+  // Open to any caller, so it is answered before the caller is identified. Express matches /HEALTH and /health/
+  // to this route as well, so no path is compared by hand.
+  app.get('/health', (_req, res) => {
+    res.json({ status: 'ok' })
+  })
   app.use(
     rateLimit({
       limit: limits.limit,
@@ -77,16 +84,12 @@ export async function createApp(options: AppOptions): Promise<Express> {
       res.locals.caller = 'workflow' satisfies Caller
       return next()
     }
-    // The workflow token may only be used on PATCH and on the health check.
-    if (isWorkflow && !(req.method === 'GET' && req.path === '/health')) return next(forbidden())
+    // The workflow token may only be used on PATCH. The health check never gets here.
+    if (isWorkflow) return next(forbidden())
     // Any other header on any other endpoint is handled as in Part 1.
     next()
   })
   app.use(express.json({ limit: '10kb' }))
-
-  app.get('/health', (_req, res) => {
-    res.json({ status: 'ok' })
-  })
 
   app.get('/requests', (_req, res) => {
     res.json(service.listRequests())

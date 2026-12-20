@@ -17,6 +17,8 @@ export const invalidRequest = () => new ApiError(400, 'invalid_request', 'The re
 export const notFound = () => new ApiError(404, 'not_found', 'Not found.')
 export const unauthorized = () => new ApiError(401, 'unauthorized', 'Unauthorized.')
 export const forbidden = () => new ApiError(403, 'forbidden', 'Not permitted.')
+// A known error, so the error handler does not log each refused write. The cause is logged once, where it happened.
+export const eventLogUnavailable = () => new ApiError(500, 'internal_error', 'Something went wrong.')
 
 function toApiError(error: unknown): ApiError | null {
   if (error instanceof ApiError) return error

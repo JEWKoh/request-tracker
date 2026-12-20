@@ -4,6 +4,14 @@
   "workspaces": [
     "services/history",
     "services/realtime",
-    "web"
-  ]
+    "web",
+    "tests"
+  ],
+  "scripts": {
+    "dev": "concurrently --names history,realtime,workflow,web \"npm run dev -w history\" \"npm run dev -w realtime\" \"npm run dev:workflow\" \"npm run dev -w web\"",
+    "dev:workflow": "cd services/workflow && if [ ! -x .venv/bin/python ]; then echo 'workflow: services/workflow/.venv is missing. Do the workflow setup step in the README first.' >&2; exit 1; fi && PYTHONPATH=src .venv/bin/python -m workflow"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
 }

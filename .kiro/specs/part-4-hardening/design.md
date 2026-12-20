@@ -65,6 +65,7 @@ tests/
     automation.spec.ts        # 4.10
     workflow-down.spec.ts     # 4.11
     accessibility.spec.ts     # 4.12
+    layout.spec.ts            # 4.12
 services/history/src/config/parseArgs.ts
 services/workflow/src/workflow/config/args.py
 web/src/features/health/      # status bar feature (section 2.8)
@@ -72,7 +73,7 @@ web/src/features/health/      # status bar feature (section 2.8)
 
 The `tests` package has no `test` script, so the existing CI step `npm test --workspaces --if-present` does not run integration tests in the `test` job. The CI step `npm run typecheck --workspaces --if-present` does type check it.
 
-`.gitignore` adds `tests/playwright-report/`, `tests/test-results/` and `tests/e2e-report.json`. `web/out` is already ignored.
+`.gitignore` adds `tests/playwright-report/`, `tests/test-results/` and `tests/e2e-report.json`. Task 4.12 also adds `tests/layout-screenshots/`. `web/out` is already ignored.
 
 ### 2.3 `npm run dev` (task 4.1)
 
@@ -160,7 +161,8 @@ The wrong token is a fresh 64-character random value. Every rejection body is ch
 ### 2.7 Services fail visibly at startup (H1)
 
 - `history` `server.ts`: Express 5 calls the `app.listen` callback with an error when listening fails. Today the callback ignores it and logs "listening". The callback becomes `(error) => error ? fail(error) : console.log(...)`, where `fail` logs `history failed to start: <message>` and exits 1, as the existing `catch` does (R15.1, R15.2).
-- `realtime` already handles the server `error` event with `fail`. `workflow` runs Uvicorn, which logs the bind error and exits 1. Neither changes. Their tests confirm the behavior and are expected to pass at once.
+- `realtime` already handles the server `error` event with `fail`, so it does not change. Its test confirms the behavior and is expected to pass at once.
+- `workflow` runs Uvicorn, which logs the bind error and then exits with its own startup failure code, 3, not 1. `__main__.py` therefore catches the `SystemExit` from `uvicorn.run` only when its code is 3 (`uvicorn.config.STARTUP_FAILURE`) and exits 1 (R15.1). It logs nothing more, because Uvicorn has already logged the error. Any other exit code and any exception pass through unchanged, and a clean shutdown still exits 0. T-4.53 to T-4.55 test this mapping with a fake `uvicorn.run`.
 - `tests/integration/startup.test.ts` holds each port with a `net` server, starts the service with valid generated tokens and a temp `--data-dir`, and expects exit code 1 within 10 s. The output contains the bind error, does not contain "listening" or "Uvicorn running", and contains no token (R15.3).
 
 ### 2.8 Status bar (task 4.6)
@@ -192,6 +194,7 @@ StatusBar({ realtime }: { realtime: ServiceState })
 ```
 
 - `HttpHealthClient` sends no headers and no token. A network error, a non-200 answer, a body that is not JSON or a body that fails `healthSchema` gives `false` (R7.2). It reads the URLs from `NEXT_PUBLIC_HISTORY_URL` and `NEXT_PUBLIC_WORKFLOW_URL` (R7.6). Both services already send CORS headers for `WEB_ORIGIN` on every route.
+- `HttpHealthClient` aborts the request after 2 seconds with an `AbortController` and gives `false`, so a service that never answers shows as down and not with its last state (R7.11). The abort covers reading the body, and the timer is cleared when the call ends. The user approved the 2 seconds after the senior review found that a hung service kept its last state.
 - Health status is server state in TanStack Query under `['health', name]`. Nothing is copied into Zustand or `useState` (R7.4). TanStack Query does not poll in background tabs by default.
 - The interval is 5 seconds. A stopped service shows as down within about 5 seconds, and the cost is two small requests per window every 5 seconds.
 - `StatusBar` renders `<section aria-label="Service status">` with a list of three `Badge`s whose text is `history: checking`, `history: up`, `realtime: down` and so on. There are three states, each shown as text. Tone `neutral` for checking, `success` for up and `danger` for down, with the text always present (R7.3). It renders nothing when `createHealthClients()` returned `null`, because no service runs in demo mode and the demo banner already says so.
@@ -217,6 +220,7 @@ export interface LiveConnection {
 ### 2.9 Event log integrity (H2)
 
 **Failed append (R16.1, R16.2).** `JsonlEventStore` keeps `size`, the byte length of the file after `open`, and adds each appended line's byte length after a successful write. `open(path, logger, files = nodeFiles)` takes `files: { appendFile, truncate }`, so tests can make a write fail part way.
+`createApp` takes the same optional `files` in its options and passes it to `open`. It is a test seam for the API tests T-4.32 and T-4.49, which make a write fail through HTTP. Without it the real file operations are used, so the default does not change.
 
 ```
 append(event):
@@ -316,7 +320,20 @@ Waiting for `realtime: up` in 4.9 uses the status bar as the signal that the Web
 
 On failure, the test prints each violation's rule id, impact and target selectors. If the checks find violations in the existing UI, the agent lists them in the B13 pull request and fixes only those, each with the smallest change to `web`. Nothing else in the UI changes.
 
-To keep every push to the batch branch green, the first run of the axe checks happens on the throwaway draft pull request in section 2.19, before any deliberate break is pushed. The batch branch then gets the `test(e2e)` commit and any `feat(web)` fixes in one push.
+To keep every push to the batch branch green, the first run of the axe checks and the layout check below happens on the throwaway draft pull request in section 2.19, before any deliberate break is pushed. The batch branch then gets the `test(e2e)` commit, the CI step and any `feat(web)` fixes in one push.
+
+#### Layout check and screenshots (task 4.12, R13.5-R13.8)
+
+`layout.spec.ts` has one test per width, 320, 768 and 1280 px. Each test sets the viewport with `page.setViewportSize({ width, height: 800 })`, creates one request with a unique title, and visits the four screens in the table above in the same way as `accessibility.spec.ts`, through the helpers in `e2e/page.ts`. On each screen it reads `document.documentElement.scrollWidth` and `clientWidth` with `page.evaluate`, and checks `scrollWidth <= clientWidth` with `expect.soft`, so one run reports every screen that overflows. The assertion message names the width and the screen.
+
+On the "Selected request" screen the test saves a full-page screenshot to `layout-screenshots/layout-<width>.png`, relative to the `tests` directory where `npm run test:e2e -w tests` runs. It saves it before measuring, so a failing width still has its screenshot. Each width saves one screenshot. The path is not under `test-results`, which Playwright clears at the start of a run and which the job uploads only on failure.
+
+- The check measures horizontal overflow only. It does not judge whether the layout matches the Part 4a rules. A person does that by looking at the screenshots.
+- The screenshots show the static build on `127.0.0.1:3000` with test data, not the live link. They are evidence for the Part 4a user check F-4a.9. They do not replace it, and the agent never ticks F-4a.9. The user ticks it after looking at the screenshots (R13.8, R21.4).
+- The job uploads the folder as the `layout-screenshots` artifact with `retention-days: 3` (section 2.15). Three days is enough to look at the images after the run, and short because they are only evidence for one check. If the artifact has expired, the user re-runs the `e2e` job and the run uploads it again.
+- If the check finds overflow, the agent lists each screen and width in the B13 pull request and fixes only those, each with the smallest change to the `web` CSS, as for axe violations.
+- No new package is needed. It uses `@playwright/test` and the `actions/upload-artifact` action that section 2.15 already adds.
+- The check adds 3 writes to the run (one request per width), which keeps the total under the rate limit in section 2.12.
 
 ### 2.15 CI and run time (task 4.7, H5)
 
@@ -332,8 +349,12 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
@@ -368,6 +389,13 @@ jobs:
             tests/playwright-report
             tests/test-results
           retention-days: 7
+      - uses: actions/upload-artifact@<current major tag>
+        if: ${{ !cancelled() }}      # also on success: the screenshots are evidence (R13.7)
+        with:
+          name: layout-screenshots
+          path: tests/layout-screenshots
+          if-no-files-found: error
+          retention-days: 3
 ```
 
 How each choice keeps the run short:
@@ -388,7 +416,8 @@ The expected `e2e` job time is about 4 minutes: about 1 minute for install, 1 fo
 
 - The build step is the `next build` check on pull requests (H5). A build failure fails the job at that step (R19.2).
 - A Playwright run with skipped tests still exits with code 0, so the extra step fails the job if any test is skipped (R8.5).
-- Tokens exist only inside the test process and the service processes. Uploaded traces hold browser traffic only, and the browser never has a token (R8.6).
+- Tokens exist only inside the test process and the service processes. Uploaded traces hold browser traffic only, and the browser never has a token (R8.6). The `layout-screenshots` artifact holds three images of the page with test data, so it holds no token either.
+- The `layout-screenshots` upload runs after a pass or a failure but not after a cancel, and keeps the files 3 days. The `playwright-report` upload still runs only on failure, with 7 days (R13.7).
 - Actions are pinned by version tag, like the rest of the file. The new `actions/cache` and `actions/upload-artifact` majors are checked when added.
 
 ### 2.16 README (task 4.13)
@@ -442,7 +471,7 @@ Versions on npm at the time of writing: `@playwright/test` 1.66.1 (Apache-2.0), 
   2. Undo that break, and break the rule in `workflow`: `HighPriorityHandler` returns without calling `history`. Expected: F-4.8 (4.10) fails. Every test that fails in the run is recorded.
   
   After both runs, the agent closes the draft pull request without merging and deletes the branch. The B13 pull request records the two run links, which tests failed in each, and that the branch was deleted. The tests use no fixed sleeps, so a failure comes from an assertion's time limit, not a sleep.
-- The H1 tests for `realtime` and `workflow` also protect existing behavior and are expected to pass at once. The `history` one fails first.
+- The H1 test for `realtime` also protects existing behavior and is expected to pass at once. The `history` one and the `workflow` one (T-4.17) fail first, because `history` ignores the listen error and Uvicorn exits with 3.
 - At the end of Part 4: coverage per area in `SPEC.md` section 8, `npm audit` in the root and in each Node package including `tests`, and `.venv/bin/pip-audit -r requirements.txt` in `services/workflow`. Nothing is upgraded (R20.2, R20.4).
 
 ### 2.20 Verification for items without tests
@@ -451,7 +480,7 @@ Versions on npm at the time of writing: `@playwright/test` 1.66.1 (Apache-2.0), 
 |---|---|
 | 4.1 `npm run dev` | With each `.env` in place, `npm run dev` prints output under the four names. `GET /health` on 3001, 3002 and 8000 returns 200, and `http://localhost:3000` loads with the status bar showing all three up. Stopping with Ctrl-C stops all four. With `services/workflow/.venv` renamed, `workflow` prints the one setup line and exits 1, and the other three keep running |
 | `tests` workspace setup | `npm ci` installs it. `npm run typecheck -w tests` passes. `npm test --workspaces --if-present` does not run it |
-| CI `e2e` job | The B13 pull request shows the `e2e` job passing, with its duration, and the "Build web" step running `next build` |
+| CI `e2e` job | The B13 pull request shows the `e2e` job passing, with its duration, and the "Build web" step running `next build`. After task 4.12, the run also lists the `layout-screenshots` artifact with three images and an expiry 3 days after the run |
 | 4.13 README | Each statement is checked against behavior that exists. A fresh clone set up from the README alone reaches a running `npm run dev` |
 
 ### 2.21 Batches and hardening labels
@@ -473,7 +502,7 @@ Versions on npm at the time of writing: `@playwright/test` 1.66.1 (Apache-2.0), 
 
 ## 3. Functional test specs
 
-Rows with a task are covered by end-to-end, integration or component tests, or by the verification in section 2.20 when the task is marked *(no test)*. F-2.13 and F-3.13 stay user checks in the Part 2 and Part 3 `tasks.md`. Their end-to-end tests here are evidence for the user, who ticks them (R21.4).
+Rows with a task are covered by end-to-end, integration or component tests, or by the verification in section 2.20 when the task is marked *(no test)*. F-2.13 and F-3.13 stay user checks in the Part 2 and Part 3 `tasks.md`. Their end-to-end tests here are evidence for the user, who ticks them (R21.4). The layout check of task 4.12 (F-4.16, T-4.50 to T-4.52) and its screenshots are the same kind of evidence for the Part 4a user check F-4a.9.
 
 | ID | Scenario | Given | When | Then | Task |
 |---|---|---|---|---|---|
@@ -490,6 +519,7 @@ Rows with a task are covered by end-to-end, integration or component tests, or b
 | F-4.10 | Saving with `workflow` stopped | `workflow` is stopped | I create, edit and undo, and create a high priority request | Each works, and the high priority request is unassigned | 4.11 |
 | F-4.11 | Catch up and run status returns (F-3.15) | F-4.10 has happened | `workflow` starts again | The high priority request shows `on-call`, its run status appears within about 30 seconds, and "Run status unavailable" goes away, with no reload | 4.11 |
 | F-4.12 | Accessibility checks | All services running | Axe checks each screen in section 2.14 | No violations are reported | 4.12 |
+| F-4.16 | Layout check and screenshots (evidence for F-4a.9) | All services running | The layout check runs at 320, 768 and 1280 px on each screen in section 2.14 | `scrollWidth` is no larger than `clientWidth` on each screen. One screenshot per width is saved and uploaded as the `layout-screenshots` artifact. The user decides F-4a.9 after looking at them | 4.12 |
 | F-4.13 | Port already taken | Another process holds a service's port | I start that service | It prints why it cannot start and exits, and never says it is listening | H1 |
 | F-4.14 | README | A fresh clone | I follow the README | The system runs, and every statement in the README matches what I see | 4.13 |
 
@@ -523,6 +553,9 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.15 | Integration | `history` startup | Port 3001 is held | Exit code 1. Output has the bind error, no "listening" and no token | H1 |
 | T-4.16 | Integration | `realtime` startup | Port 3002 is held | Exit code 1. Output has the bind error, no "listening" and no token | H1 |
 | T-4.17 | Integration | `workflow` startup | Port 8000 is held | Exit code 1. Output has the bind error, no "Uvicorn running" and no token | H1 |
+| T-4.53 | Unit | `workflow` `main` | A fake `uvicorn.run` raises `SystemExit(3)` | `main` exits with code 1 and writes nothing to stdout or stderr | H1 |
+| T-4.54 | Unit | `workflow` `main` | A fake `uvicorn.run` raises `SystemExit` with code 1, 2 or 4, or a `RuntimeError` | The same exit code, or the same exception, passes through unchanged | H1 |
+| T-4.55 | Unit | `workflow` `main` | A fake `uvicorn.run` returns, or raises `SystemExit(0)` | `main` returns, or exits with code 0 | H1 |
 
 ### web: status bar (task 4.6)
 
@@ -539,6 +572,8 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.26 | Hook | `useLiveConnection` | A source with connection state that changes, and a source without it | Follows the source's state. `'checking'` for the source without it | 4.6 |
 | T-4.27 | Component | `page.tsx` with failing health clients | Both health checks fail | The request list and create form work as before | 4.6 |
 | T-4.48 | Component | `StatusBar` | Both health checks unanswered, `realtime` `'checking'` | `history: checking`, `realtime: checking` and `workflow: checking` | 4.6 |
+| T-4.59 | Unit | `HttpHealthClient` | `fetch` never answers until its signal aborts (fake timers) | Still waiting at 1.999 seconds. `false` at 2 seconds (R7.11) | 4.6 |
+| T-4.60 | Unit | `HttpHealthClient` | The service answers 200 `{ "status": "ok" }` (fake timers) | `true`, and no timer is left running (R7.11) | 4.6 |
 
 ### history: hardening (H2-H4)
 
@@ -560,6 +595,13 @@ Levels: Unit (one module), API (`history` over HTTP with supertest), Hook (`rend
 | T-4.41 | API | `GET /health` | The workflow token, on `/health`, `/HEALTH` and `/health/` | 200 `{ "status": "ok" }` for each | H4 |
 | T-4.42 | API | `GET /requests` | The workflow token | 403 `forbidden`, as before | H4 |
 | T-4.49 | API | `history` after a failed rollback | Two `POST /requests` and one `GET /requests` | Each write gets 500 `internal_error` with the generic body, and the logger has one error in total for the refused writes. `GET /requests` returns 200 with the earlier requests | H2 |
+| T-4.61 | Unit | `JsonlEventStore.append` | One write succeeds, then the next fails half way | The file is cut back to the end of the first write, not to its length when opened. `readAll` is unchanged, and the next append succeeds | H2 |
+| T-4.62 | Unit | `JsonlEventStore.append` | A log with a non-ASCII title is opened, a write with a non-ASCII title succeeds, then one fails half way | The file is cut back to the end of the successful write. Sizes are in bytes, not characters | H2 |
+| T-4.63 | Unit | `JsonlEventStore.append` | A log with a complete last line and no final newline is opened, then a write fails half way | The file is cut back to the newline that `open` added | H2 |
+| T-4.56 | Unit | `JsonlEventStore.append` | A log with a truncated last line is opened, then a write fails half way | The file is cut back to the end of the last complete line | H2 |
+| T-4.57 | Unit | `JsonlEventStore.open` | An unknown field on each event type, and in the `changes` of each | Throws `Event log line N is corrupt.` for that line, for each | H2 |
+| T-4.58 | Unit | `JsonlEventStore.open` | `at` that is text that is not a date, a date with no time, a month of 13, an hour of 25, a number, `null`, an empty string | Throws for that line, for each | H2 |
+| T-4.64 | Unit | `JsonlEventStore.open` | An event with no `at` | Throws for that line | H2 |
 
 The existing tests for a truncated last line, a missing final newline and a corrupt middle line keep passing unchanged (R16.4).
 
@@ -567,10 +609,14 @@ The existing tests for a truncated last line, a missing final newline and a corr
 
 | ID | Level | Component | Case | Expected | Task |
 |---|---|---|---|---|---|
-| T-4.43 | E2E | Fixture | A run starts | Services answer `GET /health` before the first test. The temp data dir is new, and it is removed after the last test | 4.7 |
+| T-4.43 | E2E | Fixture | A run starts | Services answer `GET /health`. The temp data dir is removed after the last test | 4.7 |
+| T-4.65 | E2E | Fixture | The fixture has started the services, before its first test | `GET /requests` on `history` returns no requests. The fixture throws if it returns any. This check is in `fixtures.ts`, not in a test | 4.7 |
 | T-4.44 | E2E | Accessibility | Request list | No axe violations for the WCAG 2.0-2.2 A and AA tags | 4.12 |
 | T-4.45 | E2E | Accessibility | Create form with an empty-title error | No violations | 4.12 |
 | T-4.46 | E2E | Accessibility | Selected request with edit form, Undo and history | No violations | 4.12 |
 | T-4.47 | E2E | Accessibility | Edit form with an empty-title error | No violations | 4.12 |
+| T-4.50 | E2E | Layout | Viewport 320 px wide, on each screen in section 2.14 | `document.documentElement.scrollWidth` is no larger than `clientWidth` on each. `layout-screenshots/layout-320.png` is saved | 4.12 |
+| T-4.51 | E2E | Layout | Viewport 768 px wide, on each screen in section 2.14 | The same check. `layout-screenshots/layout-768.png` is saved | 4.12 |
+| T-4.52 | E2E | Layout | Viewport 1280 px wide, on each screen in section 2.14 | The same check. `layout-screenshots/layout-1280.png` is saved | 4.12 |
 
 F-4.6 to F-4.11 are the end-to-end tests for tasks 4.8-4.11, named by their F IDs.

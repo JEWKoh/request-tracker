@@ -29,6 +29,8 @@ export class HttpEventPublisher implements EventPublisher {
       method: 'POST',
       headers: { authorization: `Bearer ${this.token}`, 'content-type': 'application/json' },
       body: JSON.stringify(event),
+      // A redirect makes fetch reject, so the token never goes to another URL.
+      redirect: 'error',
       signal,
     })
     if (response.status !== 202) {

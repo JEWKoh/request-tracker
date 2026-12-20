@@ -1,0 +1,21 @@
+{
+  "name": "tests",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:integration": "vitest run",
+    "build:e2e": "NEXT_PUBLIC_DEMO=false NEXT_PUBLIC_HISTORY_URL=http://127.0.0.1:3001 NEXT_PUBLIC_REALTIME_URL=ws://127.0.0.1:3002 NEXT_PUBLIC_WORKFLOW_URL=http://127.0.0.1:8000 npm run build -w web",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.3"
+  }
+}
