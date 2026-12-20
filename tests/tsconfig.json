@@ -8,5 +8,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["support", "integration", "vitest.config.ts"]
+  "include": ["support", "integration", "e2e", "vitest.config.ts", "playwright.config.ts"]
 }

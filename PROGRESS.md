@@ -1,8 +1,8 @@
 # Progress
 
-- Status: Parts 1, 2 and 3 are merged to `main`, and so are the Part 4 documents (#28), the Part 4a section of SPEC.md (#29) with its decisions (#30), the Part 4a documents (#31), B11a (#32) and B11b (#33). Open user checks: F-2.13 (Part 2) and F-3.13 (Part 3). Open problems: none
-- Current: B12 (`b12-integration`) is done: 4.1 to 4.6 and H1 to H4 are ticked. Its pull request is open. The 4.6 browser check with `npm run dev` was not run.
-- Next: B13, after the B12 pull request is merged and the user asks. No batch is open.
+- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b and B12 (#37). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3) and F-4a.9 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
+- Current: B13 (`b13-e2e`) is done: 4.7 to 4.13 and H5 are ticked. Draft pull request #38 is open for the user to mark ready.
+- Next: The Part 4 completion list in tasks.md (coverage, audits, reviews). The user ticks F-2.13, F-3.13 and F-4a.9.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
@@ -11,7 +11,6 @@
 ## Part 4 hardening
 - A rejected save restarts the edit form, which loses the typed draft and focus.
 - Decide whether `POST /requests` and `POST /requests/:id/undo` return 401 for an `Authorization` header, and update the SPEC.md check order.
-- Add `next build` to CI on pull requests.
 - Refetch events on a 409 `nothing_to_undo`.
 - `HttpEventPublisher` and `HttpWorkflowDelivery`: call `response.body?.cancel()`, so Node frees the connection.
 - Require `undoes` on `request.undone` in the history, web and realtime event schemas, changing all three together.
@@ -20,3 +19,7 @@
 - `history` and `realtime` should check that `WEB_ORIGIN` is an origin, as `workflow` now does.
 - Review nits: a test that `HttpRunsClient` calls `fetch` with no options. Token length counts UTF-16 units in `history` and code points in `workflow`.
 - Starlette `TestClient` warns that `httpx` is deprecated in favour of `httpx2`. Revisit if `httpx2` is added to the spec.
+- CI: pin the actions in `ci.yml` and `pages.yml` by commit SHA, not version tag. The `layout-screenshots` upload runs on `!cancelled()` with `if-no-files-found: error`, so when the tests fail before they save a screenshot it adds a second failure.
+- e2e: T-4.43 does not assert that the temp directory is removed after the last test (`System.stop()` removes it). Split `workflow-down.spec.ts` with `test.step`, one step each for F-4.9, F-4.10 and F-4.11. Its `Unassigned` assertion runs right after the create, so it passes before any assignment could show.
+- `JsonlEventStore`: `open` takes `size` from `Buffer.byteLength` of the decoded text, and invalid UTF-8 decodes to 3-byte U+FFFD, so the size can differ from the file and a failed write is cut back at the wrong place. Read the size from the file system. It also imports `eventLogUnavailable` from `routes/apiError`, so a repository depends on a route module.
+- `HttpHealthClient`: consider `AbortSignal.timeout(2000)` instead of an `AbortController` and `setTimeout`. Fake timers may not advance it, so T-4.59 and T-4.60 would need another way.

@@ -1,6 +1,7 @@
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import type { Event } from '../src/domain/types.js'
 import { ApiError } from '../src/routes/apiError.js'
 import { JsonlEventStore } from '../src/repositories/JsonlEventStore.js'
 import { created, eventId, REQUEST_A, REQUEST_B, undone, updated } from './events.js'
@@ -78,6 +79,63 @@ describe('JsonlEventStore failed append', () => {
   })
 })
 
+describe('JsonlEventStore failed append after earlier writes', () => {
+  it('T-4.61 cuts a failed write back to the end of the writes that succeeded before it', async () => {
+    const file = join(await makeTempDir(), 'events.jsonl')
+    const [first, second, third, fourth] = [
+      created(1, REQUEST_A, 'Fix printer'),
+      updated(2, REQUEST_A, { priority: 'high' }),
+      updated(3, REQUEST_A, { priority: 'low' }),
+      updated(4, REQUEST_A, { priority: 'normal' }),
+    ]
+    const store = await JsonlEventStore.open(file, recordingLogger(), faultyFiles({ failFrom: 3, failCount: 1 }))
+    await store.append(first)
+    await store.append(second)
+
+    await expect(store.append(third)).rejects.toThrow(DISK_ERROR)
+
+    expect(await readFile(file, 'utf8')).toBe(line(first) + line(second))
+    expect(store.readAll()).toEqual([first, second])
+    await store.append(fourth)
+    expect(await readFile(file, 'utf8')).toBe(line(first) + line(second) + line(fourth))
+  })
+
+  it('T-4.62 counts bytes, not characters, when the titles are not ASCII', async () => {
+    const earlier = created(1, REQUEST_A, 'Réparer l’imprimante 🖨️')
+    const file = await logWith(line(earlier))
+    const store = await JsonlEventStore.open(file, recordingLogger(), faultyFiles({ failFrom: 2, failCount: 1 }))
+    const second = created(2, REQUEST_B, '日本語のタイトル')
+    await store.append(second)
+
+    await expect(store.append(created(3, REQUEST_B, 'Ünïcödé 🚀'))).rejects.toThrow(DISK_ERROR)
+
+    expect(await readFile(file, 'utf8')).toBe(line(earlier) + line(second))
+    expect((await JsonlEventStore.open(file, recordingLogger())).readAll()).toEqual([earlier, second])
+  })
+
+  it('T-4.63 cuts a failed write back to the newline that open added to a log with no final newline', async () => {
+    const first = created(1, REQUEST_A, 'Fix printer')
+    const file = await logWith(JSON.stringify(first))
+    const store = await JsonlEventStore.open(file, recordingLogger(), faultyFiles({ failFrom: 1, failCount: 1 }))
+
+    await expect(store.append(updated(2, REQUEST_A, { priority: 'high' }))).rejects.toThrow(DISK_ERROR)
+
+    expect(await readFile(file, 'utf8')).toBe(line(first))
+    expect(store.readAll()).toEqual([first])
+  })
+
+  it('T-4.56 cuts a failed write back to the end of the last complete line when open removed a truncated last line', async () => {
+    const first = created(1, REQUEST_A, 'Fix printer')
+    const file = await logWith(line(first), '{"id":"partial-conté')
+    const store = await JsonlEventStore.open(file, recordingLogger(), faultyFiles({ failFrom: 1, failCount: 1 }))
+
+    await expect(store.append(updated(2, REQUEST_A, { priority: 'high' }))).rejects.toThrow(DISK_ERROR)
+
+    expect(await readFile(file, 'utf8')).toBe(line(first))
+    expect(store.readAll()).toEqual([first])
+  })
+})
+
 describe('JsonlEventStore.open integrity checks', () => {
   it.each([
     ['seq 1 then 3', [created(1, REQUEST_A, 'Fix printer'), updated(3, REQUEST_A, { priority: 'high' })], 2],
@@ -141,5 +199,42 @@ describe('JsonlEventStore.open integrity checks', () => {
     expect(error).toBeInstanceOf(Error)
     expect((error as Error).message).toBe('Event log line 1 is corrupt.')
     expect((error as Error).message).not.toContain('secret-distinctive-title')
+  })
+
+  const withExtra = (event: Event, extra: Record<string, unknown>) => ({ ...event, ...extra })
+  const withExtraChange = (event: Event, extra: Record<string, unknown>) => ({ ...event, changes: { ...event.changes, ...extra } })
+  const request = created(1, REQUEST_A, 'Fix printer')
+  it.each([
+    ['request.created', [line(withExtra(request, { note: 'x' }))], 1],
+    ['request.updated', [line(request), line(withExtra(updated(2, REQUEST_A, { priority: 'high' }), { note: 'x' }))], 2],
+    ['request.undone', [line(request), line(updated(2, REQUEST_A, { priority: 'high' })), line(withExtra(undone(3, REQUEST_A, eventId(2), { priority: 'normal' }), { note: 'x' }))], 3],
+    ['request.created changes', [line(withExtraChange(request, { note: 'x' }))], 1],
+    ['request.updated changes', [line(request), line(withExtraChange(updated(2, REQUEST_A, { priority: 'high' }), { note: 'x' }))], 2],
+    ['request.undone changes', [line(request), line(updated(2, REQUEST_A, { priority: 'high' })), line(withExtraChange(undone(3, REQUEST_A, eventId(2), { priority: 'normal' }), { note: 'x' }))], 3],
+  ])('T-4.57 throws for a field that the schema does not know in %s', async (_name, lines, lineNumber) => {
+    const file = await logWith(...lines)
+
+    await expect(JsonlEventStore.open(file, recordingLogger())).rejects.toThrow(`Event log line ${lineNumber} is corrupt.`)
+  })
+
+  it.each([
+    ['text that is not a date', 'yesterday'],
+    ['a date with no time', '2026-01-01'],
+    ['a month of 13', '2026-13-01T00:00:00.000Z'],
+    ['an hour of 25', '2026-01-01T25:00:00.000Z'],
+    ['a number', 0],
+    ['null', null],
+    ['an empty string', ''],
+  ])('T-4.58 throws for an at of %s', async (_name, at) => {
+    const file = await logWith(line({ ...created(1, REQUEST_A, 'Fix printer'), at }))
+
+    await expect(JsonlEventStore.open(file, recordingLogger())).rejects.toThrow('Event log line 1 is corrupt.')
+  })
+
+  it('T-4.64 throws for an event with no at', async () => {
+    const { at: _at, ...withoutAt } = created(1, REQUEST_A, 'Fix printer')
+    const file = await logWith(line(withoutAt))
+
+    await expect(JsonlEventStore.open(file, recordingLogger())).rejects.toThrow('Event log line 1 is corrupt.')
   })
 })

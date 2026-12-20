@@ -130,6 +130,7 @@ Source: task 4.6; sections 3, 4 (Rules between components in web), 5 (`GET /heal
 8. THE component tests for the status bar SHALL query by role or label where possible.
 9. `realtime` SHALL be shown as up WHILE the `web` WebSocket connection to `realtime` is open, and as down otherwise.
 10. THE status bar SHALL make no request to `realtime` of its own, and `realtime` SHALL get no CORS headers.
+11. IF `history` or `workflow` has not answered its `GET /health` within 2 seconds, THEN THE `web` app SHALL abort the request and show that service as down, and SHALL leave no timer running once the request has ended. The user approved the 2 seconds after the senior review found that a service that never answered kept showing its last state.
 
 ### Requirement 8: End-to-end test setup and CI
 

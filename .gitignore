@@ -14,3 +14,7 @@ __pycache__/
 .pytest_cache/
 .coverage
 web/AGENTS.md
+tests/playwright-report/
+tests/test-results/
+tests/e2e-report.json
+tests/layout-screenshots/
