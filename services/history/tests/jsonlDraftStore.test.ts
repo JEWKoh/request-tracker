@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { JsonlDraftStore } from '../src/repositories/JsonlDraftStore.js'
 import { createdRecord, DRAFT_1, DRAFT_2, editedRecord, mergedRecord } from './draftRecords.js'
 import { eventId, REQUEST_A, REQUEST_B } from './events.js'
+import { DISK_ERROR, faultyFiles } from './faultyFiles.js'
 import { makeTempDir, recordingLogger, removeTempDirs } from './support.js'
 
 afterEach(removeTempDirs)
@@ -113,5 +114,28 @@ describe('JsonlDraftStore', () => {
     expect(error).toBeInstanceOf(Error)
     expect((error as Error).message).toMatch(/line 2\b/)
     expect((error as Error).message).not.toContain('secret')
+  })
+
+  it('T-5.63 refuses later writes when a failed write cannot be cut back, logs that once without draft content, and never touches the file again', async () => {
+    const title = 'secret-draft-title'
+    const first = createdRecord(DRAFT_1, REQUEST_A, eventId(1))
+    const file = await tempFile(line(first))
+    const files = faultyFiles({ failFrom: 1, truncateFails: true })
+    const logger = recordingLogger()
+    const store = await JsonlDraftStore.open(file, logger, files)
+    const failing = createdRecord(DRAFT_2, REQUEST_B, eventId(2), { title, priority: 'normal', status: 'open', assignee: null })
+
+    await expect(store.append(failing)).rejects.toThrow(DISK_ERROR)
+    expect(files.appendCalls()).toBe(1)
+    expect(logger.errors).toHaveLength(1)
+    expect(JSON.stringify(logger.errors)).not.toContain(title)
+    expect(JSON.stringify(logger.errors)).not.toContain('secret-truncate-detail')
+
+    for (const next of [editedRecord(DRAFT_1, { priority: 'low' }), mergedRecord(DRAFT_1, null)]) {
+      await expect(store.append(next)).rejects.toThrow()
+    }
+    expect(files.appendCalls()).toBe(1)
+    expect(logger.errors).toHaveLength(1)
+    expect(store.readAll()).toEqual([first])
   })
 })
