@@ -160,6 +160,31 @@ describe('EditRequestForm title validation and assignee select', () => {
     expect(updateSpy).not.toHaveBeenCalled()
   })
 
+  it('T-4a.51 shows "Enter a title." when I clear the title and leave the field', async () => {
+    const user = userEvent.setup()
+    await renderHarness(makeClient())
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.clear(title)
+    expect(title).not.toHaveAttribute('aria-invalid')
+    await user.tab()
+
+    expect(title).toHaveAttribute('aria-invalid', 'true')
+    expect(title).toHaveAccessibleDescription('Enter a title. Up to 200 characters.')
+  })
+
+  it('T-4a.52 shows no error when I leave the title without typing in it', async () => {
+    const user = userEvent.setup()
+    await renderHarness(makeClient())
+    const title = screen.getByLabelText('Title (required)')
+
+    await user.click(title)
+    await user.tab()
+
+    expect(title).not.toHaveAttribute('aria-invalid')
+    expect(title).toHaveAccessibleDescription('Up to 200 characters.')
+  })
+
   it('T-4a.27 has an Assignee select with the options in order and the current value selected, and choosing Bob sends only the assignee', async () => {
     const user = userEvent.setup()
     const client = clientWithAssignee('Alice')
