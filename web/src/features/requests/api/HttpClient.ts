@@ -10,6 +10,15 @@ import {
   type UndoInput,
   type UpdateRequestInput,
 } from './schemas'
+import {
+  conflictErrorSchema,
+  draftSchema,
+  mergeResponseSchema,
+  type CreateDraftInput,
+  type Draft,
+  type MergeDraftInput,
+} from './draftSchemas'
+import type { DraftClient, MergeResult } from './DraftClient'
 import { GENERIC_ERROR_MESSAGE, TrackerError, type TrackerClient } from './TrackerClient'
 
 // Validation details help while developing and are never logged in production builds.
@@ -22,7 +31,20 @@ function invalidResponse(issues: unknown): TrackerError {
   return new TrackerError({ kind: 'invalid_response', message: GENERIC_ERROR_MESSAGE })
 }
 
-export class HttpClient implements TrackerClient {
+function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) throw invalidResponse(parsed.error.issues)
+  return parsed.data
+}
+
+function apiError(status: number, body: unknown): TrackerError {
+  const parsedError = apiErrorSchema.safeParse(body)
+  if (!parsedError.success) return invalidResponse(parsedError.error.issues)
+  const { code, message } = parsedError.data.error
+  return new TrackerError({ kind: 'api', status, code, message })
+}
+
+export class HttpClient implements TrackerClient, DraftClient {
   private readonly baseUrl: string
 
   constructor(
@@ -64,7 +86,38 @@ export class HttpClient implements TrackerClient {
     })
   }
 
+  createDraft(requestId: string, input: CreateDraftInput): Promise<Draft> {
+    return this.send(`/requests/${encodeURIComponent(requestId)}/drafts`, draftSchema, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+  }
+
+  async mergeDraft(draftId: string, input: MergeDraftInput): Promise<MergeResult> {
+    const { ok, status, body } = await this.fetchJson(`/drafts/${encodeURIComponent(draftId)}/merge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    })
+    if (ok) return { kind: 'merged', ...parseBody(mergeResponseSchema, body) }
+
+    // The conflict list is the one 409 body that the ordinary error schema rejects.
+    if (status === 409) {
+      const conflict = conflictErrorSchema.safeParse(body)
+      if (conflict.success) return { kind: 'conflict', conflicts: conflict.data.error.conflicts }
+    }
+    throw apiError(status, body)
+  }
+
   private async send<T>(path: string, schema: z.ZodType<T>, init?: RequestInit): Promise<T> {
+    const { ok, status, body } = await this.fetchJson(path, init)
+    if (ok) return parseBody(schema, body)
+    throw apiError(status, body)
+  }
+
+  // Calls history and reads the JSON body. A network failure or a body that is not JSON is a TrackerError.
+  private async fetchJson(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {
     let response: Response
     try {
       response = await this.fetchFn(`${this.baseUrl}${path}`, init)
@@ -72,22 +125,10 @@ export class HttpClient implements TrackerClient {
       throw new TrackerError({ kind: 'network', message: GENERIC_ERROR_MESSAGE })
     }
 
-    let body: unknown
     try {
-      body = await response.json()
+      return { ok: response.ok, status: response.status, body: await response.json() }
     } catch {
       throw invalidResponse('The response body is not JSON')
     }
-
-    if (response.ok) {
-      const parsed = schema.safeParse(body)
-      if (!parsed.success) throw invalidResponse(parsed.error.issues)
-      return parsed.data
-    }
-
-    const parsedError = apiErrorSchema.safeParse(body)
-    if (!parsedError.success) throw invalidResponse(parsedError.error.issues)
-    const { code, message } = parsedError.data.error
-    throw new TrackerError({ kind: 'api', status: response.status, code, message })
   }
 }

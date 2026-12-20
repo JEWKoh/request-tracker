@@ -1,8 +1,12 @@
 // The public interface of the requests feature.
 export { createDemoChannel } from './api/createDemoChannel'
+export { createDraftClient } from './api/createDraftClient'
 export { createTrackerClient } from './api/createTrackerClient'
 export { DemoClient } from './api/DemoClient'
 export type { CreatedRequest } from './api/DemoClient'
+export { DraftClientProvider, useDraftClient } from './api/DraftClientProvider'
+export type { DraftClient, MergeResult } from './api/DraftClient'
+export type { Conflict, Draft, Resolutions } from './api/draftSchemas'
 export { HttpClient } from './api/HttpClient'
 export { TrackerClientProvider, useTrackerClient } from './api/TrackerClientProvider'
 export { errorMessage, TrackerError } from './api/TrackerClient'

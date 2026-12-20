@@ -390,6 +390,37 @@ describe('create and edit: zero trust', () => {
     expect(await readFile(join(dir, 'drafts.jsonl'), 'utf8')).toBe(draftsBefore)
   })
 
+  it('T-5.18 answers the workflow token with 403 on edit before the body is parsed, for a malformed body and for an oversized body', async () => {
+    const { draftId } = await ids()
+    const draftsBefore = await readFile(join(dir, 'drafts.jsonl'), 'utf8')
+
+    const malformed = await request(app)
+      .patch(`/drafts/${draftId}`)
+      .set('Authorization', WORKFLOW_HEADER)
+      .set('Content-Type', 'application/json')
+      .send('{bad json')
+    const oversized = await request(app)
+      .patch(`/drafts/${draftId}`)
+      .set('Authorization', WORKFLOW_HEADER)
+      .send({ actor: 'Bob', changes: { title: OVERSIZED } })
+
+    for (const response of [malformed, oversized]) {
+      expect(response.status).toBe(403)
+      expect(response.body.error.code).toBe('forbidden')
+    }
+    expect(await readFile(join(dir, 'drafts.jsonl'), 'utf8')).toBe(draftsBefore)
+  })
+
+  it('T-5.18 still answers a malformed body on edit with 400, and an oversized one with 413, for a caller with no header', async () => {
+    const { draftId } = await ids()
+
+    const malformed = await request(app).patch(`/drafts/${draftId}`).set('Content-Type', 'application/json').send('{bad json')
+    const oversized = await request(app).patch(`/drafts/${draftId}`).send({ actor: 'Bob', changes: { title: OVERSIZED } })
+
+    expect(malformed.status).toBe(400)
+    expect(oversized.status).toBe(413)
+  })
+
   it('T-5.19 answers 400 before 404 when the body is invalid and the request is unknown', async () => {
     const response = await request(app).post(`/requests/${UNKNOWN_ID}/drafts`).send({ actor: 'workflow' })
 
