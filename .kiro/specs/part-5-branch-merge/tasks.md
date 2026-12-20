@@ -44,7 +44,7 @@ Branch: `b14-branch-merge`. All code is in `services/history/`. Order: 5.1, 5.2,
   - Tests: F-5.3, F-5.4, F-5.5, F-5.6, T-5.21, T-5.22, T-5.23, T-5.24, T-5.25, T-5.26, T-5.27, T-5.28, T-5.29, T-5.30, T-5.31, T-5.32, T-5.33, T-5.34
   - Req: R2.1-R2.10, R5.1-R5.9
 
-- [ ] 5.3 `history`: detect a conflict when both sides changed the same field
+- [x] 5.3 `history`: detect a conflict when both sides changed the same field
   - `planMerge` conflict and resolution cases, `MergeConflictError`, the optional `conflicts` list in the 409 body (`ApiError` carries it), and `resolutions` in the merge body.
   - Existing tests: none.
   - Commits: `test(history)`, `feat(history)`
