@@ -5,7 +5,15 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { createHealthClients, HealthClientsProvider } from '../features/health'
 import { eventsQueryKey } from '../features/history'
 import { createLiveEventSource, LiveEventSourceProvider } from '../features/realtime'
-import { createDemoChannel, createTrackerClient, DemoClient, requestsQueryKey, TrackerClientProvider } from '../features/requests'
+import {
+  createDemoChannel,
+  createDraftClient,
+  createTrackerClient,
+  DemoClient,
+  DraftClientProvider,
+  requestsQueryKey,
+  TrackerClientProvider,
+} from '../features/requests'
 import { createRunsClient, DemoRunsClient, RunsClientProvider, runsQueryKey } from '../features/workflow'
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -14,6 +22,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const [channel] = useState(createDemoChannel)
   const [client] = useState(() => createTrackerClient(channel))
   const [liveSource] = useState(() => createLiveEventSource(channel))
+  // Null in demo mode, which has no drafts.
+  const [draftClient] = useState(createDraftClient)
   // Null in demo mode, where no service runs and the status bar is hidden.
   const [healthClients] = useState(createHealthClients)
   // In demo mode the mock workflow reads creations from the DemoClient. It tells the page when a run changes and
@@ -40,11 +50,13 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <TrackerClientProvider client={client}>
-        <LiveEventSourceProvider source={liveSource}>
-          <RunsClientProvider client={runsClient}>
-            <HealthClientsProvider clients={healthClients}>{children}</HealthClientsProvider>
-          </RunsClientProvider>
-        </LiveEventSourceProvider>
+        <DraftClientProvider client={draftClient}>
+          <LiveEventSourceProvider source={liveSource}>
+            <RunsClientProvider client={runsClient}>
+              <HealthClientsProvider clients={healthClients}>{children}</HealthClientsProvider>
+            </RunsClientProvider>
+          </LiveEventSourceProvider>
+        </DraftClientProvider>
       </TrackerClientProvider>
     </QueryClientProvider>
   )
