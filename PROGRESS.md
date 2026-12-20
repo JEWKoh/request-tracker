@@ -1,8 +1,8 @@
 # Progress
 
 - Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37) and B13 (#38). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3), F-4a.9 and F-4a.10 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
-- Current: The senior and junior reviews, coverage and audits are ticked in the Part 4 completion list, and `web` coverage in the Part 4a list.
-- Next: The agent still has to tick "All tests pass" in Part 4 and Part 4a, and "flows 4.8-4.11 pass in GitHub Actions" (needs a linked run). The user ticks F-2.13, F-3.13, F-4a.9 and F-4a.10.
+- Current: Batch B14 on branch `b14-branch-merge`. Task 5.1 is done and its tests pass (history: 354 tests, typecheck clean). Not pushed yet.
+- Next: Tasks 5.2 and 5.3, then the B14 pull request, and stop. Open from Part 4: tick "All tests pass" in Part 4 and Part 4a, and "flows 4.8-4.11 pass in GitHub Actions" (needs a linked run). The user ticks F-2.13, F-3.13, F-4a.9 and F-4a.10.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.

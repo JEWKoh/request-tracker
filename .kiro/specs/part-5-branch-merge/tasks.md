@@ -26,7 +26,7 @@ These steps come from `SPEC.md` sections 1, 13 and 14.
 
 Branch: `b14-branch-merge`. All code is in `services/history/`. Order: 5.1, 5.2, 5.3. B14 is one pull request, so the gap noted in 5.2 is never on `main`.
 
-- [ ] 5.1 `history`: branch a draft from any past event
+- [x] 5.1 `history`: branch a draft from any past event
   - `domain/draft.ts` (`fieldsAt`, `foldDrafts`, types), `repositories/` draft store and schema, `DraftService` create and edit, the routes `POST /requests/:id/drafts` and `PATCH /drafts/:draftId`, the 401 middleware for the new `POST` routes, `draftsFile` in `createApp` and `parseArgs`, and the startup check of drafts against the log. As in design 2.1-2.6.
   - `TrackerService`: make `runExclusive` and `append` public. No other change.
   - The edit endpoint is built here because it has no task of its own. See "Mismatches".
