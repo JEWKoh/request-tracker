@@ -3,7 +3,7 @@ from typing import Protocol
 import httpx
 
 from workflow.domain.event import CreatedEvent
-from workflow.domain.retry import Failed, HistoryAnswer, Outcome, classify
+from workflow.domain.retry import Failed, NothingToDo, HistoryAnswer, Outcome, classify
 from workflow.services.history_client import HistoryClient
 
 
@@ -25,6 +25,8 @@ class HighPriorityHandler:
         return event.changes.priority == "high"
 
     async def handle(self, event: CreatedEvent) -> Outcome:
+        # BREAK CHECK, never merged: return without calling history.
+        return NothingToDo()
         result: HistoryAnswer | httpx.TransportError
         try:
             result = await self._client.assign_on_call(event.requestId)
