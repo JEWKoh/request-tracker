@@ -1,6 +1,6 @@
 # request-tracker
 
-An internal request tracker with change history and undo, built with Next.js, TypeScript, Node and Python using spec-driven development and TDD. Parts 1 to 4 are built: the MVP, live updates, automation, UI polish and hardening. Part 5 is optional, planned and not started.
+An internal request tracker with change history and undo, built with Next.js, TypeScript, Node and Python using spec-driven development and TDD. Parts 1 to 4 are built: the MVP, live updates, automation, UI polish and hardening. The reviews, coverage and audits for Part 4 are done. The user checks F-2.13, F-3.13, F-4a.9 and F-4a.10 are still open. Part 5 is optional, planned and not started.
 
 **Demo:** https://jewkoh.github.io/request-tracker/
 

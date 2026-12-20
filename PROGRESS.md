@@ -1,8 +1,8 @@
 # Progress
 
-- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b and B12 (#37). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3) and F-4a.9 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
-- Current: B13 (`b13-e2e`) is done: 4.7 to 4.13 and H5 are ticked. Draft pull request #38 is open for the user to mark ready.
-- Next: The Part 4 completion list in tasks.md (coverage, audits, reviews). The user ticks F-2.13, F-3.13 and F-4a.9.
+- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37) and B13 (#38). Open user checks: F-2.13 (Part 2), F-3.13 (Part 3), F-4a.9 and F-4a.10 (Part 4a). Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
+- Current: The senior and junior reviews, coverage and audits are ticked in the Part 4 completion list, and `web` coverage in the Part 4a list.
+- Next: The agent still has to tick "All tests pass" in Part 4 and Part 4a, and "flows 4.8-4.11 pass in GitHub Actions" (needs a linked run). The user ticks F-2.13, F-3.13, F-4a.9 and F-4a.10.
 
 ## For the senior review
 - `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
