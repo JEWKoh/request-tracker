@@ -33,6 +33,8 @@ export const createDraftBody = z.strictObject({ actor, eventId: z.uuid() })
 // A draft takes the same edits as a request.
 export const updateDraftBody = updateRequestBody
 
+export const mergeDraftBody = z.strictObject({ actor })
+
 export const draftId = z.uuid()
 
 export const requestId = z.uuid()

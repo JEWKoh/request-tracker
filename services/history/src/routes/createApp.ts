@@ -17,7 +17,7 @@ import type { WorkflowDelivery } from '../services/WorkflowDelivery.js'
 import { type Clock, TrackerService } from '../services/TrackerService.js'
 import { ApiError, createErrorHandler, forbidden, invalidRequest, notFound, unauthorized } from './apiError.js'
 import { isAuthorized } from './auth.js'
-import { createDraftBody, createRequestBody, draftId, requestId, undoBody, updateDraftBody, updateRequestBody, workflowUpdateBody } from './schemas.js'
+import { createDraftBody, createRequestBody, draftId, mergeDraftBody, requestId, undoBody, updateDraftBody, updateRequestBody, workflowUpdateBody } from './schemas.js'
 
 export type AppOptions = {
   webOrigin: string
@@ -101,7 +101,7 @@ export async function createApp(options: AppOptions): Promise<Express> {
   })
   // The Part 5 POST endpoints accept no Authorization header except the workflow token, which the middleware above has
   // already answered with 403. Any other header is a 401, before the body is read.
-  app.post('/requests/:id/drafts', (req, _res, next) => next(req.headers.authorization === undefined ? undefined : unauthorized()))
+  app.post(['/requests/:id/drafts', '/drafts/:draftId/merge'], (req, _res, next) => next(req.headers.authorization === undefined ? undefined : unauthorized()))
   app.use(express.json({ limit: '10kb' }))
 
   app.get('/requests', (_req, res) => {
@@ -138,6 +138,12 @@ export async function createApp(options: AppOptions): Promise<Express> {
     const id = parse(requestId, req.params.id)
     const body = parse(createDraftBody, req.body)
     res.status(201).json(await drafts.create(id, body))
+  })
+
+  app.post('/drafts/:draftId/merge', async (req, res) => {
+    const id = parse(draftId, req.params.draftId)
+    const body = parse(mergeDraftBody, req.body)
+    res.json(await drafts.merge(id, body.actor))
   })
 
   app.patch('/drafts/:draftId', async (req, res) => {

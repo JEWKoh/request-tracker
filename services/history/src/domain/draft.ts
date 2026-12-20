@@ -4,6 +4,9 @@ import type { Changes, Event, Request, UserActor } from './types.js'
 // The four fields of a request that a user can edit.
 export type Fields = Omit<Request, 'id'>
 
+// A field that both the draft (mine) and the live request (theirs) changed, to different values.
+export type Conflict = { field: keyof Fields; mine: Fields[keyof Fields]; theirs: Fields[keyof Fields] }
+
 export type Draft = {
   id: string
   requestId: string

@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler } from 'express'
 import type { Logger } from '../config/logger.js'
-import { DraftNotFoundError, ForbiddenError, NoOpChangeError, NotFoundError, NothingToUndoError, PreconditionFailedError } from '../domain/errors.js'
+import { DraftConflictError, DraftNotFoundError, ForbiddenError, NoOpChangeError, NotFoundError, NothingToUndoError, PreconditionFailedError } from '../domain/errors.js'
 
 // The body of every non-2xx response (SPEC.md section 5).
 export class ApiError extends Error {
@@ -25,6 +25,7 @@ function toApiError(error: unknown): ApiError | null {
   if (error instanceof DraftNotFoundError) return notFound()
   if (error instanceof NotFoundError) return new ApiError(404, 'not_found', 'Request not found.')
   if (error instanceof NoOpChangeError) return invalidRequest()
+  if (error instanceof DraftConflictError) return new ApiError(409, 'conflict', 'This draft is already merged.')
   if (error instanceof NothingToUndoError) return new ApiError(409, 'nothing_to_undo', 'There is nothing to undo.')
   if (error instanceof ForbiddenError) return forbidden()
   if (error instanceof PreconditionFailedError) {

@@ -1,10 +1,13 @@
 import { type Draft, type Fields, fieldsAt, foldDrafts } from '../domain/draft.js'
-import { DraftNotFoundError, NoOpChangeError, NotFoundError } from '../domain/errors.js'
+import { DraftConflictError, DraftNotFoundError, NoOpChangeError, NotFoundError } from '../domain/errors.js'
+import { planMerge } from '../domain/merge.js'
 import { reduce } from '../domain/reducer.js'
-import type { Changes, UserActor } from '../domain/types.js'
+import type { Changes, Event, UserActor } from '../domain/types.js'
 import type { DraftReader, DraftWriter } from '../repositories/DraftStore.js'
 import type { EventReader } from '../repositories/EventStore.js'
 import type { Clock, TrackerService } from './TrackerService.js'
+
+export type MergeResult = { draft: Draft; event: Event | null }
 
 // Drafts are stored apart from the event log, so none of these writes adds an event or publishes anything.
 // Every write runs in the queue of TrackerService, so it cannot interleave with a request write.
@@ -40,6 +43,7 @@ export class DraftService {
   edit(draftId: string, input: { actor: UserActor; changes: Changes }): Promise<Draft> {
     return this.tracker.runExclusive(async () => {
       const draft = this.find(draftId)
+      if (draft.merged) throw new DraftConflictError()
       rejectNoOp(draft.values, input.changes)
       await this.store.append({
         kind: 'edited',
@@ -49,6 +53,26 @@ export class DraftService {
         at: this.clock.now().toISOString(),
       })
       return this.find(draftId)
+    })
+  }
+
+  // Writes one request.updated event with the fields that change, unless nothing changes, and then marks the draft
+  // merged. The event is written first. If the second write fails, the draft stays unmerged, and a second merge finds
+  // that the live request already has the draft's values, applies nothing and marks the draft merged.
+  merge(draftId: string, actor: UserActor): Promise<MergeResult> {
+    return this.tracker.runExclusive(async () => {
+      const draft = this.find(draftId)
+      if (draft.merged) throw new DraftConflictError()
+      const events = this.events.readAll()
+      const base = fieldsAt(events, draft.requestId, draft.branchEventId)
+      const live = reduce(events).find((request) => request.id === draft.requestId)
+      // The start checks every draft against the log, and events are never deleted.
+      if (!base || !live) throw new Error('A draft refers to a request or an event that is not in the event log.')
+      const { id: _id, ...theirs } = live
+      const { changes } = planMerge(base, draft.values, theirs)
+      const event = Object.keys(changes).length === 0 ? null : await this.tracker.append(draft.requestId, 'request.updated', actor, changes)
+      await this.store.append({ kind: 'merged', draftId, eventId: event?.id ?? null, actor, at: this.clock.now().toISOString() })
+      return { draft: this.find(draftId), event }
     })
   }
 
