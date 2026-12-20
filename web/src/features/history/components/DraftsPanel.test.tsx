@@ -6,7 +6,7 @@ import { TrackerError } from '../../requests/api/TrackerClient'
 import { created, createEngine, deferred, eventId, fakeHistoryFetch, REQUEST_A, REQUEST_B, updated } from '../../requests/testing'
 import { useUiStore } from '../../../shared/hooks/useUiStore'
 import { eventsQueryKey } from '../hooks/useEvents'
-import { draftId, fakeDraftClient, merged, renderWithDrafts } from '../testing'
+import { conflicted, draftId, fakeDraftClient, merged, renderWithDrafts } from '../testing'
 import { DraftsPanel } from './DraftsPanel'
 
 const GENERIC_MESSAGE = 'Something went wrong. Please try again.'
@@ -176,5 +176,59 @@ describe('DraftsPanel', () => {
     expect(await within(row).findByText('Done')).toBeInTheDocument()
     // The merge call finishes just after the list is refetched, so the message follows the new value.
     await waitFor(() => expect(within(drafts()).getByRole('status')).toHaveTextContent('Draft merged.'))
+  })
+
+  it('T-5.64 disables the Merge button of every other draft while a conflict screen is open, and enables them again after Cancel', async () => {
+    const user = userEvent.setup()
+    const { client } = setup()
+    addDraft(1, REQUEST_A, eventId(1))
+    addDraft(2, REQUEST_A, eventId(2))
+    const draftClient = fakeDraftClient(conflicted({ field: 'assignee', mine: 'Bob', theirs: 'on-call' }))
+    renderWithDrafts(<DraftsPanel requestId={REQUEST_A} />, client, draftClient)
+    const [first, second] = await mergeButtons()
+    expect(second).toBeEnabled()
+
+    await user.click(first)
+    const screenRegion = await screen.findByRole('region', { name: 'Resolve conflicts' })
+
+    expect(first).toBeDisabled()
+    expect(second).toBeDisabled()
+    await user.click(second)
+    expect(draftClient.mergeDraft).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByRole('region', { name: 'Resolve conflicts' })).toHaveLength(1)
+
+    await user.click(within(screenRegion).getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.queryByRole('region', { name: 'Resolve conflicts' })).not.toBeInTheDocument()
+    expect(first).toBeEnabled()
+    expect(second).toBeEnabled()
+  })
+
+  it('T-5.64 disables the Merge button of every other draft while a merge call is pending, and enables the one left after the answer', async () => {
+    const user = userEvent.setup()
+    const { client } = setup()
+    addDraft(1, REQUEST_A, eventId(1))
+    addDraft(2, REQUEST_A, eventId(2))
+    const gate = deferred()
+    const draftClient = fakeDraftClient()
+    draftClient.mergeDraft.mockImplementation(async () => {
+      await gate.promise
+      return merged(null)
+    })
+    renderWithDrafts(<DraftsPanel requestId={REQUEST_A} />, client, draftClient)
+    const [first, second] = await mergeButtons()
+
+    await user.click(first)
+
+    expect(first).toBeDisabled()
+    expect(second).toBeDisabled()
+    await user.click(second)
+    expect(draftClient.mergeDraft).toHaveBeenCalledTimes(1)
+
+    gate.release()
+
+    await waitFor(() => expect(within(drafts()).getByRole('status')).toHaveTextContent('Nothing to merge.'))
+    expect(within(drafts()).getAllByRole('button', { name: /^Merge draft/ })).toHaveLength(1)
+    expect(second).toBeEnabled()
   })
 })
