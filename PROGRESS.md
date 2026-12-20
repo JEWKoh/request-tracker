@@ -19,3 +19,6 @@
 - `history` and `realtime` should check that `WEB_ORIGIN` is an origin, as `workflow` now does.
 - Review nits: a test that `HttpRunsClient` calls `fetch` with no options. Token length counts UTF-16 units in `history` and code points in `workflow`.
 - Starlette `TestClient` warns that `httpx` is deprecated in favour of `httpx2`. Revisit if `httpx2` is added to the spec.
+- Pin the actions in `ci.yml` and `pages.yml` by commit SHA, not version tag.
+- T-4.43 does not assert that the temp directory is removed after the last test. `System.stop()` removes it.
+- `JsonlEventStore` imports `eventLogUnavailable` from `routes/apiError`, so a repository depends on a route module.
