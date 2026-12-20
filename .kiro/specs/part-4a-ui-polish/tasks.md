@@ -119,7 +119,8 @@ B11b is done when its tests, `npm test --workspaces --if-present` and the `web` 
 Part 4a is done when all tests pass, coverage in `web` is at or above 70%, and the user has checked the live link. The agent never ticks a user check (R14.5).
 
 - [ ] All unit and component tests pass, with none skipped (R14.1)
-- [ ] `web` coverage is at or above 70%. If it is below, list the important untested behavior and ask before writing more tests (R14.2)
+- [x] `web` coverage is at or above 70%. If it is below, list the important untested behavior and ask before writing more tests (R14.2)
+  - Evidence (reported by the user): `web` coverage is 98.7%.
 - [ ] F-4a.9 User check: at 320, 768 and 1280 px wide there is no horizontal scrolling and the layout matches the rules above.
   - Evidence: Part 4 task 4.12 saves one screenshot per width as the `layout-screenshots` artifact of the `e2e` run. Only the user ticks this item.
 - [ ] F-4a.10 User check: submitting an empty title shows the message and moves focus to the title.

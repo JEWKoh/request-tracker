@@ -189,9 +189,13 @@ The agent ticks these only after they pass. The user checks in Parts 2, 3 and 4a
 
 - [ ] All unit, component, integration and end-to-end tests pass, with none skipped, in every package (R20.1)
 - [ ] All flows in tasks 4.8-4.11 pass in GitHub Actions, with the run linked (R20.3)
-- [ ] Coverage reported for every area in `SPEC.md` section 8. If an area is below target, list the important untested behavior and ask before writing more tests (R20.2)
-- [ ] `npm audit` run in the root and in each Node package including `tests`, and `.venv/bin/pip-audit -r requirements.txt` in `services/workflow`, with the results reported and no automatic upgrades (R20.4)
-- [ ] Senior review of the B12 and B13 pull requests complete, as in `SPEC.md` section 13 (R21.1)
-- [ ] Junior review of the code complete after B13 is merged, as in `SPEC.md` section 13 (R21.2, R21.3)
+- [x] Coverage reported for every area in `SPEC.md` section 8. If an area is below target, list the important untested behavior and ask before writing more tests (R20.2)
+  - Evidence (reported by the user): `history` domain 100% (target 90%), `history` API 99.3% (target 80%), `web` 98.7% (target 70%), `realtime` 88.8% (target 80%), `workflow` 99% (target 80%). No area is below target.
+- [x] `npm audit` run in the root and in each Node package including `tests`, and `.venv/bin/pip-audit -r requirements.txt` in `services/workflow`, with the results reported and no automatic upgrades (R20.4)
+  - Evidence (reported by the user): `npm audit` found 0 vulnerabilities in every package, and `pip-audit` found none.
+- [x] Senior review of the B12 and B13 pull requests complete, as in `SPEC.md` section 13 (R21.1)
+  - Evidence (reported by the user): senior review done with no Critical findings. The fixes were merged in PR #38.
+- [x] Junior review of the code complete after B13 is merged, as in `SPEC.md` section 13 (R21.2, R21.3)
+  - Evidence (reported by the user): junior review done with no Critical findings. The Required items were fixed in PR #38.
 - [ ] The passing `e2e` runs for F-4.7 and F-4.8 given to the user as evidence for the Part 2 user check F-2.13 and the Part 3 user check F-3.13. The agent does not tick either (R21.4)
 - [ ] The passing `e2e` run and its `layout-screenshots` artifact given to the user as evidence for the Part 4a user check F-4a.9. The agent does not tick it (R21.4)
