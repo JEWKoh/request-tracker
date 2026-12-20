@@ -19,6 +19,7 @@
 - `history` and `realtime` should check that `WEB_ORIGIN` is an origin, as `workflow` now does.
 - Review nits: a test that `HttpRunsClient` calls `fetch` with no options. Token length counts UTF-16 units in `history` and code points in `workflow`.
 - Starlette `TestClient` warns that `httpx` is deprecated in favour of `httpx2`. Revisit if `httpx2` is added to the spec.
-- Pin the actions in `ci.yml` and `pages.yml` by commit SHA, not version tag.
-- T-4.43 does not assert that the temp directory is removed after the last test. `System.stop()` removes it.
-- `JsonlEventStore` imports `eventLogUnavailable` from `routes/apiError`, so a repository depends on a route module.
+- CI: pin the actions in `ci.yml` and `pages.yml` by commit SHA, not version tag. The `layout-screenshots` upload runs on `!cancelled()` with `if-no-files-found: error`, so when the tests fail before they save a screenshot it adds a second failure.
+- e2e: T-4.43 does not assert that the temp directory is removed after the last test (`System.stop()` removes it). Split `workflow-down.spec.ts` with `test.step`, one step each for F-4.9, F-4.10 and F-4.11. Its `Unassigned` assertion runs right after the create, so it passes before any assignment could show.
+- `JsonlEventStore`: `open` takes `size` from `Buffer.byteLength` of the decoded text, and invalid UTF-8 decodes to 3-byte U+FFFD, so the size can differ from the file and a failed write is cut back at the wrong place. Read the size from the file system. It also imports `eventLogUnavailable` from `routes/apiError`, so a repository depends on a route module.
+- `HttpHealthClient`: consider `AbortSignal.timeout(2000)` instead of an `AbortController` and `setTimeout`. Fake timers may not advance it, so T-4.59 and T-4.60 would need another way.

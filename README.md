@@ -25,7 +25,7 @@ Four processes. Each has its own port, its own dependencies and its own data, an
 
 | Package | What it is | Port |
 |---|---|---|
-| `services/history` | Node, Express and TypeScript. Stores every change as an event in an append-only file, and works out current state from those events. Owns undo. After saving an event it sends it to `realtime`, and sends each new request to `workflow` through an outbox. | 3001 |
+| `services/history` | Node, Express and TypeScript. Stores every change as an event in an append-only file, and works out current state from those events. Owns undo. After saving an event it sends it to `realtime`, and sends each new request to `workflow` through an outbox, a queue of new requests that `workflow` has not accepted yet, which `history` sends in order and retries until `workflow` accepts each one. | 3001 |
 | `services/realtime` | Node, TypeScript and `ws`. Receives each saved event from `history` and pushes it to open browsers over a WebSocket. Stores nothing. | 3002 |
 | `services/workflow` | Python, FastAPI and Uvicorn. Receives each new request's event, and asks `history` to assign a high priority request to `on-call`. Stores its runs in SQLite. | 8000 |
 | `web` | Next.js (App Router, static export), React and TypeScript. A single page that talks to the three services, or to a simulated `history` and `workflow` in demo mode. `npm run dev` serves it on 3000. | 3000 |
@@ -91,7 +91,7 @@ Part 4a polishes the interface:
 Part 4 hardens the system:
 
 - `npm run dev` starts all four processes.
-- A status bar shows `history`, `realtime` and `workflow` as `up`, `down` or `checking`, as text. `web` asks `GET /health` of `history` and `workflow` every 5 seconds, and shows `realtime` from the state of its WebSocket. A service that is down does not stop the rest of the page.
+- A status bar shows `history`, `realtime` and `workflow` as `up`, `down` or `checking`, as text. `web` asks `GET /health` of `history` and `workflow` every 5 seconds, and shows `realtime` from the state of its WebSocket. A health request that gets no answer within 2 seconds is aborted and the service shows as `down`, so a service that hangs does not keep showing its last state. A service that is down does not stop the rest of the page.
 - `history` and `workflow` accept `--data-dir <absolute path to an existing directory>`, so a test run can use clean data. Without it they use their default files.
 - `history`, `realtime` and `workflow` print why they cannot start and exit with code 1 when their port is taken.
 - If `history` fails to write an event, it removes the partly written line. If that also fails, it refuses further writes until it is restarted, and reads keep working. When it starts it checks each line of the event log. It removes a truncated last line and logs a warning, and it stops with the line number if any other line is corrupt.
@@ -103,7 +103,7 @@ You need Node.js 24 and Python 3.11 or later.
 
 ### Set up workflow (Python)
 
-`workflow` has its own Python virtual environment. `npm run dev` needs it, and prints this step's name and exits 1 for `workflow` if it is missing.
+`workflow` has its own Python virtual environment. `npm run dev` needs it. If it is missing, the `workflow` process prints `workflow: services/workflow/.venv is missing. Do the workflow setup step in the README first.` and exits 1.
 
 ```bash
 cd services/workflow
@@ -156,14 +156,18 @@ To stop or restart one service, run the four in separate terminals instead:
 npm run dev -w history    # http://127.0.0.1:3001
 npm run dev -w realtime   # http://127.0.0.1:3002
 npm run dev -w web        # http://localhost:3000
+```
 
+`workflow` is not an npm workspace, so start it from its own directory:
+
+```bash
 cd services/workflow
 PYTHONPATH=src .venv/bin/python -m workflow   # http://127.0.0.1:8000
 ```
 
 The `workflow` start command is for macOS and Linux. `workflow` reads `services/workflow/.env`. A variable that is already set in the environment wins over the file.
 
-To use another data directory, pass `--data-dir` with an absolute path to a directory that exists, for example `npm run dev -w history -- --data-dir /tmp/tracker-data` or `PYTHONPATH=src .venv/bin/python -m workflow --data-dir /tmp/tracker-data`. `history` then uses `events.jsonl` and `delivered.jsonl` in it, and `workflow` uses `runs.sqlite3`. A relative path, a missing directory or an unknown argument stops the start with exit code 1.
+To use another data directory, pass `--data-dir` with an absolute path to a directory that exists, for example `npm run dev -w history -- --data-dir /tmp/tracker-data` or, from `services/workflow`, `PYTHONPATH=src .venv/bin/python -m workflow --data-dir /tmp/tracker-data`. `history` then uses `events.jsonl` and `delivered.jsonl` in it, and `workflow` uses `runs.sqlite3`. A relative path, a missing directory or an unknown argument stops the start with exit code 1.
 
 Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
 
@@ -171,7 +175,7 @@ Saving also works when `workflow` is not running. `history` keeps each new reque
 
 The first time `history` starts with this outbox, it sends every request already in its event log to `workflow`. Older requests that are still high priority and unassigned are then assigned to `on-call`.
 
-By default `history` saves its data in `services/history/data/`, and `workflow` in `services/workflow/data/runs.sqlite3`. Git ignores both. `events.jsonl` holds the requests and their changes, and `delivered.jsonl` records which requests `workflow` has accepted. Delete these files to start again with no requests.
+By default `history` saves its data in `services/history/data/`, and `workflow` in `services/workflow/data/runs.sqlite3`. Git ignores both. `events.jsonl` holds the requests and their changes, and `delivered.jsonl` records which requests `workflow` has accepted. To start again with no requests, stop the services and delete these files, and also delete `workflow`'s `runs.sqlite3`. If you delete only the `history` files, `workflow` keeps its runs for requests that no longer exist.
 
 ### Demo mode locally
 
@@ -187,12 +191,16 @@ NEXT_PUBLIC_DEMO=true npm run dev -w web   # http://localhost:3000/request-track
 |---|---|---|
 | Type check | `npm run typecheck --workspaces --if-present` | Locally and in CI |
 | Unit and component tests for `history`, `realtime` and `web` | `npm test --workspaces --if-present` | Locally and in CI |
-| Unit and API tests for `workflow` | `cd services/workflow && .venv/bin/pytest` | Locally and in CI |
+| Unit and API tests for `workflow` | `.venv/bin/pytest`, run in `services/workflow` | Locally and in CI |
 | Integration tests | `npm run test:integration -w tests` | **Locally only. CI does not run them yet.** |
 | End-to-end tests | `npm run build:e2e -w tests`, then `npm run test:e2e -w tests` | GitHub Actions |
 
 - **Integration tests** start the real `history`, `realtime` and `workflow` processes with tokens generated for the run and a temporary data directory, and talk to them over HTTP and WebSocket. They check that an event reaches the WebSocket, that a high priority request is assigned to `on-call`, that a request created while `workflow` is stopped is processed after it restarts, that every internal endpoint rejects a missing, wrong or other service's token, and that each service exits with code 1 when its port is taken. They need `services/workflow/.venv`, and they fail at once if something already uses port 3001, 3002 or 8000, such as `npm run dev`. A `.env` file in `services/workflow` cannot replace their tokens, and they never touch your data directories.
-- **End-to-end tests** use Playwright with Chromium against the static build of `web` and the three real services, with no mocks. They cover create, edit, history and undo; a change in one browser window appearing in another; a high priority request assigning itself; and the app with `workflow` stopped and then restarted. The `e2e` job in `.github/workflows/ci.yml` runs them on every pull request to `main`, drafts included, in parallel with the `test` job. The job also runs `next build`, so a build that fails fails the job. The commands above are the ones the job runs after it installs the browser with `npx playwright install --with-deps --only-shell chromium` in `tests`. They have not been run outside GitHub Actions.
+- **End-to-end tests** use Playwright with Chromium against the static build of `web` and the three real services, with no mocks. They cover create, edit, history and undo; a change in one browser window appearing in another; a high priority request assigning itself; and the app with `workflow` stopped and then restarted. The `e2e` job in `.github/workflows/ci.yml` runs them on every pull request to `main`, drafts included, in parallel with the `test` job. The job also runs `next build`, so a build that fails fails the job. The commands above are the ones the job runs after it installs the browser with `npx playwright install --with-deps --only-shell chromium` in `tests`. Playwright has only been run in GitHub Actions, never on a local machine. A local attempt needs the following, and none of it has been tried:
+  - `services/workflow/.venv`, set up as above.
+  - Ports 3000, 3001, 3002 and 8000 free, so stop `npm run dev` first. The tests start the services and a static file server on them.
+  - `web` rebuilt with `npm run build:e2e -w tests` after every change to its code, because the tests serve the build in `web/out` and do not rebuild it.
+  - Root rights on Linux for `npx playwright install --with-deps`, which installs system packages. Without root, run it without `--with-deps` and install those packages yourself.
 - **Automated accessibility checks** run axe (`@axe-core/playwright`) with the WCAG 2.0 to 2.2 A and AA rule tags on four screens: the request list, the create form with an error, a selected request, and the edit form with an error. They fail on any violation. Axe finds only some faults, so passing is not proof of WCAG compliance.
 - **Layout check.** At 320, 768 and 1280 px wide the same four screens are checked for horizontal scrolling. The job saves one full-page screenshot per width and uploads them as the `layout-screenshots` artifact, which GitHub keeps for 3 days. The check measures overflow only. Whether the layout looks right is for a person to judge from the screenshots.
 
@@ -226,7 +234,7 @@ Every build of `web` is a static export. A GitHub Actions workflow (`.github/wor
 
 ## How it is built
 
-The work follows [`SPEC.md`](SPEC.md). Each part has requirements, a design and a task list in `.kiro/specs/`, and the code is written test first. [`PROGRESS.md`](PROGRESS.md) records where the work stopped.
+The work follows [`SPEC.md`](SPEC.md). Each part has requirements, a design and a task list in `.kiro/specs/`, and the code is written test first. [`PROGRESS.md`](PROGRESS.md) records where the work stopped. In those files, `F-` IDs are functional scenarios and `T-` IDs are technical tests, listed in the tables of sections 3 and 4 of each part's `design.md` (for example `.kiro/specs/part-4-hardening/design.md`), and `B` IDs such as B13 are batches of tasks, listed in section 2.21 of that file.
 
 ## Licence
 
