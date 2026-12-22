@@ -1,0 +1,15 @@
+# Operations
+
+To use another data directory, pass `--data-dir` with an absolute path to a directory that exists, for example `npm run dev -w history -- --data-dir /tmp/tracker-data` or, from `services/workflow`, `PYTHONPATH=src .venv/bin/python -m workflow --data-dir /tmp/tracker-data`. `history` then uses `events.jsonl`, `delivered.jsonl` and `drafts.jsonl` in it, and `workflow` uses `runs.sqlite3`. A relative path, a missing directory or an unknown argument stops the start with exit code 1.
+
+Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
+
+Saving also works when `workflow` is not running. `history` keeps each new request in an outbox and sends it to `workflow` after responding, retrying every 5 seconds until `workflow` accepts it. When `workflow` starts again, `history` sends the waiting requests in order, and a high priority request created while it was stopped is assigned to `on-call` within about 5 seconds, unless `workflow` rejects an earlier waiting event (see Known limitations). Waiting requests are also sent after `history` restarts.
+
+The first time `history` starts with this outbox, it sends every request already in its event log to `workflow`. Older requests that are still high priority and unassigned are then assigned to `on-call`.
+
+By default `history` saves its data in `services/history/data/`, and `workflow` in `services/workflow/data/runs.sqlite3`. Git ignores both. `events.jsonl` holds the requests and their changes, `delivered.jsonl` records which requests `workflow` has accepted, and `drafts.jsonl` holds the drafts and records of their merges. `history` checks each line of `drafts.jsonl` when it starts, as it does for `events.jsonl`, and it stops if a draft refers to a request or an event that is not in the event log. To start again with no requests, stop the services and delete these files, and also delete `workflow`'s `runs.sqlite3`. Delete `drafts.jsonl` together with `events.jsonl`, because `history` will not start with a draft whose request is gone. If you delete only the `history` files, `workflow` keeps its runs for requests that no longer exist.
+
+## How the demo is published
+
+Every build of `web` is a static export. A GitHub Actions workflow (`.github/workflows/pages.yml`) builds it with `NEXT_PUBLIC_DEMO=true` and deploys it to GitHub Pages when a commit lands on `main`. In the repository settings, the Pages source must be set to "GitHub Actions".

@@ -54,56 +54,15 @@ No caller is trusted because of where it is. Running on localhost, being one of 
 - **Tokens live in environment variables.** They are not in Git, in logs, in error messages or in any `NEXT_PUBLIC_` variable. The browser never holds one. The tests generate their own tokens for each run.
 - **No service follows redirects** when it calls another service, so a token cannot be sent to another address. A redirect makes the call fail.
 
-## What is built
+## What it does
 
-Part 1 is a tracker you can use on its own:
-
-- Create a request with a title and a priority (low, normal, high). It starts as open and unassigned.
-- Edit a request's title, priority, status and assignee. The list updates straight away and rolls back if the change is rejected.
-- See each request's history: who changed what, and when.
-- Undo the last change to a request. Repeated undos step back through earlier changes.
-- Switch between "Viewing as: Alice" and "Viewing as: Bob". This sets who is recorded for your changes, and it resets on refresh.
-
-Part 2 adds live updates:
-
-- A change made in one window appears in another without a refresh. `history` sends each saved event to `realtime`, which pushes it to every open window over a WebSocket. A window applies an event only if it is the next one it expects. If it missed one, or has just reconnected, it fetches the current state from `history` instead.
-- If the connection to `realtime` drops, the window tries to reconnect, waiting longer after each failed attempt, and fetches the current state once it is back.
-- `realtime` accepts events only from `history`. For WebSocket connections it checks the `Origin` header against `WEB_ORIGIN`, which stops other websites from listening. The check does not authenticate clients, because a program outside a browser can send any `Origin`. That is acceptable because `/ws` is receive-only and carries the same data as `GET /requests`.
-- A screen reader announces an applied live change politely, for example "Bob updated a request." It names the person and never reads out the request title.
-- In demo mode, tabs of the demo in one browser sync through a `BroadcastChannel`, and a tab no longer overwrites changes that another tab saved.
-
-Part 3 adds automation:
-
-- A new high priority request is assigned to `on-call` with no user action. The change is recorded as an event by `workflow`, so it shows in the history panel and Undo can reverse it. If someone assigned the request first, or changed its priority, `workflow` leaves it alone.
-- `workflow` keeps a run for each new request. A run goes from pending to running to succeeded or failed. It retries a failed call up to 3 attempts in total, waiting 1 second and then 2 seconds, and it stores runs in SQLite so an unfinished run continues after a restart.
-- Each request shows its run as text, for example "Automation: running". `web` reads the runs from `workflow` every 2 seconds while a run is pending or running. For a request that has no run yet it asks for up to 30 seconds, then stops and shows nothing for that request.
-- If `workflow` cannot be reached, or its answer is not valid, `web` shows "Run status unavailable" and no run status, and keeps reading and writing through `history`. It tries again with a growing wait, never more than 30 seconds, and the message goes away after the first answer that works.
-- In demo mode the browser simulates `workflow`. Each new request gets a run in memory that becomes running after 1 second and succeeded after 2 seconds. A high priority, unassigned request is assigned to `on-call` just before its run succeeds. The simulation never fails a run.
-
-Part 4a polishes the interface:
-
-- The title field has a hint, a character count once the title is long, and an error message that shows after a submit attempt, or after the field loses focus once you have typed in it. The same checks apply in the create and edit forms.
-- After a successful create the form clears, focus returns to the title and "Request created." is announced.
-- The edit form has an assignee choice: Unassigned, Alice, Bob, Carol, Dan, Erin or `on-call`.
-- The list shows a loading message, an empty-list message, and an error with a Retry button.
-- The page uses one layout from 768 px wide and a single column below that. Buttons and fields are at least 44 px high, and priority, status and run status always show as text.
-
-Part 4 hardens the system:
-
-- `npm run dev` starts all four processes.
-- A status bar shows `history`, `realtime` and `workflow` as `up`, `down` or `checking`, as text. `web` asks `GET /health` of `history` and `workflow` every 5 seconds, and shows `realtime` from the state of its WebSocket. A health request that gets no answer within 2 seconds is aborted and the service shows as `down`, so a service that hangs does not keep showing its last state. A service that is down does not stop the rest of the page.
-- `history` and `workflow` accept `--data-dir <absolute path to an existing directory>`, so a test run can use clean data. Without it they use their default files.
-- `history`, `realtime` and `workflow` print why they cannot start and exit with code 1 when their port is taken.
-- If `history` fails to write an event, it removes the partly written line. If that also fails, it refuses further writes until it is restarted, and reads keep working. When it starts it checks each line of the event log. It removes a truncated last line and logs a warning, and it stops with the line number if any other line is corrupt.
-- Integration tests, end-to-end tests and automated accessibility checks, described under Tests.
-
-Part 5 adds draft branches. It is optional, and it is not in demo mode:
-
-- Each event in a request's history has a "Create draft" button. It starts a draft, a copy of the request's title, priority, status and assignee as they were right after that event. The draft is stored in `history` and the live request does not change. A request can have several drafts. The app has no control to edit a draft. The `history` API accepts edits to one (`PATCH /drafts/:draftId`), with the same rules as `PATCH /requests/:id`.
-- A "Drafts" section under the history lists the drafts that this page created for the selected request. "Merge draft" applies a draft to the live request. A field that only the draft changed takes the draft's value, and a field that only the live request changed keeps its value. The merge is recorded as one ordinary update by the person chosen in "Viewing as", so it shows in the history, other windows receive it live, and Undo reverses it. A merge with nothing to apply adds no event and the app says "Nothing to merge."
-- If the draft and the live request changed the same field to different values, `history` refuses the merge with a 409 `conflict` that lists those fields. The page then shows "Resolve conflicts" with one choice per field, "My draft" or "Current request", as text. "Complete merge" stays disabled until every field has a choice. "Cancel" leaves nothing changed. If the request changed again in the meantime, the screen shows the new list and clears the choices.
-- Nothing is optimistic. The buttons are disabled while `history` answers, and the request list changes only after the answer. While a conflict screen is open or a merge call is pending, the "Merge draft" button of every draft is disabled. A merged draft cannot be merged or edited again.
-- The new `history` endpoints are `POST /requests/:id/drafts`, `PATCH /drafts/:draftId` and `POST /drafts/:draftId/merge`. They follow the same checks as the other writes: rate limit, actor allowlist, strict bodies, a 10 KB limit, and 401 for an `Authorization` header that is not the `workflow` token. The `workflow` token gets 403 on all three. `web` validates every draft and conflict response with zod.
+- Create a request with a title and a priority, edit it, and see who changed what and when. [More](docs/FEATURES.md)
+- Undo the last change to a request, and keep stepping back through earlier changes. [More](docs/FEATURES.md)
+- A change made in one window appears in another without a refresh. [More](docs/FEATURES.md)
+- A new high priority request is assigned to `on-call` with no user action. [More](docs/FEATURES.md)
+- A status bar shows `history`, `realtime` and `workflow` as `up`, `down` or `checking`. [More](docs/FEATURES.md)
+- Start a draft from any event in a request's history, and merge it back. Optional, and not in demo mode. [More](docs/FEATURES.md)
+- Demo mode runs in the browser with no services. [More](docs/FEATURES.md)
 
 ## Run it locally
 
@@ -175,15 +134,8 @@ PYTHONPATH=src .venv/bin/python -m workflow   # http://127.0.0.1:8000
 
 The `workflow` start command is for macOS and Linux. `workflow` reads `services/workflow/.env`. A variable that is already set in the environment wins over the file.
 
-To use another data directory, pass `--data-dir` with an absolute path to a directory that exists, for example `npm run dev -w history -- --data-dir /tmp/tracker-data` or, from `services/workflow`, `PYTHONPATH=src .venv/bin/python -m workflow --data-dir /tmp/tracker-data`. `history` then uses `events.jsonl`, `delivered.jsonl` and `drafts.jsonl` in it, and `workflow` uses `runs.sqlite3`. A relative path, a missing directory or an unknown argument stops the start with exit code 1.
+Data directories, what happens when `realtime` or `workflow` is not running, the outbox, the default data files and how the demo is published are described in [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
-Saving still works when `realtime` is not running. `history` saves first, then tries to send the event to `realtime` without waiting, and writes a warning to its log if that fails.
-
-Saving also works when `workflow` is not running. `history` keeps each new request in an outbox and sends it to `workflow` after responding, retrying every 5 seconds until `workflow` accepts it. When `workflow` starts again, `history` sends the waiting requests in order, and a high priority request created while it was stopped is assigned to `on-call` within about 5 seconds, unless `workflow` rejects an earlier waiting event (see Known limitations). Waiting requests are also sent after `history` restarts.
-
-The first time `history` starts with this outbox, it sends every request already in its event log to `workflow`. Older requests that are still high priority and unassigned are then assigned to `on-call`.
-
-By default `history` saves its data in `services/history/data/`, and `workflow` in `services/workflow/data/runs.sqlite3`. Git ignores both. `events.jsonl` holds the requests and their changes, `delivered.jsonl` records which requests `workflow` has accepted, and `drafts.jsonl` holds the drafts and records of their merges. `history` checks each line of `drafts.jsonl` when it starts, as it does for `events.jsonl`, and it stops if a draft refers to a request or an event that is not in the event log. To start again with no requests, stop the services and delete these files, and also delete `workflow`'s `runs.sqlite3`. Delete `drafts.jsonl` together with `events.jsonl`, because `history` will not start with a draft whose request is gone. If you delete only the `history` files, `workflow` keeps its runs for requests that no longer exist.
 
 ### Demo mode locally
 
@@ -212,10 +164,6 @@ NEXT_PUBLIC_DEMO=true npm run dev -w web   # http://localhost:3000/request-track
 - **Automated accessibility checks** run axe (`@axe-core/playwright`) with the WCAG 2.0 to 2.2 A and AA rule tags on four screens: the request list, the create form with an error, a selected request, and the edit form with an error. They fail on any violation. Axe finds only some faults, so passing is not proof of WCAG compliance.
 - **Layout check.** At 320, 768 and 1280 px wide the same four screens are checked for horizontal scrolling. The job saves one full-page screenshot per width and uploads them as the `layout-screenshots` artifact, which GitHub keeps for 3 days. The check measures overflow only. Whether the layout looks right is for a person to judge from the screenshots.
 
-## How the demo is published
-
-Every build of `web` is a static export. A GitHub Actions workflow (`.github/workflows/pages.yml`) builds it with `NEXT_PUBLIC_DEMO=true` and deploys it to GitHub Pages when a commit lands on `main`. In the repository settings, the Pages source must be set to "GitHub Actions".
-
 ## Planned
 
 Nothing is planned beyond Part 5. The full plan is in [`SPEC.md`](SPEC.md).
@@ -226,23 +174,10 @@ Nothing is planned beyond Part 5. The full plan is in [`SPEC.md`](SPEC.md).
 - **There is no TLS or mTLS.** Everything is meant to run on one machine.
 - Both are required before any real deployment. Do not expose `history` to a network you do not control.
 - **Demo mode gives no security guarantees.** It runs in the browser, and its data can be read and changed by anyone using that browser.
-- Demo data belongs to one browser. It is not shared between browsers or devices. If the browser refuses to save, the demo keeps working in memory, shows a notice, and loses the changes on refresh.
-- Demo runs are kept in memory only. After a refresh, earlier requests have no run and show no run status, and a run that was still going is lost.
-- Other demo tabs do not show run status. Only the tab where a request was created has its run. The other tabs still show the `on-call` assignment.
-- `history` sends waiting events to `workflow` one at a time, in order. If `workflow` keeps rejecting one event, `history` retries that event every 5 seconds and sends no later event until it is fixed. High priority requests created after it are not assigned to `on-call`, and `history` logs only the first failure.
-- `GET /runs` needs no token, so anyone who can reach `workflow` can read every run. A run holds ids and a status, and the same requests can be read from `history`.
 - Live updates are best effort. `realtime` stores nothing and does not replay events. A window that missed an event fetches the current state from `history`, which is the source of truth.
-- `realtime` has no rate limit. Its token check and body size limit are the only protection on `POST /publish`.
-- If two live updates in a row have the same text, such as two updates by Bob, some screen readers announce it only once.
-- Demo tabs share `localStorage`, and browsers do not lock it. Two tabs saving in the same few milliseconds can still lose one change.
-- If `history` cannot remove a partly written line after a failed write, it refuses writes until it is restarted.
-- **After a reload, the page cannot offer to merge a draft.** `history` has no endpoint that lists drafts, so `web` knows only the drafts that the current page created and forgets them on reload. The draft is still stored, and it can be merged through `POST /drafts/:draftId/merge`.
-- **"Current request" means the value at the moment of the merge.** If the live request changes after the conflict screen was shown and before "Complete merge", a field that already has a choice uses the newer live value. A field that became a conflict in that time comes back as a new list of conflicts.
-- A merge cannot be told apart from an ordinary edit in the history panel, and a draft cannot be discarded.
-- **A merge that failed to save the draft's `merged` record is safe to repeat only until the request changes again.** The merge event is written first, and the draft is marked merged second, so if the second write fails, a second merge finds nothing to apply. That works only if the live request still holds the merged values. If the merge event was undone, or a merged field was edited, before the second merge, it can apply the draft again or report a conflict against the draft's own write.
-- There are no filters, search or sorting.
 - **Accessibility has not been audited, and this project does not claim WCAG compliance.** It was built with keyboard use, labelled inputs and text as well as colour in mind, and the automated axe and layout checks above run on four screens. Those checks do not cover every screen state, and no screen reader or manual review has been done.
-- The Part 5 draft and merge screens are covered by component tests only. No browser test runs them against the real services, and the axe check does not include the conflict screen.
+
+The full list is in [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## How it is built
 
