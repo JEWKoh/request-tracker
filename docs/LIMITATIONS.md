@@ -21,3 +21,7 @@
 - There are no filters, search or sorting.
 - **Accessibility has not been audited, and this project does not claim WCAG compliance.** It was built with keyboard use, labelled inputs and text as well as colour in mind, and the automated axe and layout checks above run on four screens. Those checks do not cover every screen state, and no screen reader or manual review has been done.
 - The Part 5 draft and merge screens are covered by component tests only. No browser test runs them against the real services, and the axe check does not include the conflict screen.
+
+## Planned
+
+Nothing is planned beyond Part 5. The full plan is in [`SPEC.md`](../SPEC.md).
