@@ -1,7 +1,7 @@
 # Progress
 
 - Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37), B13 (#38), B14 (#43) and B15 (#44). Part 5 is built, and its completion items in `tasks.md` are ticked. All user checks are ticked. Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
-- Current: Part 5 completion, on `main` at `523de7c`: history 418 tests, realtime 98, web 555, none skipped, and CI `e2e` and `test` succeeded on the PR #44 head (run 50618488594). Coverage: history domain 98.59%, history API 97.37% (reported by the user; the agent measured 97.98%), web 98.14% (remeasured). `npm audit` found 0 vulnerabilities in every package, and `pip-audit` found none in `services/workflow`. Senior review done with no Critical findings, and the Required item was fixed in PR #44 (reported by the user).
+- Current: Part 5 completion, on `main` at `523de7c`: history 418 tests, realtime 98, web 555, none skipped, and CI `e2e` and `test` succeeded on the PR #50 head (run 50976625449). Coverage: history domain 98.59%, history API 97.37% (reported by the user; the agent measured 97.98%), web 98.14% (remeasured). `npm audit` found 0 vulnerabilities in every package, and `pip-audit` found none in `services/workflow`. Senior review done with no Critical findings, and the Required item was fixed in PR #44 (reported by the user).
 - Next: No work is planned for Parts 1 to 5 apart from the deferred hardening items below. The README follows a fixed 15-section standard of at most 120 lines (branch `readme-standard`): the old README text moved to `docs/PROCESS.md`, `docs/OPERATIONS.md` and the other `docs/` files, and no code changed.
 
 ## For the senior review

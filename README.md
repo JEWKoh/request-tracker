@@ -4,7 +4,7 @@ An internal request tracker with change history and undo, built from four small 
 
 Live site: https://jewkoh.github.io/request-tracker/ (browser-only demo of the app)
 
-**Status:** All four processes and the demo site are built. CI jobs `test` and `e2e` passed on the last pull request merged to `main` (#50), [run 50976625449](https://github.com/JEWKoh/request-tracker/actions/runs/50976625449).
+**Status:** All four processes and the demo site are built. CI jobs `test` and `e2e` passed on pull request #50, merged to `main` ([run 50976625449](https://github.com/JEWKoh/request-tracker/actions/runs/50976625449)); CI runs only on pull requests.
 
 ## Contents
 
@@ -91,7 +91,7 @@ Set the three tokens in the `.env` files, then open http://localhost:3000. Demo 
 | Integration | `npm run test:integration -w tests` | The real services reject wrong tokens and assign `on-call` |
 | End to end | `npm run build:e2e -w tests`, then `npm run test:e2e -w tests` | Browser flows, accessibility and layout checks on four screens |
 
-Latest CI run: [run 50976625449](https://github.com/JEWKoh/request-tracker/actions/runs/50976625449). End-to-end tests have only been run in GitHub Actions. Full list: [docs/TESTING.md](docs/TESTING.md).
+CI jobs `test` and `e2e` passed on pull request #50 ([run 50976625449](https://github.com/JEWKoh/request-tracker/actions/runs/50976625449)). End-to-end tests have only been run in GitHub Actions. Full list: [docs/TESTING.md](docs/TESTING.md).
 
 ## Security
 
