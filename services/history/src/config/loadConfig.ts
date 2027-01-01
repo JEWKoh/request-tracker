@@ -22,6 +22,15 @@ function token(name: string, value: string): string {
   return value
 }
 
+// Scheme, host and optional port. No path, no trailing slash, no wildcard. The same rule as
+// workflow's load_config.py.
+const ORIGIN = /^https?:\/\/(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?$/
+
+function origin(name: string, value: string): string {
+  if (!ORIGIN.test(value)) throw new Error(`${name} must be an http or https origin, such as http://localhost:3000.`)
+  return value
+}
+
 function httpUrl(name: string, value: string): string {
   let protocol: string
   try {
@@ -45,7 +54,7 @@ function distinct(tokens: [name: string, value: string][]): void {
 // The service refuses to start without these. Errors name the variable and never include a value.
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const config = {
-    webOrigin: required(env, 'WEB_ORIGIN'),
+    webOrigin: origin('WEB_ORIGIN', required(env, 'WEB_ORIGIN')),
     realtimeUrl: httpUrl('REALTIME_URL', required(env, 'REALTIME_URL')),
     workflowUrl: httpUrl('WORKFLOW_URL', required(env, 'WORKFLOW_URL')),
     historyToRealtimeToken: token('HISTORY_TO_REALTIME_TOKEN', required(env, 'HISTORY_TO_REALTIME_TOKEN')),

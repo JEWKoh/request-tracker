@@ -44,7 +44,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: F-6.1, F-6.2, F-6.3, T-6.1, T-6.2, T-6.3, T-6.4, T-6.5, T-6.6, T-6.7, T-6.8
   - Req: R1.1-R1.8
 
-- [ ] 6.3 `history`: `WEB_ORIGIN` must be an origin
+- [x] 6.3 `history`: `WEB_ORIGIN` must be an origin
   - `config/loadConfig.ts`, as in design 2.4.
   - Existing tests: `loadConfig.test.ts` cases that use an origin with a path or a trailing slash, if any, must be looked at first. If one must change, STOP case 4 for this item.
   - Commits: `test(history)`, `feat(history)`
