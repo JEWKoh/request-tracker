@@ -53,7 +53,8 @@ export function EditRequestForm({
     setSeenValues(requestValues)
     const optimistic = update.isPending
     const rollback = update.isError && requestValues === savedFrom
-    if (rollback) setSavedFrom(null)
+    // savedFrom is used up by the first change after the save settles, so it cannot match a later remote change.
+    if (!optimistic) setSavedFrom(null)
     if (!optimistic && !rollback) setDraft(draftFrom(request))
   }
   const validation = useTitleValidation(draft.title)
