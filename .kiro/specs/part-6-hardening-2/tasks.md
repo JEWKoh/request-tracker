@@ -244,3 +244,4 @@ A sentence of `SPEC.md` and the code disagree, or `SPEC.md` needs a change that 
 12. **`realtime` token length.** The owner named `history` and `workflow`. `realtime` has the same `.length` rule, so it changes too (decision 11).
 13. **The pending-button focus** uses restored focus and not `aria-disabled`, because existing tests assert `toBeDisabled()` (decision 10).
 14. **Skipped on purpose:** the Starlette `TestClient` `httpx` warning, the `HttpHealthClient` timeout, and the B12 browser check of the status bar.
+15. **`T-3.77`** expected 201 for a wrong `Authorization` value on `POST /requests`. It now expects 401, and only that expectation changes (decision 1, task 6.4).

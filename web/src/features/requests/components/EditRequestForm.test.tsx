@@ -147,11 +147,13 @@ describe('EditRequestForm remote changes after a rejected save', () => {
 
     await user.selectOptions(screen.getByLabelText('Priority'), 'Low')
     await user.click(save())
-    rerender(view({ ...original, priority: 'high' }))
     gate.release()
     expect(await screen.findByRole('alert')).toBeInTheDocument()
     expect(screen.getByLabelText('Priority')).toHaveValue('low')
 
+    rerender(view({ ...original, priority: 'high' }))
+    expect(screen.getByLabelText('Priority')).toHaveValue('high')
+    await user.selectOptions(screen.getByLabelText('Priority'), 'Low')
     rerender(view(original))
 
     expect(screen.getByLabelText('Priority')).toHaveValue(original.priority)

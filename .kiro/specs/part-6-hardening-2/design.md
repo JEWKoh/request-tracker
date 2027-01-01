@@ -250,3 +250,8 @@ Test names start with the ID, for example `it('T-6.1 ...')`. API tests use super
 | T-6.55 | Unit | `useCreateDraft` | No draft client (was T-5.50) | Rejects with a message that is safe to show. Assertions as in the old test | 6.21 |
 | T-6.56 | Unit | `useMergeDraft` | No draft client (was T-5.51) | Rejects with a message that is safe to show. Assertions as in the old test | 6.21 |
 | T-6.57 | E2E | `workflow-down.spec.ts` | The F-4.10 step, with `workflow` stopped | `Unassigned` is asserted only after the outbox has logged a failed attempt for the request, or the page has made a failed `GET /runs` after the create | 6.23 |
+| T-6.58 | Unit | `Heartbeat` | Start, then stop | One timer at the interval, cleared on stop. Was the unit test that also used T-6.37 | 6.11 |
+| T-6.59 | Unit | `Heartbeat` | A client is added, answers, and is removed. Another is added and removed | Nothing is retained | 6.11 |
+| T-6.60 | Integration | `createRealtimeServer` | A real client connects and closes normally | The heartbeat is told to release it | 6.11 |
+| T-6.61 | Component | Edit form | A save is rejected, and a remote change arrives back to the values the save began from | The draft starts again from those values | 6.18 |
+| T-6.62 | Unit | `useRestoreFocus` | Pending starts and ends under `StrictMode` | The button has the focus again | 6.20 |
