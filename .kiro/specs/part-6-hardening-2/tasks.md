@@ -95,19 +95,19 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: T-6.26, T-6.27, T-6.28, T-6.29, T-6.30, T-6.31
   - Req: R9.1-R9.8
 
-- [ ] 6.11 `realtime`: ping and pong heartbeat
+- [x] 6.11 `realtime`: ping and pong heartbeat
   - `services/Heartbeat.ts`, the wiring in `createRealtimeServer`, as in design 2.3.
   - Commits: `test(realtime)`, `feat(realtime)`
   - Tests: F-6.8, F-6.9, T-6.32, T-6.33, T-6.34, T-6.35, T-6.36, T-6.37
   - Req: R2.1-R2.7
 
-- [ ] 6.12 `realtime`: `WEB_ORIGIN` must be an origin, and token length in code points
+- [x] 6.12 `realtime`: `WEB_ORIGIN` must be an origin, and token length in code points
   - `config/loadConfig.ts`, as in design 2.4 and 2.7.
   - Commits: `test(realtime)`, `feat(realtime)`
   - Tests: F-6.10, T-6.38, T-6.39, T-6.40
   - Req: R3.1-R3.4, R6.1-R6.3
 
-- [ ] 6.13 `realtime`: `undoes` is required on `request.undone`
+- [x] 6.13 `realtime`: `undoes` is required on `request.undone`
   - `domain/eventSchema.ts`. Done after 6.7.
   - Commits: `test(realtime)`, `feat(realtime)`
   - Tests: T-6.41, T-6.42
