@@ -86,7 +86,22 @@ describe('Heartbeat', () => {
     expect(late.terminate).toHaveBeenCalledTimes(1)
   })
 
-  it('T-6.37 starts one timer at the interval and clears it on stop', () => {
+  it('T-6.59 releases a client that is removed, whether or not it answered', () => {
+    const { heartbeat } = setup()
+    const answered = fakeClient()
+    const fresh = fakeClient()
+    heartbeat.add(answered)
+    heartbeat.add(fresh)
+    heartbeat.pong(answered)
+    expect(heartbeat.tracked).toBe(2)
+
+    heartbeat.remove(answered)
+    heartbeat.remove(fresh)
+
+    expect(heartbeat.tracked).toBe(0)
+  })
+
+  it('T-6.58 starts one timer at the interval and clears it on stop', () => {
     const { timers, heartbeat } = setup()
     expect(timers.count).toBe(0)
 
@@ -130,6 +145,21 @@ describe('heartbeat in the server', () => {
     const event = createdEvent(1)
     expect((await ctx.publish(event)).status).toBe(202)
     expect(JSON.parse(await good.next())).toEqual(event)
+  })
+
+  it('T-6.60 releases a client from the heartbeat when it closes normally', async () => {
+    const remove = vi.spyOn(Heartbeat.prototype, 'remove')
+    try {
+      ctx = await startServer()
+      const client = await ctx.connect()
+      await new Promise<void>((resolve) => {
+        client.socket.once('close', () => resolve())
+        client.socket.close()
+      })
+      await vi.waitFor(() => expect(remove).toHaveBeenCalledTimes(1))
+    } finally {
+      remove.mockRestore()
+    }
   })
 
   it('T-6.37 has no timer before listening, and none after close', async () => {
