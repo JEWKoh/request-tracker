@@ -1,3 +1,4 @@
+import { access } from 'node:fs/promises'
 import { test as base } from '@playwright/test'
 import { PORTS, startSystem, type System } from '../support/system.js'
 
@@ -17,6 +18,12 @@ export const test = base.extend<object, { system: System }>({
       } finally {
         await system.stop()
       }
+      // T-4.43: the temp data dir is gone after the last test. A failure here fails the run.
+      const stillThere = await access(system.dataRoot).then(
+        () => true,
+        () => false,
+      )
+      if (stillThere) throw new Error(`The temp data dir ${system.dataRoot} was not removed after the last test.`)
     },
     { scope: 'worker', auto: true },
   ],
