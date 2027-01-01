@@ -33,6 +33,8 @@ export class HttpEventPublisher implements EventPublisher {
       redirect: 'error',
       signal,
     })
+    // Only the status is used. Cancel the body so the connection is freed, and ignore a failed cancel.
+    void response.body?.cancel().catch(() => undefined)
     if (response.status !== 202) {
       this.logger.warn(`Publishing event seq ${event.seq} to realtime failed with status ${response.status}.`)
     }

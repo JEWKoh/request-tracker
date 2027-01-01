@@ -22,6 +22,8 @@ export class HttpWorkflowDelivery implements WorkflowDelivery {
         redirect: 'error',
         signal: controller.signal,
       })
+      // Only the status is used. Cancel the body so the connection is freed, and ignore a failed cancel.
+      void response.body?.cancel().catch(() => undefined)
       if (response.status === 202) return { ok: true }
       return { ok: false, reason: `status ${response.status}`, rejected: response.status >= 400 && response.status <= 499 }
     } catch (error) {

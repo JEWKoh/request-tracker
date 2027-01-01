@@ -64,7 +64,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: F-6.7, T-6.16
   - Req: R6.1-R6.3
 
-- [ ] 6.6 `history`: cancel the response body
+- [x] 6.6 `history`: cancel the response body
   - `HttpEventPublisher`, `HttpWorkflowDelivery`, as in design 2.8.
   - Commits: `test(history)`, `fix(history)`
   - Tests: T-6.17, T-6.18, T-6.19
