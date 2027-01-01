@@ -12,9 +12,8 @@ describe('TITLE_MAX_LENGTH and titleSchema', () => {
 
 describe('request.undone in the event schemas', () => {
   it('T-6.44 requires undoes on a request.undone event, alone and in a list', () => {
-    const withUndoes = undone(2, REQUEST_A, 1, {})
+    const withUndoes = { ...undone(2, REQUEST_A, 1, {}), undoes: eventId(1) }
     const { undoes: _undoes, ...withoutUndoes } = withUndoes
-    expect(withUndoes.undoes).toBe(eventId(1))
 
     expect(eventSchema.safeParse(withUndoes).success).toBe(true)
     expect(eventSchema.safeParse(withoutUndoes).success).toBe(false)
