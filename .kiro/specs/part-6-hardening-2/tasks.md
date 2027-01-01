@@ -224,7 +224,7 @@ Part 6 is done when all tests pass, coverage meets `SPEC.md` section 8 and has n
 - [x] All unit, component and API tests pass, with none skipped
 - [x] Coverage reported per area, and not lower than the baseline: `history` 95.46% statements, `realtime` 88.73%, `web` 98.14%, `workflow` 99%
 - [x] `npm audit` and `pip-audit` run and reported
-- [ ] CI run on the pull request: jobs `test` and `e2e` succeeded
+- [x] CI run on the pull request: jobs `test` and `e2e` succeeded
 
 ## Mismatches with `SPEC.md`
 
