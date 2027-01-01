@@ -89,7 +89,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: T-6.23, T-6.24, T-6.25
   - Req: R8.1-R8.4
 
-- [ ] 6.10 `history`: one shared append-only JSONL store
+- [x] 6.10 `history`: one shared append-only JSONL store
   - `repositories/JsonlFile.ts`, `JsonlEventStore.ts`, `JsonlDraftStore.ts`, `StoreUnavailableError`, `apiError.ts`, as in design 2.10. The existing store tests, `faultyFiles.ts` and the integrity tests pass unchanged. STOP case 3 if they cannot.
   - Commits: `test(history)`, `refactor(history)`
   - Tests: T-6.26, T-6.27, T-6.28, T-6.29, T-6.30, T-6.31
