@@ -28,25 +28,22 @@ function post(app: Parameters<typeof request>[0]): Send {
 
 describe('POST /requests with an Authorization header', () => {
   it.each(HEADERS)('T-6.11 returns 401 for %s, whatever the body', async (_name, header) => {
-    const send = post(await buildApp(file))
+    const app = await buildApp(file)
+    const send = post(app)
     const valid = { title: 'Fix printer', actor: 'Alice' }
 
     const responses = [
       await send('/requests', header, valid),
       await send('/requests', header, { title: '', actor: 'Nobody' }),
       await send('/requests', header, { title: OVERSIZED, actor: 'Alice' }),
-      await request(await buildApp(join(await makeTempDir(), 'events.jsonl')))
-        .post('/requests')
-        .set('Authorization', header)
-        .set('Content-Type', 'application/json')
-        .send('{not json'),
+      await request(app).post('/requests').set('Authorization', header).set('Content-Type', 'application/json').send('{not json'),
     ]
 
     for (const response of responses) {
       expect(response.status).toBe(401)
       expect(response.body).toEqual(UNAUTHORIZED)
     }
-    await expect(readFile(file, 'utf8')).resolves.toBe('')
+    expect((await request(app).get('/requests')).body.lastSeq).toBe(0)
   })
 
   it.each(HEADERS)('T-6.12 returns 401 on undo for %s, for a known and an unknown id', async (_name, header) => {

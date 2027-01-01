@@ -51,7 +51,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: F-6.4, T-6.9, T-6.10
   - Req: R3.1-R3.4
 
-- [ ] 6.4 `history`: one `Authorization` rule for every `POST`
+- [x] 6.4 `history`: one `Authorization` rule for every `POST`
   - The middleware in `createApp.ts`, as in design 2.6. Update the comment on the Part 5 rule.
   - Existing tests: `workflowCaller.test.ts` T-3.75 already expects 403 for the `workflow` token on both endpoints, and its last test sends `HISTORY_TO_WORKFLOW_TOKEN` on `POST /requests` and only checks that no token leaks, so neither changes. If another existing test expects a non-`workflow` header to pass on a `POST`, it is the old rule: change only that expectation to 401 and say so.
   - Commits: `test(history)`, `feat(history)`
