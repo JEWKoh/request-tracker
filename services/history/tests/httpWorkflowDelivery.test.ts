@@ -126,4 +126,24 @@ describe('HttpWorkflowDelivery', () => {
       rejected: false,
     })
   })
+
+  it.each([[202], [400], [503]])('T-6.18 cancels the body of a %i answer once', async (status) => {
+    const cancel = vi.fn(() => Promise.resolve())
+    const fakeFetch = (() => Promise.resolve({ status, body: { cancel } })) as unknown as typeof fetch
+
+    await new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)
+
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('T-6.19 ignores a cancel that rejects, and the result does not change', async () => {
+    const cancel = vi.fn(() => Promise.reject(new Error('boom')))
+    const fakeFetch = (() => Promise.resolve({ status: 400, body: { cancel } })) as unknown as typeof fetch
+
+    const result = await new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(result).toEqual({ ok: false, reason: 'status 400', rejected: true })
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
 })
