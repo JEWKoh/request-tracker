@@ -35,6 +35,15 @@ export class Heartbeat {
     this.answered.add(client)
   }
 
+  // Called when a client disconnects, so nothing is kept for a closed socket.
+  remove(client: BroadcastClient): void {
+    this.answered.delete(client)
+  }
+
+  get tracked(): number {
+    return this.answered.size
+  }
+
   start(): void {
     if (this.running) return
     this.running = true

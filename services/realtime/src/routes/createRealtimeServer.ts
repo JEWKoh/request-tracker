@@ -82,9 +82,13 @@ export function createRealtimeServer(options: RealtimeServerOptions): Server {
       broadcaster.add(ws)
       heartbeat.add(ws)
       ws.on('pong', () => heartbeat.pong(ws))
-      ws.on('close', () => broadcaster.remove(ws))
+      ws.on('close', () => {
+        broadcaster.remove(ws)
+        heartbeat.remove(ws)
+      })
       ws.on('error', () => {
         broadcaster.remove(ws)
+        heartbeat.remove(ws)
         ws.terminate()
       })
     })
