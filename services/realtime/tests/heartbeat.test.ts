@@ -152,6 +152,8 @@ describe('heartbeat in the server', () => {
     try {
       ctx = await startServer()
       const client = await ctx.connect()
+      // A socket of an earlier test can finish closing on the server after that test ended.
+      remove.mockClear()
       await new Promise<void>((resolve) => {
         client.socket.once('close', () => resolve())
         client.socket.close()
