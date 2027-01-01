@@ -54,12 +54,12 @@ describe('HttpClient', () => {
 
   it.each([
     ['listRequests', (c: HttpClient) => c.listRequests()],
-    ['createRequest', (c: HttpClient) => c.createRequest({ actor: 'Alice', title: 'T', priority: 'normal', assignee: null })],
+    ['createRequest', (c: HttpClient) => c.createRequest({ actor: 'Alice', title: 'T', priority: 'normal' })],
     ['updateRequest', (c: HttpClient) => c.updateRequest('r', { actor: 'Alice', changes: { title: 'T' } })],
     ['listEvents', (c: HttpClient) => c.listEvents('r')],
     ['undo', (c: HttpClient) => c.undo('r', { actor: 'Alice' })],
-    ['createDraft', (c: HttpClient) => c.createDraft('r', { actor: 'Alice', branchEventId: crypto.randomUUID() })],
-    ['mergeDraft', (c: HttpClient) => c.mergeDraft('d', { actor: 'Alice', resolutions: [] })],
+    ['createDraft', (c: HttpClient) => c.createDraft('r', { actor: 'Alice', eventId: crypto.randomUUID() })],
+    ['mergeDraft', (c: HttpClient) => c.mergeDraft('d', { actor: 'Alice', resolutions: {} })],
   ])('T-6.52 %s throws network with the generic message when history does not answer in time', async (_name, call) => {
     const client = new HttpClient(BASE_URL, hangingFetch, 20)
 

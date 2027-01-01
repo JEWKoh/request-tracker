@@ -44,12 +44,16 @@ function apiError(status: number, body: unknown): TrackerError {
   return new TrackerError({ kind: 'api', status, code, message })
 }
 
+// How long history has to answer before the call fails as a network error.
+export const REQUEST_TIMEOUT_MS = 10_000
+
 export class HttpClient implements TrackerClient, DraftClient {
   private readonly baseUrl: string
 
   constructor(
     baseUrl: string,
     private readonly fetchFn: typeof fetch,
+    private readonly timeoutMs: number = REQUEST_TIMEOUT_MS,
   ) {
     this.baseUrl = baseUrl.replace(/\/+$/, '')
   }
@@ -120,7 +124,7 @@ export class HttpClient implements TrackerClient, DraftClient {
   private async fetchJson(path: string, init?: RequestInit): Promise<{ ok: boolean; status: number; body: unknown }> {
     let response: Response
     try {
-      response = await this.fetchFn(`${this.baseUrl}${path}`, init)
+      response = await this.fetchFn(`${this.baseUrl}${path}`, { ...init, signal: AbortSignal.timeout(this.timeoutMs) })
     } catch {
       throw new TrackerError({ kind: 'network', message: GENERIC_ERROR_MESSAGE })
     }
