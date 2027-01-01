@@ -16,10 +16,14 @@ export function useUndo() {
         queryClient.invalidateQueries({ queryKey: requestsQueryKey }),
         queryClient.invalidateQueries({ queryKey: eventsQueryKey(requestId) }),
       ]),
-    onError: (error) => {
+    onError: (error, requestId) => {
       // The call may have succeeded on the server, so the list is refetched.
       if (error instanceof TrackerError && error.kind === 'invalid_response') {
         void queryClient.invalidateQueries({ queryKey: requestsQueryKey })
+      }
+      // The events on screen were out of date, so the button would offer an undo that cannot happen.
+      if (error instanceof TrackerError && error.kind === 'api' && error.code === 'nothing_to_undo') {
+        void queryClient.refetchQueries({ queryKey: eventsQueryKey(requestId) })
       }
     },
   })
