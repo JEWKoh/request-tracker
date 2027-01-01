@@ -14,11 +14,12 @@ function required(env: Record<string, string | undefined>, name: string): string
 }
 
 const PLACEHOLDER = 'replace-with-a-long-random-value'
+// Counted in code points, as workflow does, so the same token is valid in every service.
 const MIN_TOKEN_LENGTH = 32
 
 function token(name: string, value: string): string {
   if (value === PLACEHOLDER) throw new Error(`${name} must not be the placeholder value.`)
-  if (value.length < MIN_TOKEN_LENGTH) throw new Error(`${name} must be at least ${MIN_TOKEN_LENGTH} characters.`)
+  if ([...value].length < MIN_TOKEN_LENGTH) throw new Error(`${name} must be at least ${MIN_TOKEN_LENGTH} characters.`)
   return value
 }
 

@@ -58,7 +58,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: F-6.5, F-6.6, T-6.11, T-6.12, T-6.13, T-6.14, T-6.15
   - Req: R5.1-R5.6
 
-- [ ] 6.5 `history`: token length in code points
+- [x] 6.5 `history`: token length in code points
   - `config/loadConfig.ts`, as in design 2.7.
   - Commits: `test(history)`, `feat(history)`
   - Tests: F-6.7, T-6.16
