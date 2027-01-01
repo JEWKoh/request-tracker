@@ -107,10 +107,10 @@ describe('Page focus', () => {
       async (user) => {
         const { client } = setup(undefined, { hangList: false })
         const gate = deferred()
-        const realCreate = client.createRequest.bind(client)
-        const spy = vi.spyOn(client, 'createRequest').mockImplementation(async (...args) => {
+        // A created request moves the focus to the title on its own (Part 1), so this one is rejected.
+        const spy = vi.spyOn(client, 'createRequest').mockImplementation(async () => {
           await gate.promise
-          return realCreate(...args)
+          throw REJECTION
         })
         await user.type(await screen.findByLabelText('Title (required)', { selector: 'input' }), 'New one')
         return { button: screen.getByRole('button', { name: 'Create request' }), calls: () => spy.mock.calls.length, gate }
