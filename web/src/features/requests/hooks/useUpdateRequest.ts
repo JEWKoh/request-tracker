@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useUiStore } from '../../../shared/hooks/useUiStore'
+import { eventsQueryKey } from '../../../shared/lib/eventsQueryKey'
 import type { ListRequestsResponse, UpdateRequestInput } from '../api/schemas'
 import { useTrackerClient } from '../api/TrackerClientProvider'
 import { requestsQueryKey } from './useRequests'
@@ -31,7 +32,7 @@ export function useUpdateRequest() {
     },
     onSettled: (_data, _error, { id }) => {
       void queryClient.invalidateQueries({ queryKey: requestsQueryKey })
-      void queryClient.invalidateQueries({ queryKey: ['events', id] })
+      void queryClient.invalidateQueries({ queryKey: eventsQueryKey(id) })
     },
   })
 }

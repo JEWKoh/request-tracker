@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { eventsQueryKey } from '../../../shared/lib/eventsQueryKey'
 import { useTrackerClient } from '../../requests'
 
-export const eventsQueryKey = (requestId: string) => ['events', requestId] as const
+export { eventsQueryKey }
 
 export function useEvents(requestId: string | null) {
   const client = useTrackerClient()

@@ -19,7 +19,7 @@ export function useLiveEvents(): string {
     // The refetch also replaces the applied seq with the lastSeq that history reports.
     const refetch = () => {
       void queryClient.invalidateQueries({ queryKey: requestsQueryKey })
-      void queryClient.invalidateQueries({ queryKey: ['events'] })
+      void queryClient.invalidateQueries({ queryKey: eventsQueryKey() })
     }
 
     return source.subscribe({
