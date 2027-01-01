@@ -104,4 +104,28 @@ describe('history hands request.created events to the outbox', () => {
 
     await vi.waitFor(() => expect(delivery.delivered).toEqual([events[0], events[2]]))
   })
+
+  it('T-6.8 answers 201 and keeps the event in the log when the outbox parks it', async () => {
+    const attempts: number[] = []
+    const rejecting: WorkflowDelivery = {
+      deliver: async (event) => {
+        attempts.push(event.seq)
+        return { ok: false, reason: 'status 422', rejected: true }
+      },
+    }
+    // Fires a retry at once, but stops at 30 attempts so a missing limit ends the test and does not loop.
+    const immediate = { setTimeout: (callback: () => void) => void (attempts.length < 30 && queueMicrotask(callback)) }
+    const app = await buildApp(file, { delivery: rejecting, deliveredFile, timers: immediate })
+
+    const first = await request(app).post('/requests').send({ title: 'Fix printer', actor: 'Alice' })
+    await vi.waitFor(() => expect(attempts).toEqual([1, 1, 1, 1, 1]))
+    const second = await request(app).post('/requests').send({ title: 'Order desks', actor: 'Alice' })
+    await vi.waitFor(() => expect(attempts).toHaveLength(10))
+
+    expect(first.status).toBe(201)
+    expect(second.status).toBe(201)
+    const stored = (await readFile(file, 'utf8')).trim().split('\n').map((text) => JSON.parse(text).seq)
+    expect(stored).toEqual([1, 2])
+    expect(await readFile(deliveredFile, 'utf8').catch(() => '')).toBe('')
+  })
 })

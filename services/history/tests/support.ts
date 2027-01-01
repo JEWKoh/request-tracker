@@ -60,7 +60,7 @@ export type RecordingDelivery = WorkflowDelivery & { delivered: Event[] }
 // Records each event handed to workflow. It answers ok, or as if workflow returned 503.
 export function recordingDelivery(accepted = true): RecordingDelivery {
   const delivered: Event[] = []
-  const result: DeliveryResult = accepted ? { ok: true } : { ok: false, reason: 'status 503' }
+  const result: DeliveryResult = accepted ? { ok: true } : { ok: false, reason: 'status 503', rejected: false }
   return {
     delivered,
     deliver: async (event) => {
