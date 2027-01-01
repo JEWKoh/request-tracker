@@ -127,45 +127,45 @@ B18 is done when `cd services/workflow && .venv/bin/pytest` passes.
 
 ## B19: `web`
 
-- [ ] 6.15 `web`: pin that `undoes` is required (consumer)
+- [x] 6.15 `web`: pin that `undoes` is required (consumer)
   - A test in the event schema tests. No code change. Done after 6.13.
   - Commits: `test(web)`
   - Tests: T-6.44
   - Req: R4.3, R4.4
 
-- [ ] 6.16 `web`: a rejected save keeps the typed values and the focus, and a pending button keeps the focus
+- [x] 6.16 `web`: a rejected save keeps the typed values and the focus, and a pending button keeps the focus
   - The edit form, the hook in `shared/hooks` and the pending buttons, as in design 2.11.
   - Existing tests: none may change. The assertions that a pending button is disabled stay.
   - Commits: `test(web)`, `fix(web)`
   - Tests: F-6.11, F-6.12, T-6.45, T-6.46, T-6.47
   - Req: R10.1-R10.5
 
-- [ ] 6.17 `web`: refetch the events after 409 `nothing_to_undo`
+- [x] 6.17 `web`: refetch the events after 409 `nothing_to_undo`
   - `useUndo`, as in design 2.12.
   - Commits: `test(web)`, `fix(web)`
   - Tests: F-6.13, T-6.48
   - Req: R11.1
 
-- [ ] 6.18 `web`: `useUpdateRequest` and `useLiveEvents` use `eventsQueryKey`
+- [x] 6.18 `web`: `useUpdateRequest` and `useLiveEvents` use `eventsQueryKey`
   - `useEvents.ts`, `useUpdateRequest.ts`, `useLiveEvents.ts`, as in design 2.12.
   - Commits: `test(web)`, `refactor(web)`
   - Tests: T-6.49, T-6.50, T-6.51
   - Req: R11.2
 
-- [ ] 6.19 `web`: request timeout in `HttpClient`
+- [x] 6.19 `web`: request timeout in `HttpClient`
   - `HttpClient.ts`, as in design 2.13. Leave `HttpHealthClient` as it is, and list it under "Skipped".
   - Existing tests: none may change. If a strict assertion on the `fetch` options of a current test fails because of the new `signal`, STOP case 4 for this item.
   - Commits: `test(web)`, `feat(web)`
   - Tests: F-6.14, T-6.52, T-6.53
   - Req: R12.1-R12.4
 
-- [ ] 6.20 `web`: a test that `HttpRunsClient` calls `fetch` with no options
+- [x] 6.20 `web`: a test that `HttpRunsClient` calls `fetch` with no options
   - No code change.
   - Commits: `test(web)`
   - Tests: T-6.54
   - Req: R12.5
 
-- [ ] 6.21 `web`: correct the IDs `T-5.50` and `T-5.51` on the hook tests
+- [x] 6.21 `web`: correct the IDs `T-5.50` and `T-5.51` on the hook tests
   - Rename the two tests in `useCreateDraft.test.tsx`. Names only.
   - Commits: `test(web)`
   - Tests: T-6.55, T-6.56
