@@ -112,12 +112,12 @@ describe('heartbeat in the server', () => {
     const good = await ctx.connect()
     const silent = await ctx.connect(undefined, { autoPong: false })
     const silentClosed = new Promise<void>((resolve) => silent.socket.once('close', () => resolve()))
-    const goodPongs: number[] = []
-    good.socket.on('ping', () => goodPongs.push(1))
-    silent.socket.on('ping', () => {})
+    const gotPing = new Promise<void>((resolve) => good.socket.once('ping', () => resolve()))
 
     timers.tick()
-    // Frames are handled in order: once this pong is back the first ping has been answered.
+    await gotPing
+    // ws has sent its pong before it emits 'ping'. Frames are handled in order, so once the
+    // answer to this ping is back the server has handled the pong to its own ping.
     await new Promise<void>((resolve) => {
       good.socket.once('pong', () => resolve())
       good.socket.ping()

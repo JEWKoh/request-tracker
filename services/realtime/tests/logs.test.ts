@@ -14,6 +14,7 @@ describe('secrets', () => {
     const failing: Broadcaster = {
       add: () => {},
       remove: () => {},
+      clients: () => [],
       broadcast: () => {
         throw new Error('broadcast failed')
       },

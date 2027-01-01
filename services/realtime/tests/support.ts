@@ -116,7 +116,7 @@ export async function startServer(options: { broadcaster?: Broadcaster; token?: 
       }),
     postRaw: (body, headers) => fetch(`${url}/publish`, { method: 'POST', headers, body }),
     connect: async (origin = WEB_ORIGIN, connectOptions = {}) => {
-      const socket = new WebSocket(`ws://127.0.0.1:${port()}/ws`, { headers: { origin }, autoPong: connectOptions.autoPong })
+      const socket = new WebSocket(`ws://127.0.0.1:${port()}/ws`, { headers: { origin }, ...connectOptions })
       clients.push(socket)
       const client = new TestClient(socket)
       await new Promise<void>((resolve, reject) => {

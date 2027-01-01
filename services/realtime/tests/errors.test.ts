@@ -31,6 +31,7 @@ describe('unexpected errors', () => {
     const failing: Broadcaster = {
       add: () => {},
       remove: () => {},
+      clients: () => [],
       broadcast: () => {
         throw new Error('disk /var/secret/path exploded')
       },
@@ -51,6 +52,7 @@ describe('unexpected errors', () => {
     const flaky: Broadcaster = {
       add: () => {},
       remove: () => {},
+      clients: () => [],
       broadcast: () => {
         if (fail) throw new Error('once')
       },
