@@ -76,7 +76,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: T-6.20, T-6.21
   - Req: R4.1, R4.4, R4.5
 
-- [ ] 6.8 `history`: correct the ID `T-5.23` on the API test
+- [x] 6.8 `history`: correct the ID `T-5.23` on the API test
   - Rename the test in `draftMergeApi.test.ts`. Names only.
   - Commits: `test(history)`
   - Tests: T-6.22
