@@ -24,7 +24,7 @@ An internal request tracker with change history and undo. The full system is a N
 ## 1. How to work from this spec
 
 ### Terms
-- **Part:** a logical stage of the product that can be demoed. There are 5.
+- **Part:** a logical stage of the product that can be demoed. There are 7.
 - **Batch:** the work for one agent session and one pull request. For example, `B3`.
 - **Task:** one item inside a batch. For example, `1.5`.
 
@@ -39,19 +39,20 @@ This file is the master spec. Each part in section 2 becomes one Kiro spec, in i
 | 4a. UI polish | `.kiro/specs/part-4a-ui-polish/` |
 | 4. Hardening | `.kiro/specs/part-4-hardening/` |
 | 5. Branch and merge | `.kiro/specs/part-5-branch-merge/` |
+| 6. Hardening, round 2 | `.kiro/specs/part-6-hardening-2/` |
 
 For each part, in order. Stop after each step and wait for the user's approval:
 1. **Requirements:** generate `requirements.md` for this part only, derived from this file.
 2. **Design:** generate `design.md` from the approved requirements. See section 12.
 3. **Tasks:** generate `tasks.md` from the approved design. Keep the batches and task numbers from section 2, grouped under their batch. Each task links to the requirements it satisfies.
-4. **Build:** implement one batch per session and one pull request per batch.
+4. **Build:** implement one batch per session and one pull request per batch. Part 6 is the exception: it is built on one branch, `part-6-hardening`, with one commit or more per task and one pull request for the whole part.
 
 Commit the three documents for a part on a branch named `part-N-spec`, for example `part-1-spec`, and open one pull request for them.
 
 Do not write application code until all three documents for the part are approved. If this file and a Kiro spec document disagree, this file wins: stop and point out the conflict.
 
 ### For each batch
-Each batch has its own branch named `b<number>-<short-name>`, for example `b1-setup`.
+Each batch has its own branch named `b<number>-<short-name>`, for example `b1-setup`. Part 6 has one branch for all its batches.
 
 1. Do only the batch the user names. If asked to continue, take the batch from `PROGRESS.md`.
 2. Read the part's three spec documents, and the sections of this file that apply to the batch.
@@ -73,7 +74,7 @@ If required behavior is missing from this spec, or the spec contradicts itself, 
 - Red commits are expected to fail. Push only when the latest commit is green.
 
 ### Pausing and resuming
-- `PROGRESS.md` in the repo root is the handover between sessions. Maximum 15 lines, or 25 while it holds the Part 4 hardening list: last completed task, current batch and branch, what is next, open problems. Overwrite it each time.
+- `PROGRESS.md` in the repo root is the handover between sessions. Maximum 15 lines, or 25 while it holds a hardening list (Parts 4 to 6): last completed task, current batch and branch, what is next, open problems. Overwrite it each time.
 - Unfinished work stays on the batch branch. `main` is always working and demoable.
 - At the end of each part, stop. The next part starts only when the user asks.
 
@@ -94,6 +95,7 @@ Resume:
 | 4a. UI polish | B11a-B11b | Validated forms and one responsive layout |
 | 4. Hardening | B12-B13 | Integration tests, end-to-end tests, final README |
 | 5. Branch and merge *(optional)* | B14-B15 | Draft branches with conflict resolution |
+| 6. Hardening, round 2 | B16-B20 | The open hardening items of Parts 4 and 5 are closed, with no new feature |
 
 Build order: B11, B11a, B11b, B12, B13.
 
@@ -323,6 +325,59 @@ Known limits:
 
 **Part 5 is done when** all tests pass, coverage meets section 8, and the senior review is done. There is no junior review for Part 5.
 
+### Part 6: Hardening, round 2
+Closes the hardening items that `PROGRESS.md` held after Part 5. It adds no feature, no endpoint and no event type. It changes no rate limit. Its `design.md` decides the open points, and the owner's request for Part 6 approves its documents. Build order: B16, B17, B18, B19, B20. It is one branch, `part-6-hardening`, and one pull request, and each task is one or more commits, test first.
+
+Behavior it adds:
+- `history` outbox: a request that `workflow` rejects with a 4xx five times in a row is parked (section 5, Outbox).
+- `realtime`: a ping every 30 seconds, and a client that does not answer is terminated (section 5).
+- `history` and `realtime`: `WEB_ORIGIN` must be an origin, and a token is at least 32 code points (section 5, Configuration).
+- `history`, `realtime` and `web`: `undoes` is required on `request.undone` (section 5, Data).
+- `history`: an `Authorization` header is refused with 401 on every `POST`, as on `PATCH` (sections 4 and 5).
+- `history`: a line of a data file that is not valid UTF-8 is corrupt, and a store that cannot write answers 500 (section 5, Persistence).
+- `web`: a rejected save keeps the typed values and the focus, a pending button keeps the focus, a refused undo refetches the events, and a request to `history` ends after 10 seconds (sections 5, 6 and 11).
+
+**B16: Spec**
+- [ ] 6.1 `docs(repo)`: the three Part 6 documents and the `SPEC.md` changes *(no test)*
+
+**B17: `history` and `realtime`**
+- [ ] 6.2 `history`: park a request that `workflow` rejects
+- [ ] 6.3 `history`: `WEB_ORIGIN` must be an origin
+- [ ] 6.4 `history`: one `Authorization` rule for every `POST`
+- [ ] 6.5 `history`: token length in code points
+- [ ] 6.6 `history`: cancel the response body of each call
+- [ ] 6.7 `history`: `undoes` is required on `request.undone`
+- [ ] 6.8 `history`: correct the test ID `T-5.23` on the API test
+- [ ] 6.9 `history`: `DraftService` uses a narrow interface, and the draft startup check is linear
+- [ ] 6.10 `history`: one shared append-only JSONL store, with a typed error and no import from `routes/`
+- [ ] 6.11 `realtime`: ping and pong heartbeat
+- [ ] 6.12 `realtime`: `WEB_ORIGIN` must be an origin, and token length in code points
+- [ ] 6.13 `realtime`: `undoes` is required on `request.undone`
+
+**B18: `workflow`**
+- [ ] 6.14 `workflow`: no change except a test that pins the token rule
+
+**B19: `web`**
+- [ ] 6.15 `web`: a test that `undoes` is required
+- [ ] 6.16 `web`: a rejected save keeps the typed values and the focus, and a pending button keeps the focus
+- [ ] 6.17 `web`: refetch the events after 409 `nothing_to_undo`
+- [ ] 6.18 `web`: one events query key
+- [ ] 6.19 `web`: a 10 second timeout in `HttpClient`
+- [ ] 6.20 `web`: a test that `HttpRunsClient` calls `fetch` with no options
+- [ ] 6.21 `web`: correct the test IDs `T-5.50` and `T-5.51` on the hook tests
+
+**B20: e2e and CI**
+- [ ] 6.22 `e2e`: T-4.43 asserts that the temporary directory is removed
+- [ ] 6.23 `e2e`: `workflow-down.spec.ts` in steps, and a wait before `Unassigned`
+- [ ] 6.24 `repo`: pin every action in `ci.yml` and `pages.yml` by commit SHA *(no test)*
+- [ ] 6.25 `repo`: the `layout-screenshots` upload does not fail a second time *(no test)*
+
+**Finish**
+- [ ] 6.26 `docs(repo)`: `PROGRESS.md`, `README.md` and the docs sweep *(no test)*
+- [ ] 6.27 `repo`: full suites, audits and coverage report *(no test)*
+
+**Part 6 is done when** all tests pass, coverage meets section 8 and has not dropped, `npm audit` and `pip-audit` are reported, and the docs are true. There is no senior or junior review of its own: the pull request gets the usual review of section 13.
+
 ## 3. Architecture
 
 One monorepo. Each service is a separate program with its own process, port and data.
@@ -363,7 +418,7 @@ Principle: **no caller is trusted because of where it is.** Running on localhost
 
 | Endpoint | Allowed caller | How it is checked |
 |---|---|---|
-| `history` reads and user writes | Browser (untrusted) | Validation, actor allowlist, rate limit |
+| `history` reads and user writes | Browser (untrusted) | Validation, actor allowlist, rate limit. An `Authorization` header is refused on every write |
 | `history` `PATCH` as `workflow` | `workflow` only | `WORKFLOW_TO_HISTORY_TOKEN` |
 | `realtime` `POST /publish` | `history` only | `HISTORY_TO_REALTIME_TOKEN` |
 | `workflow` `POST /events` | `history` only | `HISTORY_TO_WORKFLOW_TOKEN` |
@@ -372,7 +427,7 @@ Principle: **no caller is trusted because of where it is.** Running on localhost
 | `GET /health` | Anyone | Returns only `{ "status": "ok" }` |
 
 ### Rules between services
-1. **Authenticate every internal call** with `Authorization: Bearer <token>`. Compare tokens in constant time (`crypto.timingSafeEqual` in Node, `hmac.compare_digest` in Python). Missing or wrong token: 401.
+1. **Authenticate every internal call** with `Authorization: Bearer <token>`. Compare tokens in constant time (`crypto.timingSafeEqual` in Node, `hmac.compare_digest` in Python). Missing or wrong token: 401. The same holds for an `Authorization` header on an endpoint that accepts none: on `history`, every `POST` and `PATCH` refuses it with 401, and the `workflow` token on an endpoint it may not use gets 403.
 2. **One token per direction.** A token for one link is useless on any other. A service receives only the tokens it needs.
 3. **Least privilege.** The identity comes from the token. With the `workflow` token, the only allowed write is setting `assignee` to `on-call` on a request that is currently `high` priority and unassigned. Any other field or endpoint: 403. If the request is no longer high priority or unassigned: 409, which `workflow` treats as succeeded with no action.
 4. **The server decides `actor` for services.** Events from the `workflow` token are recorded as `workflow`. A browser may only send `Alice` or `Bob`, and can never write as `workflow`.
@@ -411,7 +466,7 @@ type Event = {
   actor: 'Alice' | 'Bob' | 'workflow'
   at: string                    // ISO 8601 UTC, set by history
   changes: Partial<Omit<Request, 'id'>>  // the new values
-  undoes?: string               // only on request.undone: id of the reversed event
+  undoes?: string               // required on request.undone, absent otherwise: id of the reversed event
 }
 
 type Run = {
@@ -444,9 +499,9 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 | 409 | `precondition_failed` | A `workflow` write when the request is no longer `high` priority or no longer unassigned |
 | 413 | `payload_too_large` | Body over 10 KB |
 | 429 | `rate_limited` | Write rate limit exceeded |
-| 500 | `internal_error` | Unexpected server error. The message is generic, and the body has no stack trace, file path or error text. The real error is logged on the server only |
+| 500 | `internal_error` | Unexpected server error, including a data file that cannot be written. The message is generic, and the body has no stack trace, file path or error text. The real error is logged on the server only |
 
-`history` checks in this order: rate limit (429), `Authorization` header on `PATCH` and on the Part 5 `POST` endpoints (401), body size (413), body validation (400), lookup (404), state check (409). The 401 comes before the body is read.
+`history` checks in this order: rate limit (429), `Authorization` header on `PATCH` and on every `POST` endpoint (401, or 403 for the `workflow` token where it may not be used), body size (413), body validation (400), lookup (404), state check (409). The 401 comes before the body is read.
 
 ### history (:3001)
 
@@ -454,10 +509,10 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 |---|---|---|---|
 | `GET /health` | | 200 `{ status: "ok" }` | |
 | `GET /requests` | | 200 `{ requests: Request[], lastSeq: number }`, `requests` ordered by creation `seq`, ascending. On an empty log: 200 `{ requests: [], lastSeq: 0 }` | |
-| `POST /requests` | `{ title, priority?, actor }` | 201 `Event` | 400 invalid |
+| `POST /requests` | `{ title, priority?, actor }` | 201 `Event` | 400 invalid, 401 header, 403 workflow token |
 | `PATCH /requests/:id` | `{ actor, changes }` from a browser, `{ changes }` with the workflow token | 200 `Event` | 400 invalid or empty `changes`, 401 bad token, 403 not permitted, 404 unknown id, 409 workflow precondition failed |
 | `GET /requests/:id/events` | | 200 `Event[]` in `seq` order | 400 invalid id, 404 unknown id |
-| `POST /requests/:id/undo` | `{ actor }` | 200 `Event` of type `request.undone` | 400 invalid, 404 unknown id, 409 nothing to undo |
+| `POST /requests/:id/undo` | `{ actor }` | 200 `Event` of type `request.undone` | 400 invalid, 401 header, 403 workflow token, 404 unknown id, 409 nothing to undo |
 | `POST /requests/:id/drafts` (Part 5) | `{ actor, eventId }` | 201 `Draft` | 400 invalid, 401 header, 403 workflow token, 404 unknown request or event |
 | `PATCH /drafts/:draftId` (Part 5) | `{ actor, changes }`, as for `PATCH /requests/:id` | 200 `Draft` | 400 invalid, 401 header, 403 workflow token, 404 unknown draft, 409 conflict (already merged) |
 | `POST /drafts/:draftId/merge` (Part 5) | `{ actor, resolutions? }`, each resolution `mine` or `theirs` | 200 `{ draft, event }`, with `event` `null` when nothing changes | 400 invalid, 401 header, 403 workflow token, 404 unknown draft, 409 conflict |
@@ -465,16 +520,19 @@ All non-2xx responses use `ApiError`, including errors raised before a route run
 - `priority` defaults to `normal`, `status` to `open`, `assignee` to `null`.
 - A `request.created` event has all four fields in `changes`.
 - **Browser edits:** `changes` may contain any of `title`, `priority`, `status` and `assignee`. `assignee` is `null` or a string of 1-50 characters after trimming, with no allowlist. `title` and `assignee` are stored trimmed. If every field in `changes` equals its current value, the edit is a no-op and is rejected with 400 `invalid_request`.
+- **`Authorization` on writes (Part 6):** a `POST` endpoint accepts no `Authorization` header. Any header that is not the `workflow` token gets 401 `unauthorized` before the body is read, as on `PATCH`, and the `workflow` token gets 403 `forbidden`. A call with no header is handled as a browser call. `GET` endpoints and `GET /health` ignore the header.
 - **Part 1 scope:** all `history` endpoints above are built in Part 1, except the workflow token path and the three Part 5 draft endpoints. In Part 1, `PATCH` accepts only the browser shape, and a `PATCH` with an `Authorization` header is rejected with 401 `unauthorized` before the body is read. The token path, 403 and the `PATCH` 409 arrive in task 3.5, where the token check replaces this rejection at the same point in the check order. The outbox arrives in task 3.7.
-- **Persistence:** writes are serialised, one at a time, and `history` responds only after the append completes. On startup, a truncated last line is removed and the number of bytes removed is logged, and a corrupt line anywhere else stops startup. When `history` opens the log, it removes a truncated last line, which was never acknowledged to a client, and logs how many bytes it removed; if the last line is complete but has no newline, it adds one. "State is identical after a restart" means after a clean restart.
+- **Persistence:** writes are serialised, one at a time, and `history` responds only after the append completes. On startup, a truncated last line is removed and the number of bytes removed is logged, and a corrupt line anywhere else stops startup. When `history` opens the log, it removes a truncated last line, which was never acknowledged to a client, and logs how many bytes it removed; if the last line is complete but has no newline, it adds one. "State is identical after a restart" means after a clean restart. From Part 6, the size of a data file comes from the file system, a line that is not valid UTF-8 is corrupt (a last line with no newline is then truncated), a write that fails is cut back to the real size, and the logged byte count is the number of bytes removed. A store that cannot be cut back refuses every later write, and each refused write answers 500 `internal_error`. `history` and the files of drafts share one implementation of this.
 - **Undo** targets the most recent `request.updated` event for that request that has not already been undone, by any actor. It appends a `request.undone` event whose `changes` are the values those fields had immediately before the target event. The target and those values come from the pure domain function `buildUndo` (B2). Events are never deleted or edited. Creation and undo events cannot be undone.
-- **Outbox** (Part 3, task 3.7): a `request.created` event is pending delivery until `workflow` answers 202. Pending deliveries survive a restart, including a crash straight after the event was persisted. Retry every 5 seconds.
+- **Outbox** (Part 3, task 3.7): a `request.created` event is pending delivery until `workflow` answers 202. Pending deliveries survive a restart, including a crash straight after the event was persisted. Retry every 5 seconds. From Part 6, a request that `workflow` answers with a 4xx five times in a row is parked: it stays in the event log, it is skipped so that later events are delivered, and it is not retried until `history` restarts. The parked state is not stored, so a restart gives it 5 more attempts. A network error, a timeout and a 5xx or any other answer are never counted towards parking, and reset the count, and such an event keeps being retried every 5 seconds. Every failed attempt is logged with its `seq` and the reason, and never with a token or a body. The retry interval, the limit and the timers are injected, so tests use a fake clock.
 
 ### TrackerClient (web)
 
 `TrackerClient` has one method per `history` endpoint: `listRequests`, `createRequest`, `updateRequest`, `listEvents` and `undo`. The Part 5 draft calls, `createDraft` and `mergeDraft`, are in a separate `DraftClient`, so `TrackerClient` and `DemoClient` do not change. Demo mode has no `DraftClient`, and `web` does not show the draft controls. The draft edit has no client method.
 
 Its contract tests are one shared test function in `web` that takes a client factory. The HTTP client runs it against an injected fake `fetch` that returns the `history` responses defined in this section. `DemoClient` runs it against jsdom's `localStorage`.
+
+**Timeout and refused undo:** `HttpClient` gives up on a call after 10 seconds and treats it as a network error: the generic message, and an optimistic edit rolls back. The timeout is injectable. `HttpHealthClient` keeps its own 2 second timeout. When an undo answers 409 `nothing_to_undo`, `web` shows the error and refetches the events of that request.
 
 **Invalid responses:** if a response from `history` fails zod validation, `web` treats it as a failed call. It shows the same error state, and an optimistic edit rolls back. The message shown is generic, and the validation details are logged only in development. Development means `NODE_ENV === 'development'`, which `next dev` sets; production builds, including the GitHub Pages demo, never log response bodies or zod issues, and tests assert the generic error message and the rollback, not console output. If a create or undo response fails validation, `web` refetches the request list after showing the error.
 
@@ -489,6 +547,8 @@ Its contract tests are one shared test function in `web` that takes a client fac
 | `WS /ws` | | Each published `Event` as JSON | Upgrade rejected for a disallowed origin |
 
 `realtime` stores nothing. Delivery is best effort, and `web` recovers by refetching from `history`.
+
+**Heartbeat (Part 6):** every 30 seconds `realtime` sends a ping to every connected client. A client that did not answer with a pong before the next ping is terminated and removed. A client that connects between two pings is treated as having answered. The timer starts when the server listens and is cleared when it closes, and the interval and timers are injected, so tests use a fake clock. Ping and pong frames do not change the rule that messages from clients are dropped.
 
 ### workflow (:8000)
 
@@ -516,7 +576,8 @@ Its contract tests are one shared test function in `web` that takes a client fac
 A service requires a variable only from the part that introduces its use. For example, `history` in Part 1 needs no tokens.
 
 - Each package has its own `.env.example`. The README explains how to copy each one to `.env`.
-- `WEB_ORIGIN` is required. `history` refuses to start without it.
+- `WEB_ORIGIN` is required and must be an http or https origin: scheme, host and an optional port, with no path, no trailing slash and no wildcard. `history`, `realtime` and `workflow` refuse to start without it or with anything else. The error names the variable and never includes the value.
+- A token is at least 32 characters, counted as Unicode code points by every service, and it is not the placeholder value from `.env.example`.
 - The `history` data file path and rate limit are passed to the app factory, not read from environment variables. The default data file is `services/history/data/events.jsonl`, which is gitignored. From Part 5, `history` also keeps drafts in `drafts.jsonl` next to it, with its path passed to the app factory in the same way.
 - `history` and `workflow` accept one optional command-line argument, `--data-dir <dir>`, never an environment variable, which puts their data files in that directory (for `history`: `events.jsonl`, `delivered.jsonl` and, from Part 5, `drafts.jsonl`), and without it the default paths are unchanged.
 
@@ -536,7 +597,7 @@ Every piece of state has exactly one owner.
 Rules. The first two are checked in code review. Each of the others has a test:
 - Never copy server data into Zustand or `useState`. A form draft is the only exception.
 - Do not store what can be computed, such as the number of open requests.
-- Edits (`PATCH`) are optimistic: update the UI immediately, roll back and show an error if `history` rejects the change. Create and undo wait for the response from `history`.
+- Edits (`PATCH`) are optimistic: update the UI immediately, roll back and show an error if `history` rejects the change. A rollback keeps what the user typed in the form and leaves the focus where it was. Create and undo wait for the response from `history`.
 - Live events: ignore an event whose `seq` is already applied. Apply it if `seq` is the next one. If there is a gap, refetch from `history`.
 - While any run is `pending` or `running`, refetch `GET /runs` every 2 seconds.
 
@@ -572,7 +633,8 @@ Run the scans at the end of each part and report the results. Do not auto-upgrad
 | Integration | Vitest | Services work together over their APIs | `tests/integration/` |
 | End to end | Playwright | A user can complete the flow in a real browser, with all services running and no mocked APIs | `tests/e2e/` |
 
-- No fixed sleeps. Wait for a condition or use a fake clock.
+- No fixed sleeps. Wait for a condition or use a fake clock. Clocks, timers and intervals (the outbox retry, the heartbeat, the request timeout) are injected, so no test waits for real time.
+- In CI, every action in the workflow files is pinned by full commit SHA, with its version as a comment.
 - While working, run only the affected tests. Run the full unit and integration suite before opening the PR. Run Playwright in B13, and afterwards when a change affects an end-to-end flow.
 
 ### Targets
@@ -587,6 +649,7 @@ Run the scans at the end of each part and report the results. Do not auto-upgrad
 | 5 | `history` domain | 90% coverage |
 | 5 | `history` API | 80% coverage, including 400, 404 and 409 |
 | 5 | `web` | 70% coverage, including the create and merge controls and the conflict screen |
+| 6 | All areas above | The same targets. Coverage does not drop below the value measured at the start of Part 6 |
 
 Areas map to folders. "`history` reducer and undo" is `services/history/src/domain/`. "`history` API" is `routes/`, `services/` and `repositories/` in `services/history/src/`.
 
@@ -662,6 +725,7 @@ Target WCAG 2.2 AA. These apply to all UI work from B4:
 - Contrast: at least 4.5:1 for normal text, 3:1 for large text.
 - Placeholders are examples and never replace labels. They meet the contrast rule. The page reflows without horizontal scrolling at 320 px.
 - Component tests query by role or label where possible.
+- A button that is disabled while its call is pending keeps keyboard focus: focus returns to it when it is enabled again, unless the user moved it. A rejected save keeps the typed values and the focus.
 
 Passing automated checks does not prove compliance. Do not claim WCAG compliance in the README.
 
