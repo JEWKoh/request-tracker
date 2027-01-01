@@ -152,6 +152,24 @@ describe.each(cases)('shared JSONL store: $name', (c) => {
   })
 })
 
+describe('open errors', () => {
+  it('refuses to start when the last line has no newline and is not the next record, with the line number and no content', async () => {
+    const path = await fileWith('events.jsonl', JSON.stringify(created(1, REQUEST_A, 'Fix printer')), '\n', JSON.stringify(created(5, REQUEST_B, 'Secret title')))
+    const logger = recordingLogger()
+
+    const failure = await JsonlEventStore.open(path, logger).then(() => null, (error: unknown) => error)
+
+    expect(failure).toEqual(new Error('Event log line 2 is corrupt.'))
+    expect(String(failure)).not.toContain('Secret title')
+  })
+
+  it('passes on a read error that is not a missing file', async () => {
+    const dir = await makeTempDir()
+
+    await expect(JsonlEventStore.open(dir, recordingLogger())).rejects.toMatchObject({ code: 'EISDIR' })
+  })
+})
+
 describe('layering', () => {
   it('T-6.31 has no import from routes/ in repositories/ or domain/', () => {
     const offenders: string[] = []
