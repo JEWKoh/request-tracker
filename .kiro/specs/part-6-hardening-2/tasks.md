@@ -82,7 +82,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: T-6.22
   - Req: R13.1, R13.3
 
-- [ ] 6.9 `history`: `DraftService` uses a narrow interface, and a linear draft check
+- [x] 6.9 `history`: `DraftService` uses a narrow interface, and a linear draft check
   - `DraftWrites` in `TrackerService.ts`, `DraftService`, `createApp` wiring and the startup check, as in design 2.9.
   - Existing tests: `draftApi.test.ts`, `draftConflictApi.test.ts`, `draftMergeApi.test.ts` and `draft.test.ts` must pass unchanged. A test that builds `DraftService` with a `TrackerService` and needs `append` or `runExclusive` is the only case that may change, in its set-up line, and it is said in the commit.
   - Commits: `test(history)`, `refactor(history)`

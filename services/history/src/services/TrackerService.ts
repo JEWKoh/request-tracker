@@ -14,7 +14,13 @@ export interface OutboxQueue {
   enqueue(event: Event): void
 }
 
-export class TrackerService {
+// The only way DraftService writes to the event log. The callback gets the one append that a draft needs.
+export interface DraftWrites {
+  // Runs one write after every earlier write.
+  exclusive<T>(write: (appendUpdate: (requestId: string, actor: UserActor, changes: Changes) => Promise<Event>) => Promise<T>): Promise<T>
+}
+
+export class TrackerService implements DraftWrites {
   // Every write waits for the one before it, so no two writes share a seq.
   private writeQueue: Promise<unknown> = Promise.resolve()
 
@@ -85,13 +91,17 @@ export class TrackerService {
     return request
   }
 
-  runExclusive<T>(write: () => Promise<T>): Promise<T> {
+  exclusive<T>(write: (appendUpdate: (requestId: string, actor: UserActor, changes: Changes) => Promise<Event>) => Promise<T>): Promise<T> {
+    return this.runExclusive(() => write((requestId, actor, changes) => this.append(requestId, 'request.updated', actor, changes)))
+  }
+
+  private runExclusive<T>(write: () => Promise<T>): Promise<T> {
     const result = this.writeQueue.then(write)
     this.writeQueue = result.catch(() => undefined)
     return result
   }
 
-  async append(
+  private async append(
     requestId: string,
     type: Event['type'],
     actor: Actor,
