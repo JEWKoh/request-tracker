@@ -42,6 +42,15 @@ async function setup() {
 const send = (live: ReturnType<typeof createFakeLiveSource>, data: unknown) => act(() => live.emit(data))
 
 describe('useLiveEvents', () => {
+  it('T-6.50 invalidates every events query with eventsQueryKey() when it refetches', async () => {
+    const { live, queryClient } = await setup()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    act(() => live.open())
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: eventsQueryKey() })
+  })
+
   it('T-2.49 applies the next event to the list cache, and invalidates that request\'s events query', async () => {
     const { live, cached, queryClient, listRequests, serverAdds } = await setup()
     queryClient.setQueryData(eventsQueryKey(REQUEST_A), [])
