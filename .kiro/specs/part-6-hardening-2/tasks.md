@@ -37,7 +37,7 @@ Branch: `part-6-hardening`. Documents only.
 
 Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so each provider is changed before its consumers (`SPEC.md` section 1, Commits).
 
-- [ ] 6.2 `history`: park a request that `workflow` rejects
+- [x] 6.2 `history`: park a request that `workflow` rejects
   - `WorkflowDelivery` result with `rejected`, `HttpWorkflowDelivery`, `Outbox` with the limit, the counters and the log lines, as in design 2.2.
   - Existing tests: the two tests `T-3.93 logs one failure line ...` and `T-3.93 logs the status of the first failed attempt only` in `outbox.test.ts` assert that only the first failed attempt is logged. That is the old rule, and R1.5 replaces it. Change only their expected log lines (and the title of the second), and say so in the commit. Every other assertion stays, including that the log never holds the token.
   - Commits: `test(history)`, `feat(history)`

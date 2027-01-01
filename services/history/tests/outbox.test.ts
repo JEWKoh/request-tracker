@@ -248,11 +248,11 @@ describe('Outbox', () => {
     outbox.start()
     await vi.advanceTimersByTimeAsync(3 * 5000)
     outbox.enqueue(created(2, REQUEST_B, 'B'))
+    expect(seqs).toEqual([1, 1, 1, 1])
     await vi.advanceTimersByTimeAsync(5000)
-    expect(seqs).toEqual([1, 1, 1, 1, 1])
-    await vi.advanceTimersByTimeAsync(0)
 
     expect(seqs).toEqual([1, 1, 1, 1, 1, 2])
+    expect(vi.getTimerCount()).toBe(0)
   })
 
   it('T-6.4 never parks 50 network errors then 50 answers of 503, retries every 5000 ms, and delivers at the end', async () => {

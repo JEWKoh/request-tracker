@@ -11,11 +11,14 @@ export const realTimers: Timers = { setTimeout: (callback, ms) => setTimeout(cal
 
 // Delivers each request.created event to workflow until it answers 202, one at a time and in
 // seq order. A delivery is pending while its event is in the event log and its id is not in
-// the delivered log, so pending deliveries survive a restart.
+// the delivered log, so pending deliveries survive a restart. An event that workflow rejects with
+// a 4xx status parkAfter times in a row is parked: dropped from the queue, not written anywhere,
+// and retried after a restart. Any other failure is retried for ever.
 export class Outbox {
   private readonly queue: Event[] = []
   private busy = false
   private attempts = 0
+  private rejections = 0
 
   constructor(
     private readonly events: EventReader,
@@ -24,6 +27,7 @@ export class Outbox {
     private readonly timers: Timers,
     private readonly logger: Logger,
     private readonly retryMs = 5000,
+    private readonly parkAfter = 5,
   ) {}
 
   start(): void {
@@ -46,7 +50,17 @@ export class Outbox {
       this.attempts++
       const result = await this.delivery.deliver(event)
       if (!result.ok) {
-        if (this.attempts === 1) this.logger.warn(`Delivering event seq ${event.seq} to workflow failed: ${result.reason}.`)
+        this.logger.warn(`Delivering event seq ${event.seq} to workflow failed: ${result.reason}.`)
+        this.rejections = result.rejected ? this.rejections + 1 : 0
+        if (this.rejections >= this.parkAfter) {
+          this.logger.error(
+            `Parked event seq ${event.seq} after ${this.parkAfter} rejections by workflow: ${result.reason}. It is retried after history restarts.`,
+          )
+          this.queue.shift()
+          this.attempts = 0
+          this.rejections = 0
+          continue
+        }
         return this.retryLater()
       }
       try {
@@ -58,6 +72,7 @@ export class Outbox {
       if (this.attempts > 1) this.logger.warn(`Delivered event seq ${event.seq} to workflow after ${this.attempts} attempts.`)
       this.queue.shift()
       this.attempts = 0
+      this.rejections = 0
     }
     this.busy = false
   }
