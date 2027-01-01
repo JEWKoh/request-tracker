@@ -8,7 +8,7 @@ Live site: https://jewkoh.github.io/request-tracker/ (browser-only demo of the a
 
 ## Contents
 
-[About](#about) · [Features](#features) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Project structure](#project-structure) · [Getting started](#getting-started) · [Tests and proof](#tests-and-proof) · [Security](#security) · [Known limitations](#known-limitations) · [What's next](#whats-next) · [License](#license) · [Author](#author)
+[About](#about) · [Features](#features) · [Tech stack](#tech-stack) · [Architecture](#architecture) · [Project structure](#project-structure) · [Getting started](#getting-started) · [Tests and proof](#tests-and-proof) · [Security](#security) · [Known limitations](#known-limitations) · [License](#license) · [Author](#author)
 
 ## About
 
@@ -105,11 +105,9 @@ CI jobs `test` and `e2e` passed on pull request #52 ([run 53072937630](https://g
 - Demo mode gives no security guarantees. Its data lives in one browser's `localStorage`. The demo site is the only hosted part.
 - Live updates are best effort. `realtime` does not replay events, so a window that missed one fetches the current state.
 - Accessibility has not been audited, no WCAG compliance is claimed, and no screen reader review has been done.
-- The draft and merge screens have component tests only, no browser test. After a reload the page cannot offer to merge a draft. [All limitations](docs/LIMITATIONS.md).
-
-## What's next
-
-[`PROGRESS.md`](PROGRESS.md) lists what is still open: a browser check of the status bar, a listing endpoint for drafts, and the `httpx` deprecation warning in the `workflow` tests.
+- The draft and merge screens have component tests only, no browser test.
+- `history` has no endpoint that lists drafts, so after a reload the page cannot offer to merge a draft.
+- A request that `workflow` rejects with a 4xx five times in a row is parked by `history` and waits for a restart of `history`. [All limitations](docs/LIMITATIONS.md).
 
 ## License
 
