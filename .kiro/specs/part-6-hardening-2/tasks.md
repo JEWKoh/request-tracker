@@ -117,7 +117,7 @@ B17 is done when its tests, `npm test --workspaces --if-present` and `npm run ty
 
 ## B18: `workflow`
 
-- [ ] 6.14 `workflow`: check that nothing else is needed
+- [x] 6.14 `workflow`: check that nothing else is needed
   - Run the `workflow` tests. Add one test that pins the token rule with non-ASCII tokens. No code changes. List the `httpx2` warning under "Skipped".
   - Commits: `test(workflow)`
   - Tests: T-6.43
@@ -177,25 +177,25 @@ B19 is done when its tests, `npm test --workspaces --if-present` and `npm run ty
 
 Playwright cannot run in the development environment. CI runs it, and the agent checks only what it can: `npm run typecheck -w tests` and the workflow files.
 
-- [ ] 6.22 `e2e`: T-4.43 asserts the temporary directory is removed
+- [x] 6.22 `e2e`: T-4.43 asserts the temporary directory is removed
   - `fixtures.ts`, as in design 2.14. This is an existing ID of the Part 4 design, and it is not new.
   - Commits: `test(e2e)`
   - Tests: none new. T-4.43 is the existing ID *(verified by typecheck and by the CI run)*
   - Req: R14.1
 
-- [ ] 6.23 `e2e`: split `workflow-down.spec.ts` into steps, and wait before `Unassigned`
+- [x] 6.23 `e2e`: split `workflow-down.spec.ts` into steps, and wait before `Unassigned`
   - `workflow-down.spec.ts`, as in design 2.14. F-4.9, F-4.10 and F-4.11 are existing IDs.
   - Commits: `test(e2e)`
   - Tests: T-6.57
   - Req: R14.2, R14.3
 
-- [ ] 6.24 `repo`: pin the actions by commit SHA
+- [x] 6.24 `repo`: pin the actions by commit SHA
   - `ci.yml` and `pages.yml`. Each SHA is read with `gh api`, and none is written from memory. An action whose SHA cannot be read stays on its tag and is recorded.
   - Commits: `chore(repo)`
   - Tests: none *(no test)*. Verified by a script that every `uses:` has a 40-character SHA or is in the recorded list
   - Req: R15.1, R15.3
 
-- [ ] 6.25 `repo`: the `layout-screenshots` upload does not fail twice
+- [x] 6.25 `repo`: the `layout-screenshots` upload does not fail twice
   - `ci.yml`, as in design 2.14.
   - Commits: `chore(repo)`
   - Tests: none *(no test)*. Verified by parsing the YAML
