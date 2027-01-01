@@ -98,7 +98,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
 - [x] 6.11 `realtime`: ping and pong heartbeat
   - `services/Heartbeat.ts`, the wiring in `createRealtimeServer`, as in design 2.3.
   - Commits: `test(realtime)`, `feat(realtime)`
-  - Tests: F-6.8, F-6.9, T-6.32, T-6.33, T-6.34, T-6.35, T-6.36, T-6.37
+  - Tests: F-6.8, F-6.9, T-6.32, T-6.33, T-6.34, T-6.35, T-6.36, T-6.37, T-6.58, T-6.59, T-6.60
   - Req: R2.1-R2.7
 
 - [x] 6.12 `realtime`: `WEB_ORIGIN` must be an origin, and token length in code points
@@ -137,7 +137,7 @@ B18 is done when `cd services/workflow && .venv/bin/pytest` passes.
   - The edit form, the hook in `shared/hooks` and the pending buttons, as in design 2.11.
   - Existing tests: none may change. The assertions that a pending button is disabled stay.
   - Commits: `test(web)`, `fix(web)`
-  - Tests: F-6.11, F-6.12, T-6.45, T-6.46, T-6.47
+  - Tests: F-6.11, F-6.12, T-6.45, T-6.46, T-6.47, T-6.61, T-6.62
   - Req: R10.1-R10.5
 
 - [x] 6.17 `web`: refetch the events after 409 `nothing_to_undo`

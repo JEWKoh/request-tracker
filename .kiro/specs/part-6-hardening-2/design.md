@@ -253,5 +253,5 @@ Test names start with the ID, for example `it('T-6.1 ...')`. API tests use super
 | T-6.58 | Unit | `Heartbeat` | Start, then stop | One timer at the interval, cleared on stop. Was the unit test that also used T-6.37 | 6.11 |
 | T-6.59 | Unit | `Heartbeat` | A client is added, answers, and is removed. Another is added and removed | Nothing is retained | 6.11 |
 | T-6.60 | Integration | `createRealtimeServer` | A real client connects and closes normally | The heartbeat is told to release it | 6.11 |
-| T-6.61 | Component | Edit form | A save is rejected, and a remote change arrives back to the values the save began from | The draft starts again from those values | 6.18 |
-| T-6.62 | Unit | `useRestoreFocus` | Pending starts and ends under `StrictMode` | The button has the focus again | 6.20 |
+| T-6.61 | Component | Edit form | A save is rejected, and a remote change arrives back to the values the save began from | The draft starts again from those values | 6.16 |
+| T-6.62 | Unit | `useRestoreFocus` | Pending starts and ends under `StrictMode` | The button has the focus again | 6.16 |
