@@ -49,6 +49,16 @@ describe('HttpRunsClient', () => {
     expect(new Headers(init?.headers).has('authorization')).toBe(false)
   })
 
+  it('T-6.54 calls fetch with the URL only and no options', async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => jsonResponse(200, []))
+    const client = new HttpRunsClient(BASE_URL, fetchFn)
+
+    await client.listRuns()
+
+    expect(fetchFn).toHaveBeenCalledTimes(1)
+    expect(fetchFn.mock.calls[0]).toEqual([`${BASE_URL}/runs`])
+  })
+
   it.each([
     ['a network error', async () => Promise.reject(new TypeError('Failed to fetch'))],
     ['a 500', async () => jsonResponse(500, { error: { code: 'internal_error', message: 'Something went wrong.' } })],
