@@ -108,6 +108,25 @@ describe('UndoButton', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('There is nothing to undo.')
   })
 
+  it('T-6.48 fetches the events again after a 409 nothing_to_undo, and the button shows the new state', async () => {
+    const user = userEvent.setup()
+    const engine = createEngine(withOneUpdate)
+    const client = new HttpClient('http://history.test', fakeHistoryFetch(engine))
+    const listEvents = vi.spyOn(client, 'listEvents')
+    renderAll(client)
+    const undo = await screen.findByRole('button', { name: 'Undo last change' })
+    await waitFor(() => expect(undo).toBeEnabled())
+    // Another tab undid the change, so the events on screen are out of date.
+    engine.undo(REQUEST_A, { actor: 'Bob' })
+    listEvents.mockClear()
+
+    await user.click(undo)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is nothing to undo.')
+    await waitFor(() => expect(listEvents).toHaveBeenCalledWith(REQUEST_A))
+    await waitFor(() => expect(undo).toBeDisabled())
+  })
+
   it('T-1.85 shows the generic message, then refetches the request list, when the client throws invalid_response', async () => {
     const user = userEvent.setup()
     const client = clientWith(withOneUpdate)

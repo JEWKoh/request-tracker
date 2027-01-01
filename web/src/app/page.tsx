@@ -15,8 +15,6 @@ export default function Page() {
   const realtime = useLiveConnection()
   // Computed on each render from the query data, never stored.
   const selected = data?.requests.find((request) => request.id === selectedRequestId)
-  // The edit form starts a new draft whenever the values it shows change, such as after an undo.
-  const formKey = selected && JSON.stringify([selected.title, selected.priority, selected.status, selected.assignee])
 
   const detailHeading = useRef<HTMLHeadingElement>(null)
   const [focusRequests, setFocusRequests] = useState(0)
@@ -59,7 +57,7 @@ export default function Page() {
           {!selected && <p>Select a request to edit it and see its history.</p>}
           {selected && (
             <Fragment key={selected.id}>
-              <EditRequestForm key={formKey} request={selected} headingRef={detailHeading} />
+              <EditRequestForm request={selected} headingRef={detailHeading} />
               <UndoButton requestId={selected.id} />
               <HistoryPanel requestId={selected.id} />
               <DraftsPanel requestId={selected.id} />

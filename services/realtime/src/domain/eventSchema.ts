@@ -32,6 +32,9 @@ export const eventSchema = z
     if (fields.length === 0) {
       ctx.addIssue({ code: 'custom', path: ['changes'], message: 'An event has at least one change.' })
     }
+    if (event.type === 'request.undone' && event.undoes === undefined) {
+      ctx.addIssue({ code: 'custom', path: ['undoes'], message: 'An undone event has undoes.' })
+    }
     if (event.undoes !== undefined && event.type !== 'request.undone') {
       ctx.addIssue({ code: 'custom', path: ['undoes'], message: 'Only an undone event has undoes.' })
     }

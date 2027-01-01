@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type FormEvent } from 'react'
+import { useRestoreFocus } from '../../../shared/hooks/useRestoreFocus'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { Select } from '../../../shared/ui/Select'
@@ -18,6 +19,7 @@ export function CreateRequestForm() {
   const validation = useTitleValidation(title)
   const titleInput = useRef<HTMLInputElement>(null)
   const create = useCreateRequest()
+  const submitButton = useRestoreFocus(create.isPending)
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -66,7 +68,7 @@ export function CreateRequestForm() {
         value={priority}
         onChange={(event) => setPriority(prioritySchema.parse(event.target.value))}
       />
-      <Button type="submit" disabled={create.isPending}>
+      <Button ref={submitButton} type="submit" disabled={create.isPending}>
         Create request
       </Button>
       <p aria-live="polite">{message}</p>

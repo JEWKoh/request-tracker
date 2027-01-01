@@ -273,7 +273,7 @@ describe('the workflow token on other endpoints', () => {
     expect(response.body).toEqual({ status: 'ok' })
   })
 
-  it('T-3.77 handles a wrong token on POST /requests as in Part 1', async () => {
+  it('T-3.77 returns 401 for a wrong token on POST /requests, as for any header on a POST (Part 6 rule, was 201)', async () => {
     const app = await buildApp(file)
 
     const response = await request(app)
@@ -281,8 +281,8 @@ describe('the workflow token on other endpoints', () => {
       .set('Authorization', asWorkflow(randomBytes(32).toString('hex')))
       .send({ title: 'Fix printer', actor: 'Alice' })
 
-    expect(response.status).toBe(201)
-    expect(response.body.actor).toBe('Alice')
+    expect(response.status).toBe(401)
+    expect(response.body).toEqual({ error: { code: 'unauthorized', message: 'Unauthorized.' } })
   })
 })
 

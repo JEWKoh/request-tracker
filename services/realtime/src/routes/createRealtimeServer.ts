@@ -4,6 +4,7 @@ import { WebSocketServer } from 'ws'
 import type { Logger } from '../config/logger.js'
 import { eventSchema, type Event } from '../domain/eventSchema.js'
 import { SetBroadcaster, type Broadcaster } from '../services/Broadcaster.js'
+import { Heartbeat, type HeartbeatOptions } from '../services/Heartbeat.js'
 import { ApiError, internalError, invalidRequest, notFound, sendApiError, unauthorized } from './apiError.js'
 import { isAuthorized } from './auth.js'
 import { readBody } from './readBody.js'
@@ -13,6 +14,8 @@ export type RealtimeServerOptions = {
   token: string
   logger: Logger
   broadcaster?: Broadcaster
+  // Injectable so tests use a fake clock. Defaults to 30 seconds and the real timers.
+  heartbeat?: HeartbeatOptions
 }
 
 // Answers a rejected upgrade with a status line and closes the socket.
@@ -38,6 +41,7 @@ function parseEvent(req: IncomingMessage, body: string): Event {
 export function createRealtimeServer(options: RealtimeServerOptions): Server {
   const { logger } = options
   const broadcaster = options.broadcaster ?? new SetBroadcaster()
+  const heartbeat = new Heartbeat(broadcaster, options.heartbeat)
   // Clients only listen. A message over 1 KB closes that client's connection.
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 })
 
@@ -76,13 +80,22 @@ export function createRealtimeServer(options: RealtimeServerOptions): Server {
     if (req.headers.origin !== options.webOrigin) return rejectUpgrade(socket, '403 Forbidden')
     wss.handleUpgrade(req, socket, head, (ws) => {
       broadcaster.add(ws)
-      ws.on('close', () => broadcaster.remove(ws))
+      heartbeat.add(ws)
+      ws.on('pong', () => heartbeat.pong(ws))
+      ws.on('close', () => {
+        broadcaster.remove(ws)
+        heartbeat.remove(ws)
+      })
       ws.on('error', () => {
         broadcaster.remove(ws)
+        heartbeat.remove(ws)
         ws.terminate()
       })
     })
   })
+
+  server.on('listening', () => heartbeat.start())
+  server.on('close', () => heartbeat.stop())
 
   return server
 }

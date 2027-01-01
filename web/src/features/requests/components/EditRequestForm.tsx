@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type FormEvent, type RefObject } from 'react'
+import { useRestoreFocus } from '../../../shared/hooks/useRestoreFocus'
 import { Button } from '../../../shared/ui/Button'
 import { Input } from '../../../shared/ui/Input'
 import { Select } from '../../../shared/ui/Select'
@@ -27,8 +28,14 @@ function draftChanges(request: Request, draft: Draft): UpdateRequestInput['chang
   return changes
 }
 
-// The parent keys this form by the request's values, so the draft starts again whenever they change,
-// such as after an undo. The panel around it is keyed by request id.
+function draftFrom(request: Request): Draft {
+  return { title: request.title, priority: request.priority, status: request.status, assignee: request.assignee ?? '' }
+}
+
+// The draft starts again whenever the request's values change, such as after an undo or a live event.
+// Two changes are the form's own save and do not start it again: the optimistic values while the save is
+// pending, and the rollback to the values the save started from when history rejects it. So a rejected save
+// keeps what the user typed, and the fields keep the focus. The panel around it is keyed by request id.
 // `headingRef` lets the page move focus to the heading, which is focusable by script but not by Tab.
 export function EditRequestForm({
   request,
@@ -37,15 +44,22 @@ export function EditRequestForm({
   request: Request
   headingRef?: RefObject<HTMLHeadingElement | null>
 }) {
-  const [draft, setDraft] = useState<Draft>({
-    title: request.title,
-    priority: request.priority,
-    status: request.status,
-    assignee: request.assignee ?? '',
-  })
+  const [draft, setDraft] = useState<Draft>(() => draftFrom(request))
+  const update = useUpdateRequest()
+  const requestValues = JSON.stringify(draftFrom(request))
+  const [seenValues, setSeenValues] = useState(requestValues)
+  const [savedFrom, setSavedFrom] = useState<string | null>(null)
+  if (requestValues !== seenValues) {
+    setSeenValues(requestValues)
+    const optimistic = update.isPending
+    const rollback = update.isError && requestValues === savedFrom
+    // savedFrom is used up by the first change after the save settles, so it cannot match a later remote change.
+    if (!optimistic) setSavedFrom(null)
+    if (!optimistic && !rollback) setDraft(draftFrom(request))
+  }
   const validation = useTitleValidation(draft.title)
   const titleInput = useRef<HTMLInputElement>(null)
-  const update = useUpdateRequest()
+  const saveButton = useRestoreFocus(update.isPending)
   const changes = draftChanges(request, draft)
   const hasChanges = Object.keys(changes).length > 0
 
@@ -57,6 +71,7 @@ export function EditRequestForm({
       titleInput.current?.focus()
       return
     }
+    setSavedFrom(requestValues)
     update.mutate({ id: request.id, changes })
   }
 
@@ -97,7 +112,7 @@ export function EditRequestForm({
         value={draft.assignee}
         onChange={(event) => setDraft({ ...draft, assignee: event.target.value })}
       />
-      <Button type="submit" disabled={!hasChanges}>
+      <Button ref={saveButton} type="submit" disabled={!hasChanges}>
         Save
       </Button>
       {update.isError && <p role="alert">{errorMessage(update.error)}</p>}

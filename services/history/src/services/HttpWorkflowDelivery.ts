@@ -22,11 +22,14 @@ export class HttpWorkflowDelivery implements WorkflowDelivery {
         redirect: 'error',
         signal: controller.signal,
       })
-      return response.status === 202 ? { ok: true } : { ok: false, reason: `status ${response.status}` }
+      // Only the status is used. Cancel the body so the connection is freed, and ignore a failed cancel.
+      void response.body?.cancel().catch(() => undefined)
+      if (response.status === 202) return { ok: true }
+      return { ok: false, reason: `status ${response.status}`, rejected: response.status >= 400 && response.status <= 499 }
     } catch (error) {
       // A rejection, a redirect or the abort: not delivered. Only the error name is kept, because
       // a message could hold anything, including the token.
-      return { ok: false, reason: error instanceof Error ? error.name : 'unknown error' }
+      return { ok: false, reason: error instanceof Error ? error.name : 'unknown error', rejected: false }
     } finally {
       clearTimeout(timer)
     }

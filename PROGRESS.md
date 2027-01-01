@@ -1,25 +1,12 @@
 # Progress
 
-- Status: Parts 1, 2 and 3 are merged to `main`, and so are B11a, B11b, B12 (#37), B13 (#38), B14 (#43) and B15 (#44). Part 5 is built, and its completion items in `tasks.md` are ticked. All user checks are ticked. Open problems: the B12 browser check of the status bar with `npm run dev` (4.6) was not run
-- Current: Part 5 completion, on `main` at `523de7c`: history 418 tests, realtime 98, web 555, none skipped, and CI `e2e` and `test` succeeded on the PR #50 head (run 50976625449). Coverage: history domain 98.59%, history API 97.37% (reported by the user; the agent measured 97.98%), web 98.14% (remeasured). `npm audit` found 0 vulnerabilities in every package, and `pip-audit` found none in `services/workflow`. Senior review done with no Critical findings, and the Required item was fixed in PR #44 (reported by the user).
-- Next: No work is planned for Parts 1 to 5 apart from the deferred hardening items below. The README follows a fixed 15-section standard of at most 120 lines (branch `readme-standard`): the old README text moved to `docs/PROCESS.md`, `docs/OPERATIONS.md` and the other `docs/` files, and no code changed.
+- Status: Parts 1 to 5 are merged to `main`. Part 6 (hardening, round 2) is built on branch `part-6-hardening`, one branch for one pull request, and every task 6.1 to 6.27 is ticked in `.kiro/specs/part-6-hardening-2/tasks.md`. It is not pushed or merged yet.
+- Measured on the branch, locally: `history` 494 tests, `realtime` 124, `web` 578, `workflow` 232, integration 21, none skipped. Coverage (statements / branches / functions / lines): `history` 95.90 / 93.50 / 95.10 / 96.66, `realtime` 89.94 / 92.10 / 90.56 / 90.25, `web` 98.31 / 95.25 / 96.59 / 99.01, `workflow` 99% of statements. No figure is lower than before Part 6 began. `npm audit` found 0 vulnerabilities after `ws` moved to 8.23.4, and `pip-audit` found none in `services/workflow`.
+- CI has not run on this branch. The Playwright tests (including the changed `workflow-down.spec.ts` and the T-4.43 check) have only ever run in CI, so they are unverified until the pull request runs.
 
-## For the senior review
-- `useUpdateRequest` and `useLiveEvents` use the literals `['events', id]` and `['events']` instead of `eventsQueryKey`.
-
-## Hardening, Parts 4 and 5
-- A rejected save restarts the edit form, which loses the typed draft and focus. The same happens when a button disables itself while pending: focus drops to the body.
-- Decide whether `POST /requests` and `POST /requests/:id/undo` return 401 for an `Authorization` header, and update the SPEC.md check order.
-- Refetch events on a 409 `nothing_to_undo`.
-- `HttpEventPublisher` and `HttpWorkflowDelivery`: call `response.body?.cancel()`, so Node frees the connection.
-- Require `undoes` on `request.undone` in the history, web and realtime event schemas, changing all three together.
-- Add a ping and pong heartbeat to `realtime` to close dead WebSocket connections.
-- A request that `workflow` rejects permanently (a 4xx) is retried every 5 s and blocks the `history` outbox queue. Park it after a number of attempts, and log every failure.
-- `history` and `realtime` should check that `WEB_ORIGIN` is an origin, as `workflow` now does.
-- Review nits: a test that `HttpRunsClient` calls `fetch` with no options. Test IDs T-5.23, T-5.50 and T-5.51 are used at the wrong level. Token length counts UTF-16 units in `history` and code points in `workflow`.
-- `DraftService` depends on the concrete `TrackerService`, so `append` is public. The draft startup check is O(drafts x events).
+## Open
+- The B12 browser check of the status bar with `npm run dev` (4.6) was never run.
+- Part 5 known limit: `history` has no endpoint that lists drafts, so after a reload the page cannot offer to merge a draft.
 - Starlette `TestClient` warns that `httpx` is deprecated in favour of `httpx2`. Revisit if `httpx2` is added to the spec.
-- CI: pin the actions in `ci.yml` and `pages.yml` by commit SHA, not version tag. The `layout-screenshots` upload runs on `!cancelled()` with `if-no-files-found: error`, so when the tests fail before they save a screenshot it adds a second failure.
-- e2e: T-4.43 does not assert that the temp directory is removed after the last test (`System.stop()` removes it). Split `workflow-down.spec.ts` with `test.step`, one step each for F-4.9, F-4.10 and F-4.11. Its `Unassigned` assertion runs right after the create, so it passes before any assignment could show.
-- Extract one shared append-only JSONL store: `JsonlDraftStore` repeats `JsonlEventStore`. The event store `open` takes `size` from `Buffer.byteLength` of the decoded text, and invalid UTF-8 decodes to 3-byte U+FFFD, so the size can differ from the file and a failed write is cut back at the wrong place. Read the size from the file system. The draft store measures bytes, so its logged byte count is wrong when a truncated line splits a multi-byte character, which predates Part 5. A store that cannot write gives a plain `Error` that `apiError.ts` logs as unexpected. `JsonlEventStore` also imports `eventLogUnavailable` from `routes/apiError`, so a repository depends on a route module.
-- `HttpClient` has no timeout. `HttpHealthClient` has one: consider `AbortSignal.timeout(2000)` instead of an `AbortController` and `setTimeout`. Fake timers may not advance it, so T-4.59 and T-4.60 would need another way.
+- `HttpHealthClient` keeps its `AbortController` and `setTimeout`, because T-4.59 and T-4.60 would have to change to use `AbortSignal.timeout`.
+- The `workflow-down` end-to-end test waits for two failed delivery log lines after the create, because the outbox retries the first waiting event and never tries the new one while `workflow` is down.

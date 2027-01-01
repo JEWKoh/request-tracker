@@ -4,4 +4,4 @@ The work follows [`SPEC.md`](../SPEC.md). Each part has requirements, a design a
 
 ## Parts
 
-Parts 1 to 5 are built: the MVP, live updates, automation, UI polish, hardening, and drafts with conflict resolution (Part 5, optional). The reviews, coverage and audits for Parts 4 and 5 are done. All user checks are ticked. The requirements, design and tasks of Part 5 live in `.kiro/specs/part-5-branch-merge/`.
+Parts 1 to 6 are built: the MVP, live updates, automation, UI polish, hardening, drafts with conflict resolution (Part 5, optional), and a second hardening round (Part 6). The reviews, coverage and audits for Parts 4 and 5 are done. All user checks are ticked. The requirements, design and tasks of Part 5 live in `.kiro/specs/part-5-branch-merge/`, and those of Part 6 in `.kiro/specs/part-6-hardening-2/`. Part 6 was one branch and one pull request.

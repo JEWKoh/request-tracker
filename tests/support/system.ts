@@ -159,6 +159,10 @@ export const startWorkflow = (opts: { tokens: Tokens; dataDir: string }) => star
 
 export type System = {
   tokens: Tokens
+  // The temp dir that holds the data of every service. It is removed by stop().
+  dataRoot: string
+  // Captured output of history, for tests that wait for a line it logs. It never holds a token.
+  historyOutput(): string
   stopWorkflow(): Promise<void>
   // The same data dir, so runs resume.
   startWorkflow(): Promise<void>
@@ -198,6 +202,8 @@ export async function startSystem(): Promise<System> {
 
   return {
     tokens,
+    dataRoot: root,
+    historyOutput: () => history?.output() ?? '',
     stopWorkflow,
     async startWorkflow() {
       workflow ??= await startWorkflow({ tokens, dataDir: workflowDir })

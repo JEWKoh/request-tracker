@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
+import { useRestoreFocus } from '../../../shared/hooks/useRestoreFocus'
 import { Button } from '../../../shared/ui/Button'
 import type { Conflict, Resolutions } from '../../requests'
 import { conflictValue, FIELD_LABELS } from '../lib/conflictValue'
@@ -22,6 +23,7 @@ export function ConflictScreen({
 }) {
   const headingId = useId()
   const heading = useRef<HTMLHeadingElement>(null)
+  const completeButton = useRestoreFocus(pending)
   const [choices, setChoices] = useState<Resolutions>({})
   // history checks the choices again. This check only saves the user a request that would be refused.
   const allChosen = conflicts.every((conflict) => choices[conflict.field] !== undefined)
@@ -54,7 +56,7 @@ export function ConflictScreen({
         </fieldset>
       ))}
       <div className="conflict-actions">
-        <Button disabled={!allChosen || pending} onClick={() => onComplete(choices)}>
+        <Button ref={completeButton} disabled={!allChosen || pending} onClick={() => onComplete(choices)}>
           Complete merge
         </Button>
         <Button variant="secondary" disabled={pending} onClick={onCancel}>

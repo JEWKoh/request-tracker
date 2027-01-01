@@ -5,8 +5,34 @@ import { expect } from 'vitest'
 import { WebSocket } from 'ws'
 import type { Logger } from '../src/config/logger.js'
 import type { Broadcaster } from '../src/services/Broadcaster.js'
-import { createRealtimeServer } from '../src/routes/createRealtimeServer.js'
+import { createRealtimeServer, type RealtimeServerOptions } from '../src/routes/createRealtimeServer.js'
 import { createdEvent } from './events.js'
+
+// A timer fake for the heartbeat: the test calls tick() where the clock would.
+export class FakeTimers {
+  private readonly callbacks = new Map<number, () => void>()
+  readonly intervals: number[] = []
+  private next = 1
+
+  get count(): number {
+    return this.callbacks.size
+  }
+
+  setInterval = (callback: () => void, ms: number): unknown => {
+    const id = this.next++
+    this.callbacks.set(id, callback)
+    this.intervals.push(ms)
+    return id
+  }
+
+  clearInterval = (handle: unknown): void => {
+    this.callbacks.delete(handle as number)
+  }
+
+  tick(): void {
+    for (const callback of [...this.callbacks.values()]) callback()
+  }
+}
 
 export const WEB_ORIGIN = 'http://localhost:3000'
 
@@ -57,7 +83,7 @@ export type TestServer = {
   publish(body: unknown, headers?: Record<string, string>): Promise<Response>
   // Sends the text as it is, with exactly the given headers.
   postRaw(body: string, headers: Record<string, string>): Promise<Response>
-  connect(origin?: string): Promise<TestClient>
+  connect(origin?: string, options?: { autoPong?: boolean }): Promise<TestClient>
   // Tries a WebSocket upgrade and returns the HTTP status: 101 when it opens. Sends no Origin when none is given.
   tryUpgrade(path: string, origin?: string): Promise<number>
   close(): Promise<void>
@@ -67,13 +93,14 @@ export function randomToken(): string {
   return randomBytes(32).toString('hex')
 }
 
-export async function startServer(options: { broadcaster?: Broadcaster; token?: string } = {}): Promise<TestServer> {
+export async function startServer(options: { broadcaster?: Broadcaster; token?: string; heartbeat?: RealtimeServerOptions['heartbeat']; listen?: boolean } = {}): Promise<TestServer> {
   const token = options.token ?? randomToken()
   const logger = recordingLogger()
-  const server = createRealtimeServer({ webOrigin: WEB_ORIGIN, token, logger, broadcaster: options.broadcaster })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
-  const { port } = server.address() as AddressInfo
-  const url = `http://127.0.0.1:${port}`
+  const server = createRealtimeServer({ webOrigin: WEB_ORIGIN, token, logger, broadcaster: options.broadcaster, heartbeat: options.heartbeat })
+  if (options.listen !== false) await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  // With listen: false the port is only read when a test connects, after it has started listening.
+  const port = () => (server.address() as AddressInfo).port
+  const url = options.listen === false ? 'http://127.0.0.1:0' : `http://127.0.0.1:${port()}`
   const clients: WebSocket[] = []
 
   return {
@@ -88,8 +115,8 @@ export async function startServer(options: { broadcaster?: Broadcaster; token?: 
         body: JSON.stringify(body),
       }),
     postRaw: (body, headers) => fetch(`${url}/publish`, { method: 'POST', headers, body }),
-    connect: async (origin = WEB_ORIGIN) => {
-      const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { origin } })
+    connect: async (origin = WEB_ORIGIN, connectOptions = {}) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port()}/ws`, { headers: { origin }, ...connectOptions })
       clients.push(socket)
       const client = new TestClient(socket)
       await new Promise<void>((resolve, reject) => {
@@ -100,7 +127,7 @@ export async function startServer(options: { broadcaster?: Broadcaster; token?: 
     },
     tryUpgrade: (path, origin) =>
       new Promise((resolve, reject) => {
-        const socket = new WebSocket(`ws://127.0.0.1:${port}${path}`, origin === undefined ? {} : { headers: { origin } })
+        const socket = new WebSocket(`ws://127.0.0.1:${port()}${path}`, origin === undefined ? {} : { headers: { origin } })
         clients.push(socket)
         socket.once('open', () => resolve(101))
         socket.once('unexpected-response', (_req, res) => {

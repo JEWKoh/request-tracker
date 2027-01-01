@@ -13,7 +13,7 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe('draft hooks without a draft client', () => {
-  it('T-5.50 useCreateDraft rejects, with a message that is safe to show, when there is no draft client', async () => {
+  it('T-6.55 useCreateDraft rejects, with a message that is safe to show, when there is no draft client', async () => {
     const { result } = renderHook(() => useCreateDraft(REQUEST_A), { wrapper })
 
     const error = await result.current.mutateAsync(eventId(1)).catch((e: unknown) => e)
@@ -22,7 +22,7 @@ describe('draft hooks without a draft client', () => {
     expect(errorMessage(error)).toBe('Something went wrong. Please try again.')
   })
 
-  it('T-5.51 useMergeDraft rejects, with a message that is safe to show, when there is no draft client', async () => {
+  it('T-6.56 useMergeDraft rejects, with a message that is safe to show, when there is no draft client', async () => {
     const { result } = renderHook(() => useMergeDraft(), { wrapper })
 
     const error = await result.current

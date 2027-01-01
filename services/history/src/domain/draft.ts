@@ -57,9 +57,12 @@ export function foldDrafts(records: readonly DraftRecord[]): Draft[] {
 }
 
 // Events are never deleted, so a draft whose request or branch event is missing from the event log means a damaged file.
+// The events are indexed by id once, so the check is linear in events plus drafts.
 export function assertDraftsMatchLog(drafts: readonly Draft[], events: readonly Event[]): void {
+  const requestOf = new Map<string, string>()
+  for (const event of events) requestOf.set(event.id, event.requestId)
   for (const draft of drafts) {
-    if (!fieldsAt(events, draft.requestId, draft.branchEventId)) {
+    if (requestOf.get(draft.branchEventId) !== draft.requestId) {
       throw new Error(`Draft ${draft.id} refers to a request or an event that is not in the event log.`)
     }
   }

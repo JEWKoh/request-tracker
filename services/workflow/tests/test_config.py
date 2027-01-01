@@ -69,6 +69,17 @@ def test_T_3_42_a_token_of_exactly_32_characters_is_accepted(name):
     assert isinstance(config, Config)
 
 
+@pytest.mark.parametrize("name", TOKENS)
+def test_T_6_43_the_token_length_counts_characters_and_not_bytes(name):
+    # "é" is two bytes in UTF-8, so 16 of them are 32 bytes but only 16 characters.
+    with pytest.raises(ConfigError) as too_short:
+        load_config({**valid_env(), name: "é" * 16})
+    accepted = load_config({**valid_env(), name: "é" * 32})
+
+    assert str(too_short.value) == f"{name} must be at least 32 characters."
+    assert isinstance(accepted, Config)
+
+
 def test_T_3_42_the_config_has_the_four_values_trimmed():
     env = {**valid_env(), "WEB_ORIGIN": "  http://localhost:3000  "}
 

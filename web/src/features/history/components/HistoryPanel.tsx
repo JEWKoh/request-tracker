@@ -1,5 +1,6 @@
 'use client'
 
+import { useRestoreFocus } from '../../../shared/hooks/useRestoreFocus'
 import { Button } from '../../../shared/ui/Button'
 import { errorMessage, useDraftClient } from '../../requests'
 import { useCreateDraft } from '../hooks/useCreateDraft'
@@ -39,19 +40,26 @@ export function HistoryPanel({ requestId }: { requestId: string }) {
               </p>
               <p>{formatChanges(event.changes)}</p>
               {draftClient && (
-                <Button
-                  variant="secondary"
-                  aria-label={`Create draft from ${eventLabel(event)}`}
-                  disabled={createDraft.isPending}
+                <CreateDraftButton
+                  label={`Create draft from ${eventLabel(event)}`}
+                  pending={createDraft.isPending}
                   onClick={() => createDraft.mutate(event.id)}
-                >
-                  Create draft
-                </Button>
+                />
               )}
             </li>
           ))}
         </ol>
       )}
     </section>
+  )
+}
+
+// One button for each event, so that each keeps its own focus while the shared call is pending.
+function CreateDraftButton({ label, pending, onClick }: { label: string; pending: boolean; onClick: () => void }) {
+  const button = useRestoreFocus(pending)
+  return (
+    <Button ref={button} variant="secondary" aria-label={label} disabled={pending} onClick={onClick}>
+      Create draft
+    </Button>
   )
 }

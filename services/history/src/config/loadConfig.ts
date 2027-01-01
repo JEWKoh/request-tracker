@@ -14,11 +14,21 @@ function required(env: Record<string, string | undefined>, name: string): string
 }
 
 const PLACEHOLDER = 'replace-with-a-long-random-value'
+// Counted in code points, as workflow does, so the same token is valid in every service.
 const MIN_TOKEN_LENGTH = 32
 
 function token(name: string, value: string): string {
   if (value === PLACEHOLDER) throw new Error(`${name} must not be the placeholder value.`)
-  if (value.length < MIN_TOKEN_LENGTH) throw new Error(`${name} must be at least ${MIN_TOKEN_LENGTH} characters.`)
+  if ([...value].length < MIN_TOKEN_LENGTH) throw new Error(`${name} must be at least ${MIN_TOKEN_LENGTH} characters.`)
+  return value
+}
+
+// Scheme, host and optional port. No path, no trailing slash, no wildcard. The same rule as
+// workflow's load_config.py.
+const ORIGIN = /^https?:\/\/(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?$/
+
+function origin(name: string, value: string): string {
+  if (!ORIGIN.test(value)) throw new Error(`${name} must be an http or https origin, such as http://localhost:3000.`)
   return value
 }
 
@@ -45,7 +55,7 @@ function distinct(tokens: [name: string, value: string][]): void {
 // The service refuses to start without these. Errors name the variable and never include a value.
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const config = {
-    webOrigin: required(env, 'WEB_ORIGIN'),
+    webOrigin: origin('WEB_ORIGIN', required(env, 'WEB_ORIGIN')),
     realtimeUrl: httpUrl('REALTIME_URL', required(env, 'REALTIME_URL')),
     workflowUrl: httpUrl('WORKFLOW_URL', required(env, 'WORKFLOW_URL')),
     historyToRealtimeToken: token('HISTORY_TO_REALTIME_TOKEN', required(env, 'HISTORY_TO_REALTIME_TOKEN')),

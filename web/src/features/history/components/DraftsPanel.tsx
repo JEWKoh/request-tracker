@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useUiStore, type DraftRef } from '../../../shared/hooks/useUiStore'
+import { useRestoreFocus } from '../../../shared/hooks/useRestoreFocus'
 import { Button } from '../../../shared/ui/Button'
 import { errorMessage, useDraftClient, type Event, type Resolutions } from '../../requests'
 import { useEvents } from '../hooks/useEvents'
@@ -58,7 +59,7 @@ function Drafts({ requestId }: { requestId: string }) {
 
 function DraftItem({ draft, event, merge, busy }: { draft: DraftRef; event: Event | undefined; merge: Merge; busy: boolean }) {
   const { state, close } = useConflictState(draft.draftId)
-  const button = useRef<HTMLButtonElement>(null)
+  const button = useRestoreFocus(merge.isPending)
   const wasOpen = useRef(false)
   const isOpen = state !== null
 

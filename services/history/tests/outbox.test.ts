@@ -32,7 +32,9 @@ function memoryLog(ids: string[] = []): DeliveredLog & { ids: string[] } {
 }
 
 const OK: DeliveryResult = { ok: true }
-const UNAVAILABLE: DeliveryResult = { ok: false, reason: 'status 503' }
+const UNAVAILABLE: DeliveryResult = { ok: false, reason: 'status 503', rejected: false }
+const REJECTED: DeliveryResult = { ok: false, reason: 'status 422', rejected: true }
+const NETWORK: DeliveryResult = { ok: false, reason: 'TypeError', rejected: false }
 
 // A delivery whose answers are given in order, the last one repeating. Each call is recorded by event seq.
 function scriptedDelivery(...answers: DeliveryResult[]): WorkflowDelivery & { seqs: number[] } {
@@ -146,7 +148,7 @@ describe('Outbox', () => {
     expect(ids).toEqual([event.id])
   })
 
-  it('T-3.93 logs one failure line and one success line for five failed attempts and then a success, with no token', async () => {
+  it('T-3.93 logs one failure line for each of five failed attempts and one success line, with no token', async () => {
     const token = randomBytes(32).toString('hex')
     let calls = 0
     // Fails five times with an error that holds the token, then answers 202.
@@ -163,19 +165,23 @@ describe('Outbox', () => {
 
     expect(calls).toBe(6)
     expect(logger.warnings).toEqual([
-      'Delivering event seq 7 to workflow failed: TypeError.',
+      ...Array<string>(5).fill('Delivering event seq 7 to workflow failed: TypeError.'),
       'Delivered event seq 7 to workflow after 6 attempts.',
     ])
     expect(JSON.stringify([logger.warnings, logger.errors])).not.toContain(token)
   })
 
-  it('T-3.93 logs the status of the first failed attempt only', async () => {
+  it('T-3.93 logs the status of every failed attempt', async () => {
     const logger = recordingLogger()
 
-    new Outbox(reader([created(3, REQUEST_A, 'A')]), memoryLog(), scriptedDelivery(UNAVAILABLE, { ok: false, reason: 'status 500' }), timers, logger).start()
+    new Outbox(reader([created(3, REQUEST_A, 'A')]), memoryLog(), scriptedDelivery(UNAVAILABLE, { ok: false, reason: 'status 500', rejected: false }), timers, logger).start()
     await vi.advanceTimersByTimeAsync(2 * 5000)
 
-    expect(logger.warnings).toEqual(['Delivering event seq 3 to workflow failed: status 503.'])
+    expect(logger.warnings).toEqual([
+      'Delivering event seq 3 to workflow failed: status 503.',
+      'Delivering event seq 3 to workflow failed: status 500.',
+      'Delivering event seq 3 to workflow failed: status 500.',
+    ])
   })
 
   it('T-3.93 logs nothing for a delivery that succeeds the first time', async () => {
@@ -185,5 +191,140 @@ describe('Outbox', () => {
     await vi.advanceTimersByTimeAsync(0)
 
     expect(logger.warnings).toEqual([])
+  })
+  it('T-6.2 parks an event after 5 rejections, and no sixth attempt follows', async () => {
+    const delivery = scriptedDelivery(REJECTED)
+    const delivered = memoryLog()
+
+    new Outbox(reader([created(1, REQUEST_A, 'A')]), delivered, delivery, timers, recordingLogger()).start()
+    await vi.advanceTimersByTimeAsync(4 * 5000)
+    expect(delivery.seqs).toEqual([1, 1, 1, 1, 1])
+    await vi.advanceTimersByTimeAsync(10 * 5000)
+
+    expect(delivery.seqs).toHaveLength(5)
+    expect(delivered.ids).toEqual([])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('T-6.2 takes the limit from the constructor', async () => {
+    const delivery = scriptedDelivery(REJECTED)
+
+    new Outbox(reader([created(1, REQUEST_A, 'A')]), memoryLog(), delivery, timers, recordingLogger(), 5000, 2).start()
+    await vi.advanceTimersByTimeAsync(10 * 5000)
+
+    expect(delivery.seqs).toEqual([1, 1])
+  })
+
+  it('T-6.3 delivers a second event at once after the first is parked, and records only the second', async () => {
+    const first = created(1, REQUEST_A, 'A')
+    const second = created(2, REQUEST_B, 'B')
+    const delivered = memoryLog()
+    const seqs: number[] = []
+    const delivery: WorkflowDelivery = {
+      deliver: async (event) => {
+        seqs.push(event.seq)
+        return event.seq === 1 ? REJECTED : OK
+      },
+    }
+
+    new Outbox(reader([first, second]), delivered, delivery, timers, recordingLogger()).start()
+    await vi.advanceTimersByTimeAsync(4 * 5000)
+
+    expect(seqs).toEqual([1, 1, 1, 1, 1, 2])
+    expect(delivered.ids).toEqual([second.id])
+  })
+
+  it('T-6.3 moves to an event enqueued while the parked one waited, in seq order, without waiting for the interval', async () => {
+    const delivered = memoryLog()
+    const seqs: number[] = []
+    const delivery: WorkflowDelivery = {
+      deliver: async (event) => {
+        seqs.push(event.seq)
+        return event.seq === 1 ? REJECTED : OK
+      },
+    }
+    const outbox = new Outbox(reader([created(1, REQUEST_A, 'A')]), delivered, delivery, timers, recordingLogger())
+
+    outbox.start()
+    await vi.advanceTimersByTimeAsync(3 * 5000)
+    outbox.enqueue(created(2, REQUEST_B, 'B'))
+    expect(seqs).toEqual([1, 1, 1, 1])
+    await vi.advanceTimersByTimeAsync(5000)
+
+    expect(seqs).toEqual([1, 1, 1, 1, 1, 2])
+    expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it('T-6.4 never parks 50 network errors then 50 answers of 503, retries every 5000 ms, and delivers at the end', async () => {
+    const answers: DeliveryResult[] = [...Array<DeliveryResult>(50).fill(NETWORK), ...Array<DeliveryResult>(50).fill(UNAVAILABLE), OK]
+    const delivery = scriptedDelivery(...answers)
+    const delivered = memoryLog()
+    const event = created(1, REQUEST_A, 'A')
+
+    new Outbox(reader([event]), delivered, delivery, timers, recordingLogger()).start()
+    await vi.advanceTimersByTimeAsync(4999)
+    expect(delivery.seqs).toHaveLength(1)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(delivery.seqs).toHaveLength(2)
+    await vi.advanceTimersByTimeAsync(99 * 5000)
+
+    expect(delivery.seqs).toHaveLength(101)
+    expect(delivered.ids).toEqual([event.id])
+  })
+
+  it('T-6.5 starts the count again after an answer that is not a 4xx', async () => {
+    const delivery = scriptedDelivery(REJECTED, REJECTED, REJECTED, REJECTED, UNAVAILABLE, REJECTED, REJECTED, REJECTED, REJECTED, OK)
+    const delivered = memoryLog()
+    const event = created(1, REQUEST_A, 'A')
+
+    new Outbox(reader([event]), delivered, delivery, timers, recordingLogger()).start()
+    await vi.advanceTimersByTimeAsync(9 * 5000)
+
+    expect(delivery.seqs).toHaveLength(10)
+    expect(delivered.ids).toEqual([event.id])
+  })
+
+  it('T-6.5 starts the count again after a network error', async () => {
+    const delivery = scriptedDelivery(REJECTED, REJECTED, REJECTED, REJECTED, NETWORK, REJECTED, REJECTED, REJECTED, REJECTED, OK)
+    const delivered = memoryLog()
+
+    new Outbox(reader([created(1, REQUEST_A, 'A')]), delivered, delivery, timers, recordingLogger()).start()
+    await vi.advanceTimersByTimeAsync(9 * 5000)
+
+    expect(delivered.ids).toHaveLength(1)
+  })
+
+  it('T-6.6 logs every failed attempt and the parking with the seq and reason, and never the token or a body', async () => {
+    const token = randomBytes(32).toString('hex')
+    const body = `secret-body-${randomBytes(8).toString('hex')}`
+    const fakeFetch: typeof fetch = async () => new Response(`${body} Bearer ${token}`, { status: 422 })
+    const delivery = new HttpWorkflowDelivery('http://127.0.0.1:8000', token, fakeFetch)
+    const logger = recordingLogger()
+
+    new Outbox(reader([created(9, REQUEST_A, 'A')]), memoryLog(), delivery, timers, logger).start()
+    await vi.advanceTimersByTimeAsync(10 * 5000)
+
+    expect(logger.warnings).toEqual(Array<string>(5).fill('Delivering event seq 9 to workflow failed: status 422.'))
+    expect(logger.errors).toEqual([
+      { message: 'Parked event seq 9 after 5 rejections by workflow: status 422. It is retried after history restarts.', error: undefined },
+    ])
+    const text = JSON.stringify([logger.warnings, logger.errors])
+    expect(text).not.toContain(token)
+    expect(text).not.toContain(body)
+  })
+
+  it('T-6.7 retries a parked event after a restart, with 5 more attempts before it is parked again', async () => {
+    const event = created(1, REQUEST_A, 'A')
+    const delivered = memoryLog()
+    const first = scriptedDelivery(REJECTED)
+    new Outbox(reader([event]), delivered, first, timers, recordingLogger()).start()
+    await vi.advanceTimersByTimeAsync(10 * 5000)
+    expect(first.seqs).toHaveLength(5)
+
+    const second = scriptedDelivery(REJECTED)
+    new Outbox(reader([event]), delivered, second, timers, recordingLogger()).start()
+    await vi.advanceTimersByTimeAsync(10 * 5000)
+
+    expect(second.seqs).toEqual([1, 1, 1, 1, 1])
   })
 })

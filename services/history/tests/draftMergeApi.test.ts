@@ -144,7 +144,7 @@ describe('POST /drafts/:draftId/merge', () => {
     expect(await liveRequest()).toEqual({ id: requestId, title: 'Fix the printer', priority: 'high', status: 'done', assignee: 'Dana' })
   })
 
-  it('T-5.23 does not put a field into the event that the draft changed and changed back', async () => {
+  it('T-6.22 does not put a field into the event that the draft changed and changed back', async () => {
     const { requestId, draft } = await requestWithDraft()
     await editDraft(draft.id, { priority: 'high', status: 'done' }).expect(200)
     await editDraft(draft.id, { priority: 'low' }).expect(200)

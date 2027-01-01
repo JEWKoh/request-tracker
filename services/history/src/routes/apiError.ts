@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler } from 'express'
 import type { Logger } from '../config/logger.js'
-import type { Conflict } from '../domain/draft.js'
 import {
+  ApiError,
   DraftConflictError,
   DraftNotFoundError,
   ForbiddenError,
@@ -12,27 +12,16 @@ import {
   PreconditionFailedError,
 } from '../domain/errors.js'
 
-// The body of every non-2xx response (SPEC.md section 5).
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-    // Only on a 409 conflict, for a merge with conflicting fields (SPEC.md section 5).
-    readonly conflicts?: Conflict[],
-  ) {
-    super(message)
-  }
-}
-
 export const invalidRequest = () => new ApiError(400, 'invalid_request', 'The request is invalid.')
 export const notFound = () => new ApiError(404, 'not_found', 'Not found.')
 export const unauthorized = () => new ApiError(401, 'unauthorized', 'Unauthorized.')
 export const forbidden = () => new ApiError(403, 'forbidden', 'Not permitted.')
-// A known error, so the error handler does not log each refused write. The cause is logged once, where it happened.
-export const eventLogUnavailable = () => new ApiError(500, 'internal_error', 'Something went wrong.')
+
+// ApiError moved to the domain, so that the repositories can throw a typed error without importing from routes/.
+export { ApiError }
 
 function toApiError(error: unknown): ApiError | null {
+  // A StoreUnavailableError is an ApiError, a known 500, so each refused write is not logged again.
   if (error instanceof ApiError) return error
   if (error instanceof DraftNotFoundError) return notFound()
   if (error instanceof NotFoundError) return new ApiError(404, 'not_found', 'Request not found.')

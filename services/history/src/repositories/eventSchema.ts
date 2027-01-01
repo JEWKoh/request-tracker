@@ -21,10 +21,10 @@ const base = {
   at: z.iso.datetime(),
 }
 
-// Checks each line read from the event log. A line that fails is corrupt. `undoes` is allowed only on an
-// undone event, and the order of the seq values is checked where the log is read.
+// Checks each line read from the event log. A line that fails is corrupt. `undoes` is required on an undone
+// event and not allowed on any other, and the order of the seq values is checked where the log is read.
 export const eventSchema: z.ZodType<Event> = z.discriminatedUnion('type', [
   z.strictObject({ ...base, type: z.literal('request.created'), changes: allFields }),
   z.strictObject({ ...base, type: z.literal('request.updated'), changes: someFields }),
-  z.strictObject({ ...base, type: z.literal('request.undone'), changes: someFields, undoes: z.uuid().optional() }),
+  z.strictObject({ ...base, type: z.literal('request.undone'), changes: someFields, undoes: z.uuid() }),
 ])

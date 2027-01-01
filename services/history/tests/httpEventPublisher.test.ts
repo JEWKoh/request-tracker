@@ -115,4 +115,36 @@ describe('HttpEventPublisher', () => {
 
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it.each([[202], [500]])('T-6.17 cancels the body of a %i answer once, and the result is the same', async (status) => {
+    const cancel = vi.fn(() => Promise.resolve())
+    const fakeFetch = (() => Promise.resolve({ status, body: { cancel } })) as unknown as typeof fetch
+    const logger = recordingLogger()
+
+    new HttpEventPublisher(REALTIME_URL, TOKEN, fakeFetch, logger).publish(EVENT)
+
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1))
+    expect(logger.warnings).toEqual(status === 202 ? [] : [`Publishing event seq 7 to realtime failed with status ${status}.`])
+  })
+
+  it('T-6.17 does not fail when the response has no body', async () => {
+    const { fakeFetch } = fetchReturning(500)
+    const logger = recordingLogger()
+
+    new HttpEventPublisher(REALTIME_URL, TOKEN, fakeFetch, logger).publish(EVENT)
+
+    await vi.waitFor(() => expect(logger.warnings).toEqual(['Publishing event seq 7 to realtime failed with status 500.']))
+  })
+
+  it('T-6.19 ignores a cancel that rejects, with no unhandled rejection', async () => {
+    const cancel = vi.fn(() => Promise.reject(new Error('boom')))
+    const fakeFetch = (() => Promise.resolve({ status: 500, body: { cancel } })) as unknown as typeof fetch
+    const logger = recordingLogger()
+
+    new HttpEventPublisher(REALTIME_URL, TOKEN, fakeFetch, logger).publish(EVENT)
+
+    await vi.waitFor(() => expect(cancel).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    expect(logger.warnings).toEqual(['Publishing event seq 7 to realtime failed with status 500.'])
+  })
 })

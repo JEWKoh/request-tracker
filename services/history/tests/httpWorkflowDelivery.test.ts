@@ -54,6 +54,7 @@ describe('HttpWorkflowDelivery', () => {
     await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)).resolves.toEqual({
       ok: false,
       reason: `status ${status}`,
+      rejected: status >= 400 && status <= 499,
     })
   })
 
@@ -65,7 +66,7 @@ describe('HttpWorkflowDelivery', () => {
   ])('T-3.81 returns not ok with only the error name, and does not throw, for %s', async (_name, error, reason) => {
     const rejecting: typeof fetch = () => Promise.reject(error)
 
-    await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, rejecting).deliver(EVENT)).resolves.toEqual({ ok: false, reason })
+    await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, rejecting).deliver(EVENT)).resolves.toEqual({ ok: false, reason, rejected: false })
   })
 
   it('T-3.81 aborts a fetch with no answer after 2 seconds and returns not ok with AbortError', async () => {
@@ -84,7 +85,7 @@ describe('HttpWorkflowDelivery', () => {
     await vi.advanceTimersByTimeAsync(1)
 
     expect(signal?.aborted).toBe(true)
-    expect(result).toEqual({ ok: false, reason: 'AbortError' })
+    expect(result).toEqual({ ok: false, reason: 'AbortError', rejected: false })
     expect(vi.getTimerCount()).toBe(0)
   })
 
@@ -95,5 +96,54 @@ describe('HttpWorkflowDelivery', () => {
     await new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)
 
     expect(vi.getTimerCount()).toBe(0)
+  })
+
+  it.each([
+    [202, undefined],
+    [400, true],
+    [422, true],
+    [429, true],
+    [500, false],
+    [503, false],
+    [302, false],
+    [200, false],
+  ])('T-6.1 answers %i with rejected %s and no body in the reason', async (status, rejected) => {
+    const { fakeFetch } = fetchReturning(status)
+
+    const result = await new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)
+
+    if (rejected === undefined) expect(result).toEqual({ ok: true })
+    else expect(result).toEqual({ ok: false, reason: `status ${status}`, rejected })
+    expect(JSON.stringify(result)).not.toContain('body')
+  })
+
+  it('T-6.1 is not rejected for a network error', async () => {
+    const rejecting: typeof fetch = () => Promise.reject(new TypeError('fetch failed'))
+
+    await expect(new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, rejecting).deliver(EVENT)).resolves.toEqual({
+      ok: false,
+      reason: 'TypeError',
+      rejected: false,
+    })
+  })
+
+  it.each([[202], [400], [503]])('T-6.18 cancels the body of a %i answer once', async (status) => {
+    const cancel = vi.fn(() => Promise.resolve())
+    const fakeFetch = (() => Promise.resolve({ status, body: { cancel } })) as unknown as typeof fetch
+
+    await new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)
+
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('T-6.19 ignores a cancel that rejects, and the result does not change', async () => {
+    const cancel = vi.fn(() => Promise.reject(new Error('boom')))
+    const fakeFetch = (() => Promise.resolve({ status: 400, body: { cancel } })) as unknown as typeof fetch
+
+    const result = await new HttpWorkflowDelivery(WORKFLOW_URL, TOKEN, fakeFetch).deliver(EVENT)
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(result).toEqual({ ok: false, reason: 'status 400', rejected: true })
+    expect(cancel).toHaveBeenCalledTimes(1)
   })
 })

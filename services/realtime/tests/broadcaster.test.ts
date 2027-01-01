@@ -3,7 +3,7 @@ import { WebSocket } from 'ws'
 import { SetBroadcaster, type BroadcastClient } from '../src/services/Broadcaster.js'
 
 function fakeClient(send: BroadcastClient['send'], readyState: number = WebSocket.OPEN) {
-  return { readyState, send: vi.fn(send), terminate: vi.fn() }
+  return { readyState, send: vi.fn(send), terminate: vi.fn(), ping: vi.fn() }
 }
 
 describe('SetBroadcaster', () => {
