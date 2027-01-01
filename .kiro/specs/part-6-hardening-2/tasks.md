@@ -205,13 +205,13 @@ B20 is done when the typecheck passes and the YAML files parse. The CI run on th
 
 ## Finish
 
-- [ ] 6.26 `docs(repo)`: `PROGRESS.md`, `README.md` and the docs sweep
+- [x] 6.26 `docs(repo)`: `PROGRESS.md`, `README.md` and the docs sweep
   - `PROGRESS.md` in 25 lines or fewer, with only what is open. `README.md`: What's next, Status, Tests and proof, Configuration, Security, Known limitations. `docs/ARCHITECTURE.md`, `OPERATIONS.md`, `RUN-LOCALLY.md`, `TESTING.md`, `FEATURES.md`, `LIMITATIONS.md`, `PROCESS.md`, and the `.env.example` files. Search the repo for old wording of each changed behavior. Run the README checker and the link checks.
   - Commits: `docs(repo)`
   - Tests: none *(no test)*. The README checker and its test pass unchanged
   - Req: R17.2-R17.5
 
-- [ ] 6.27 `repo`: Part 6 completion
+- [x] 6.27 `repo`: Part 6 completion
   - Run the full suites, typecheck, `npm audit` in each changed package, `pip-audit`, and the secret scan if the repo has one. Report coverage per area against `SPEC.md` section 8.
   - Commits: `docs(repo)` for the evidence, if any file changes
   - Tests: none *(no test)*
@@ -221,9 +221,9 @@ B20 is done when the typecheck passes and the YAML files parse. The CI run on th
 
 Part 6 is done when all tests pass, coverage meets `SPEC.md` section 8 and has not dropped, and the audits are reported (R17.1). The agent ticks an item only after it passes.
 
-- [ ] All unit, component and API tests pass, with none skipped
-- [ ] Coverage reported per area, and not lower than the baseline: `history` 95.46% statements, `realtime` 88.73%, `web` 98.14%, `workflow` 99%
-- [ ] `npm audit` and `pip-audit` run and reported
+- [x] All unit, component and API tests pass, with none skipped
+- [x] Coverage reported per area, and not lower than the baseline: `history` 95.46% statements, `realtime` 88.73%, `web` 98.14%, `workflow` 99%
+- [x] `npm audit` and `pip-audit` run and reported
 - [ ] CI run on the pull request: jobs `test` and `e2e` succeeded
 
 ## Mismatches with `SPEC.md`

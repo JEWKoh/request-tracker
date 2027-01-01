@@ -78,7 +78,7 @@ Set the three tokens in the `.env` files, then open http://localhost:3000. Demo 
 
 | Name | What it is for | Default |
 |---|---|---|
-| `WEB_ORIGIN` | Origin the services accept requests from | `http://localhost:3000` in the example files |
+| `WEB_ORIGIN` | Origin the services accept requests from (`http` or `https`, no path) | `http://localhost:3000` in the example files |
 | `HISTORY_TO_REALTIME_TOKEN`, `HISTORY_TO_WORKFLOW_TOKEN`, `WORKFLOW_TO_HISTORY_TOKEN` | One token per link between services | required |
 | `*_URL`, `NEXT_PUBLIC_*_URL` | Where each service and `web` find the others | in the example files |
 
@@ -86,7 +86,7 @@ Set the three tokens in the `.env` files, then open http://localhost:3000. Demo 
 
 | Kind | Command | Proves |
 |---|---|---|
-| Type check, unit, component | `npm run typecheck --workspaces --if-present`, `npm test --workspaces --if-present` | Types compile. `history` 418, `realtime` 98 and `web` 555 tests pass |
+| Type check, unit, component | `npm run typecheck --workspaces --if-present`, `npm test --workspaces --if-present` | Types compile. `history`, `realtime` and `web` unit and component tests pass |
 | `workflow` | `.venv/bin/pytest` in `services/workflow` | The Python service's own tests pass |
 | Integration | `npm run test:integration -w tests` | The real services reject wrong tokens and assign `on-call` |
 | End to end | `npm run build:e2e -w tests`, then `npm run test:e2e -w tests` | Browser flows, accessibility and layout checks on four screens |
@@ -96,8 +96,8 @@ CI jobs `test` and `e2e` passed on pull request #50 ([run 50976625449](https://g
 ## Security
 
 - No caller is trusted by where it is. One token per direction between services, compared in constant time, and a wrong token gets 401. The `workflow` token can only assign a high priority, unassigned request to `on-call`.
-- Every request body is validated and strict. Bodies over 10 KB are refused, and writes are limited to 60 per minute per IP. `/ws` checks `Origin` and is receive only.
-- A service refuses to start with a missing or invalid setting. Tokens are never in Git, logs or `NEXT_PUBLIC_` variables. [Details](docs/ARCHITECTURE.md#zero-trust-model).
+- Every request body is validated and strict. Bodies over 10 KB are refused, and writes are limited to 60 per minute per IP. A write with an `Authorization` header that is not the `workflow` token gets 401. `/ws` checks `Origin`, is receive only, and `realtime` closes connections that stop answering a ping.
+- A service refuses to start with a missing or invalid setting, such as a `WEB_ORIGIN` that is not an origin. Tokens are never in Git, logs or `NEXT_PUBLIC_` variables. [Details](docs/ARCHITECTURE.md#zero-trust-model).
 
 ## Known limitations
 
@@ -109,7 +109,7 @@ CI jobs `test` and `e2e` passed on pull request #50 ([run 50976625449](https://g
 
 ## What's next
 
-[`PROGRESS.md`](PROGRESS.md) names deferred hardening work, for example parking a request that `workflow` keeps rejecting, and a heartbeat in `realtime` to close dead connections.
+[`PROGRESS.md`](PROGRESS.md) lists what is still open: a browser check of the status bar, a listing endpoint for drafts, and the `httpx` deprecation warning in the `workflow` tests.
 
 ## License
 

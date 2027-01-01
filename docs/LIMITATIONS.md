@@ -7,7 +7,8 @@
 - Demo data belongs to one browser. It is not shared between browsers or devices. If the browser refuses to save, the demo keeps working in memory, shows a notice, and loses the changes on refresh.
 - Demo runs are kept in memory only. After a refresh, earlier requests have no run and show no run status, and a run that was still going is lost.
 - Other demo tabs do not show run status. Only the tab where a request was created has its run. The other tabs still show the `on-call` assignment.
-- `history` sends waiting events to `workflow` one at a time, in order. If `workflow` keeps rejecting one event, `history` retries that event every 5 seconds and sends no later event until it is fixed. High priority requests created after it are not assigned to `on-call`, and `history` logs only the first failure.
+- `history` sends waiting events to `workflow` one at a time, in order. If `workflow` is unreachable or answers 5xx, `history` retries the first waiting event every 5 seconds and sends no later event until it gets through, so high priority requests created after it are not assigned to `on-call` meanwhile.
+- **A parked event waits for a restart.** If `workflow` answers an event with a 4xx status 5 times in a row, `history` parks it, so later events are delivered. A parked high priority request stays unassigned until `history` is restarted, and then it is sent again. `history` logs every failed attempt and the parking, and the parked state is not stored.
 - `GET /runs` needs no token, so anyone who can reach `workflow` can read every run. A run holds ids and a status, and the same requests can be read from `history`.
 - Live updates are best effort. `realtime` stores nothing and does not replay events. A window that missed an event fetches the current state from `history`, which is the source of truth.
 - `realtime` has no rate limit. Its token check and body size limit are the only protection on `POST /publish`.
@@ -24,4 +25,4 @@
 
 ## Planned
 
-Nothing is planned beyond Part 5. The full plan is in [`SPEC.md`](../SPEC.md).
+Nothing is planned beyond Part 6. The full plan is in [`SPEC.md`](../SPEC.md).

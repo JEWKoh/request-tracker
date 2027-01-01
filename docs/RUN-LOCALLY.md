@@ -33,6 +33,8 @@ Each service checks its settings at startup and refuses to start if one is missi
 - `realtime` needs `WEB_ORIGIN` and `HISTORY_TO_REALTIME_TOKEN`.
 - `workflow` needs `WEB_ORIGIN`, `HISTORY_URL`, `HISTORY_TO_WORKFLOW_TOKEN` and `WORKFLOW_TO_HISTORY_TOKEN`.
 
+`WEB_ORIGIN` must be an `http` or `https` origin (scheme, host and optional port, no path), such as `http://localhost:3000`. All three services refuse to start with anything else.
+
 There are three tokens, one for each link between services. Each token must have the same value in the two `.env` files that share it:
 
 | Token | Files |
@@ -41,7 +43,7 @@ There are three tokens, one for each link between services. Each token must have
 | `HISTORY_TO_WORKFLOW_TOKEN` | `services/history/.env` and `services/workflow/.env` |
 | `WORKFLOW_TO_HISTORY_TOKEN` | `services/history/.env` and `services/workflow/.env` |
 
-The example files hold a placeholder, and a service will not start with it. Each token should be ASCII, at least 32 characters long, and different from the other two. The services check the length and that the three differ, but not that the characters are ASCII. Make a new value for each one, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
+The example files hold a placeholder, and a service will not start with it. Each token should be ASCII, at least 32 characters long (every service counts code points, so an emoji counts as one), and different from the other two. The services check the length and that the three differ, but not that the characters are ASCII. Make a new value for each one, for example with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit a `.env` file.
 
 ### Start
 
