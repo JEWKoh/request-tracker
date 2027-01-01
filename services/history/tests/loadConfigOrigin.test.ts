@@ -28,7 +28,7 @@ describe('loadConfig WEB_ORIGIN', () => {
     ['credentials', 'http://user:secret@localhost:3000'],
     ['a wildcard', '*'],
     ['another scheme', 'ftp://localhost'],
-    ['no scheme', 'localhost:3000'],
+    ['no scheme', 'app.example.com:3000'],
     ['a port of 6 digits', 'http://localhost:123456'],
   ])('T-6.10 refuses %s with the message, and the value is not in it', (_name, origin) => {
     let message = ''
