@@ -70,7 +70,7 @@ Order: all `history` tasks, then the `realtime` tasks, then `web` in B19, so eac
   - Tests: T-6.17, T-6.18, T-6.19
   - Req: R7.1, R7.2
 
-- [ ] 6.7 `history`: `undoes` is required on `request.undone` (provider)
+- [x] 6.7 `history`: `undoes` is required on `request.undone` (provider)
   - `repositories/eventSchema.ts`. If a stored or demo `request.undone` without `undoes` must keep loading, STOP case 2 for this item, and the `realtime` and `web` parts of it (6.13, 6.15) stop too.
   - Commits: `test(history)`, `feat(history)`
   - Tests: T-6.20, T-6.21
