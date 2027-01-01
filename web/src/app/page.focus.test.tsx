@@ -199,4 +199,21 @@ describe('Page focus', () => {
     await waitFor(() => expect(button).toHaveFocus())
     observer.disconnect()
   })
+
+  it('F-6.12 T-6.47 does not take the focus back when the user moved it while the call was pending', async () => {
+    const observer = blurWhenDisabled()
+    const user = userEvent.setup()
+    const { button, gate } = await pendingButtons[1][1](user)
+    const title = within(screen.getByRole('form', { name: 'Edit request' })).getByLabelText('Title (required)')
+    act(() => button.focus())
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(button).toBeDisabled())
+
+    await user.click(title)
+    gate.release()
+
+    await waitFor(() => expect(button).toBeEnabled())
+    expect(title).toHaveFocus()
+    observer.disconnect()
+  })
 })
